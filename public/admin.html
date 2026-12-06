@@ -197,6 +197,8 @@ button.prow{cursor:pointer}button.prow:hover{background:#f3f6ff}
 .fixes{margin:12px 0;padding:10px 12px;border:1px solid #bfe3cd;background:#f3fbf6;border-radius:10px}.fixes h3{margin:0 0 8px;font-size:13px;color:#0a6b35}.fixes figure{margin:0 0 10px}.fixes figure:last-child{margin-bottom:0}.fixes img{max-width:100%;border:1px solid var(--line);border-radius:6px;cursor:zoom-in;display:block}.fixes figcaption{font-size:12px;color:var(--muted);margin-top:4px}
 .shotlbl{font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px}
 .proof{margin:10px 0;padding:10px 12px;border:1px dashed #b9c2d6;border-radius:10px;font-size:13px}.proof b{display:block;margin-bottom:6px}.proof .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.proof img{max-height:90px;border:1px solid var(--line);border-radius:6px;margin-top:8px;display:block}.proof input[type=file]{font:inherit;font-size:12.5px;max-width:100%}
+
+details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12.5px;background:#fafbfe}details.tech summary{cursor:pointer;font-weight:700;font-size:13px}details.tech .trow{display:flex;gap:10px;padding:3px 0}details.tech .trow b{flex:0 0 150px;color:var(--muted);font-weight:600}details.tech .trow span{word-break:break-word}details.tech .th2{font-weight:700;margin:8px 0 3px}details.tech .terr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;padding:3px 6px;background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:3px;word-break:break-all;text-align:left}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
 </head>
@@ -316,6 +318,21 @@ button.prow{cursor:pointer}button.prow:hover{background:#f3f6ff}
     <div style="padding:8px 16px 4px;font-weight:700;font-size:13.5px;border-top:1px solid var(--line)" data-t="msLog">Delivery Log</div>
     <table class="t"><thead><tr><th data-t="when">When</th><th data-t="msCh">Channel</th><th data-t="msTo">To</th><th data-t="msSub">About</th><th data-t="msRes">Result</th></tr></thead><tbody id="obRows"></tbody></table>
     <div class="empty" id="obNone" hidden data-t="obNoneT">Nothing has been sent yet.</div>
+  </div>
+  <div class="card" data-g="alerts" id="digestCard">
+    <h2 class="dh">Weekly Summary Email</h2>
+    <p class="meta" style="margin:0 0 10px;max-width:720px">One email a week to every administrator: what was reported and fixed, what is open and overdue, and who is carrying what. Nobody has to sign in to stay informed.</p>
+    <div class="form" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="dgOn"> Send it every week</label>
+      <div><label for="dgDay">Day</label><select id="dgDay"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></div>
+      <div><label for="dgHour">Time</label><select id="dgHour"></select></div>
+      <div style="flex:1;min-width:240px"><label for="dgExtra">Also Send To (emails, separated by commas)</label><input id="dgExtra" placeholder="sponsor@example.com" dir="ltr"></div>
+      <button class="btn p" id="dgSave" type="button">Save</button>
+      <button class="btn" id="dgTest" type="button">Email Me A Preview Now</button>
+    </div>
+    <div class="msg" id="dgMsg" role="status"></div>
+    <div class="meta" id="dgTz" style="margin-top:4px"></div>
+    <div style="margin-top:12px"><b style="font-size:13px">This Week So Far</b><pre id="dgPrev" dir="auto" style="white-space:pre-wrap;font:13px/1.55 inherit;background:#fafbfe;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:6px 0 0"></pre></div>
   </div>
   <div class="card" style="margin-top:14px"><h2 class="dh" data-t="aiTitle">Suggestions And AI Assistant</h2>
     <p style="margin:0;padding:0 16px 8px;color:var(--muted);font-size:13.5px" data-t="aiHelp">Likely duplicates are always suggested, and nothing leaves this server for that. If you connect an AI service, each new issue also gets a suggested type, severity, priority, owner and a clearer wording. Suggestions never change an issue until you press Apply.</p>
@@ -569,6 +586,7 @@ function openIssue(id){
   var link=el("a",{href:i.page_url.replace(/^https?:\/\/[^/]+/,"")||"/",target:"_blank",text:t("openPage")+": "+i.page_path});d.appendChild(el("div",{cls:"meta"},[link]));
   if(i.has_shot){if(j.fixes&&j.fixes.length)d.appendChild(el("div",{cls:"shotlbl",text:lang==="ar"?"عند الإبلاغ":"When Reported"}));var img=el("img",{src:"/__review/shot/"+i.id,alt:"Screenshot"});img.onclick=function(){window.open(img.src,"_blank")};d.appendChild(img)}else d.appendChild(el("div",{cls:"meta",text:t("noShot")}));
   if(j.fixes&&j.fixes.length)d.appendChild(spotfixFixes(j.fixes,lang));
+  if(i.tech){var tk=spotfixTech(i.tech,i.user_agent,lang);if(tk)d.appendChild(tk)}
   (function(){var pf=el("input",{type:"file",accept:"image/png,image/jpeg"});pf.id="fixFile";var pm=el("span",{cls:"meta"});pm.id="fixMsg";pm.setAttribute("role","status");
    pf.onchange=function(){pm.textContent=lang==="ar"?"جارٍ الرفع...":"Uploading...";spotfixImage(pf.files[0]).then(function(u){return api("POST","/work/issues/"+i.id+"/proof",{image:u})}).then(function(){openIssue(i.id)}).catch(function(e){pm.textContent=e.message})};
    d.appendChild(el("div",{cls:"proof"},[el("b",{text:lang==="ar"?"إضافة لقطة شاشة للإصلاح":"Add A Screenshot Of The Fix"}),el("div",{cls:"row"},[pf,pm])]))})();
@@ -667,7 +685,7 @@ function tab(which){if(VNAMES.indexOf(which)<0)which="dash";view=which;var cur=V
  $(cur[1]).hidden=false;$(cur[1]).style.display=cur[3];if(cur[4]){groupCards();$("viewUsers").setAttribute("data-show",cur[4])}
  try{history.replaceState(null,"","#"+which)}catch(e){}
  var bt=$(cur[2]);if(bt.scrollIntoView&&window.innerWidth<=900)bt.scrollIntoView({block:"nearest",inline:"center"});
- if(which==="dash")loadDash();else if(which==="board")loadBoard();else if(which==="tasks")loadTasks();else if(which==="rules")loadRules();else if(which==="issues")load();else if(cur[4]){loadUsers();loadProjects();loadPeopleSettings()}else if(which==="activity")loadActivity();else loadCoverage()}
+ if(which==="dash")loadDash();else if(which==="board")loadBoard();else if(which==="tasks")loadTasks();else if(which==="rules")loadRules();else if(which==="issues")load();else if(cur[4]){loadUsers();loadProjects();loadPeopleSettings();if(cur[4]==="alerts")loadDigest()}else if(which==="activity")loadActivity();else loadCoverage()}
 /* ----- Rules ----- */
 var RD=null,rEdit=null;
 function tgs(box,items,sel){box.textContent="";items.forEach(function(it){var b=el("button",{type:"button",cls:"tg",text:it[1]});b.setAttribute("data-v",String(it[0]));b.setAttribute("aria-pressed",String(sel.indexOf(it[0])>=0));b.onclick=function(){b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"))};box.appendChild(b)})}
@@ -715,6 +733,12 @@ $("rNew").onclick=function(){openRule(null)};$("rCancel").onclick=function(){$("
 $("rSave").onclick=function(){var b=readRule();(rEdit?api("PUT","/admin/rules/"+rEdit,b):api("POST","/admin/rules",b)).then(function(){$("rForm").hidden=true;return loadRules()}).catch(function(e){$("rMsg").textContent=e.message})};
 $("rPrev").onclick=function(){api("POST","/admin/rules/preview",readRule()).then(function(j){$("rMsg").textContent=j.matching+" of "+j.open+" open issues match right now"+(j.examples.length?" ("+j.examples.join(", ")+(j.matching>j.examples.length?", ...":"")+")":"")+"."}).catch(function(e){$("rMsg").textContent=e.message})};
 $("rRunNow").onclick=function(){$("rRunNow").disabled=true;api("POST","/admin/rules/run-overdue").then(function(j){$("rRunNow").disabled=false;alert(j.acted?"Rules acted on "+j.acted+" overdue issue"+(j.acted===1?"":"s")+".":"No overdue issues needed action.");loadRules()}).catch(function(){$("rRunNow").disabled=false})};
+/* ----- Weekly digest ----- */
+(function(){var h=$("dgHour");for(var x=0;x<24;x++)h.appendChild(el("option",{value:String(x),text:(x<10?"0":"")+x+":00"}))})();
+function loadDigest(){return api("GET","/admin/digest").then(function(j){$("dgOn").checked=!!j.config.on;$("dgDay").value=String(j.config.day);$("dgHour").value=String(j.config.hour);$("dgExtra").value=(j.config.extra||[]).join(", ");$("dgPrev").textContent=j.preview;
+ $("dgTz").textContent="Times are in "+j.timezone+"."+(j.last?" Last sent "+j.last+".":"")+(j.mail_ready?"":" Email is not set up yet, so nothing can be sent.")}).catch(function(){})}
+$("dgSave").onclick=function(){$("dgMsg").className="msg";$("dgMsg").textContent="";api("PUT","/admin/digest",{on:$("dgOn").checked,day:+$("dgDay").value,hour:+$("dgHour").value,extra:$("dgExtra").value}).then(function(j){$("dgMsg").className="msg ok";$("dgMsg").textContent=j.config.on?"Saved. The summary will be sent every week.":"Saved. The weekly summary is off.";loadDigest()}).catch(function(e){$("dgMsg").textContent=e.message;loadDigest()})};
+$("dgTest").onclick=function(){$("dgMsg").className="msg";$("dgMsg").textContent="Sending...";api("POST","/admin/digest/send",{}).then(function(j){$("dgMsg").className="msg ok";$("dgMsg").textContent="Sent to "+j.to+"."}).catch(function(e){$("dgMsg").textContent=e.message})};
 $("fToggle").onclick=function(){var o=$("filters").classList.toggle("open");$("fToggle").setAttribute("aria-expanded",String(o))};
 VIEWS.forEach(function(v){$(v[2]).onclick=function(){tab(v[0])}});
 function loadDash(){return api("GET","/admin/dashboard").then(function(d){

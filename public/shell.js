@@ -34,6 +34,19 @@
     (fixes || []).forEach(function (f) { var fg = document.createElement("figure"), im = document.createElement("img"); im.src = "/__review/fixshot/" + f.id; im.alt = ar ? "لقطة بعد الإصلاح" : "Screenshot after the fix"; im.loading = "lazy"; im.onclick = function () { window.open(im.src, "_blank"); };
       var cp = document.createElement("figcaption"); cp.dir = "auto"; cp.textContent = f.by + " \u00b7 " + new Date(f.at).toLocaleString() + (f.note ? " \u00b7 " + f.note : ""); fg.appendChild(im); fg.appendChild(cp); box.appendChild(fg); });
     return box; };
+  // Technical details captured with a report: page errors, failed requests, screen and device. Shown folded, for developers.
+  window.spotfixTech = function (tech, ua, lang) { if (!tech) return null; var ar = lang === "ar", d = document.createElement("details"); d.className = "tech";
+    var er = (tech.errors || []), fl = (tech.failed || []), sm = document.createElement("summary");
+    sm.textContent = (ar ? "التفاصيل التقنية" : "Technical Details") + " (" + er.length + (ar ? " أخطاء، " : " page error" + (er.length === 1 ? "" : "s") + ", ") + fl.length + (ar ? " طلبات فاشلة)" : " failed request" + (fl.length === 1 ? "" : "s") + ")"); d.appendChild(sm);
+    var row = function (k, v) { if (v === undefined || v === null || v === "") return; var p = document.createElement("div"); p.className = "trow"; var b = document.createElement("b"); b.textContent = k; var sp = document.createElement("span"); sp.textContent = String(v); sp.dir = "ltr"; p.appendChild(b); p.appendChild(sp); d.appendChild(p); };
+    var sc = tech.screen || {};
+    row(ar ? "نافذة العرض" : "Window", sc.vw && sc.vh ? sc.vw + " x " + sc.vh + (sc.dpr ? " @" + sc.dpr + "x" : "") : ""); row(ar ? "الشاشة" : "Screen", sc.w && sc.h ? sc.w + " x " + sc.h : "");
+    row(ar ? "الجهاز" : "Device", (tech.touch ? (ar ? "لمس" : "Touch") : (ar ? "فأرة" : "Mouse")) + (tech.conn ? ", " + tech.conn : "") + (tech.online === false ? ", offline" : ""));
+    row(ar ? "اللغة والمنطقة الزمنية" : "Language, Time Zone", [tech.lang, tech.tz].filter(Boolean).join(", ")); row(ar ? "تحميل الصفحة" : "Page Load", tech.load_ms ? (tech.load_ms / 1000).toFixed(1) + " s" : ""); row(ar ? "موضع التمرير" : "Scrolled To", tech.scroll_y ? tech.scroll_y + " px" : ""); row(ar ? "المتصفح" : "Browser", ua);
+    var list = function (title, items, fmt) { if (!items.length) return; var h = document.createElement("div"); h.className = "th2"; h.textContent = title; d.appendChild(h); items.forEach(function (x) { var p = document.createElement("div"); p.className = "terr"; p.dir = "ltr"; p.textContent = fmt(x); d.appendChild(p); }); };
+    list(ar ? "أخطاء الصفحة" : "Page Errors", er, function (x) { return x.m + (x.at ? "  (" + x.at + ")" : ""); });
+    list(ar ? "طلبات فاشلة" : "Failed Requests", fl, function (x) { return (x.s ? x.s : (ar ? "فشل" : "failed")) + "  " + x.u + (x.k ? "  [" + x.k + "]" : ""); });
+    return d; };
   // Sign Out: on every page's header for anyone who is signed in (pages that already have their own button keep it).
   function signOut() {
     var hd = document.querySelector("body>header"); if (!hd || document.getElementById("out") || document.getElementById("spotfixOut")) return;

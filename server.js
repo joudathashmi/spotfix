@@ -165,6 +165,7 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, issue_id INT REFERENCES issues(id) ON DELETE CASCADE, at TIMESTAMPTZ NOT NULL DEFAULT now(), kind TEXT NOT NULL, text TEXT NOT NULL, read_at TIMESTAMPTZ);
     CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, read_at);
     ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT NOT NULL DEFAULT '';
+    ALTER TABLE issues ADD COLUMN IF NOT EXISTS tech JSONB;
     CREATE TABLE IF NOT EXISTS fix_shots (id SERIAL PRIMARY KEY, issue_id INT NOT NULL REFERENCES issues(id) ON DELETE CASCADE, user_id INT REFERENCES users(id) ON DELETE SET NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), mime TEXT NOT NULL, data BYTEA NOT NULL, note TEXT NOT NULL DEFAULT '');
     CREATE INDEX IF NOT EXISTS fix_shots_issue ON fix_shots(issue_id);
     CREATE TABLE IF NOT EXISTS rules (id SERIAL PRIMARY KEY, name TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, trigger TEXT NOT NULL, conds JSONB NOT NULL DEFAULT '{}', acts JSONB NOT NULL DEFAULT '{}',
@@ -447,6 +448,74 @@ async function triage(id) {
   return sg;
 }
 const triageSoon = id => setImmediate(() => triage(id).catch(e => console.error('triage failed', e.message)));
+
+// ---------- technical details sent with an issue ----------
+// What the browser saw around the time of the report: page errors, failed requests, screen and device. It comes from the tester's
+// browser, so it is treated as untrusted text: only known fields are kept, each cut to a safe length, and query strings are dropped
+// from addresses so tokens in links are not stored.
+function cleanTech(t) {
+  if (!t || typeof t !== 'object') return null;
+  const noQuery = v => str(v, 300).split('?')[0].split('#')[0];
+  const list = (v, max, fn) => Array.isArray(v) ? v.slice(-max).map(fn).filter(Boolean) : [];
+  const num = (v, hi) => { const n = Math.round(+v); return n >= 0 && n <= hi ? n : null; };
+  const o = {
+    errors: list(t.errors, 15, e => e && typeof e === 'object' ? { m: str(e.m, 300), at: noQuery(e.at), t: num(e.t, 864e5) } : null),
+    failed: list(t.failed, 15, e => e && typeof e === 'object' ? { u: noQuery(e.u), s: num(e.s, 999), k: str(e.k, 12), t: num(e.t, 864e5) } : null),
+    screen: t.screen && typeof t.screen === 'object' ? { w: num(t.screen.w, 20000), h: num(t.screen.h, 20000), vw: num(t.screen.vw, 20000), vh: num(t.screen.vh, 20000), dpr: Math.round((+t.screen.dpr || 0) * 100) / 100 || null } : null,
+    lang: str(t.lang, 20), tz: str(t.tz, 60), online: t.online === false ? false : true, touch: t.touch === true, conn: str(t.conn, 20), load_ms: num(t.load_ms, 6e5), zoom: num(t.zoom, 1000), scroll_y: num(t.scroll_y, 1e7), ref: noQuery(t.ref)
+  };
+  const out = JSON.stringify(o); return out.length > 20000 ? null : o;
+}
+
+// ---------- weekly digest ----------
+// One email a week to administrators (and any extra addresses): what was reported and fixed, what is open and overdue, who carries what.
+const DIGEST_DEFAULT = { on: false, day: 0, hour: 8, extra: [] };
+async function digestConfig() { try { return Object.assign({}, DIGEST_DEFAULT, JSON.parse(await setting('digest', '{}'))); } catch { return Object.assign({}, DIGEST_DEFAULT); } }
+async function digestData() {
+  const one = async (sql, v) => (await q(sql, v)).rows;
+  const t = (await one(`SELECT
+    (SELECT count(*)::int FROM issues WHERE created_at > now() - interval '7 days' AND status <> 'duplicate') AS reported,
+    (SELECT count(DISTINCT issue_id)::int FROM issue_history WHERE at > now() - interval '7 days' AND to_status = 'fixed' AND from_status <> 'fixed') AS fixed,
+    (SELECT count(DISTINCT issue_id)::int FROM issue_history WHERE at > now() - interval '7 days' AND to_status = 'retest_passed' AND from_status <> 'retest_passed') AS verified,
+    (SELECT count(*)::int FROM issues WHERE status IN ${BEFORE_FIX}) AS open,
+    (SELECT count(*)::int FROM issues WHERE status IN ${BEFORE_FIX} AND severity = 'critical') AS critical,
+    (SELECT count(*)::int FROM issues WHERE status IN ${BEFORE_FIX} AND due_at IS NOT NULL AND due_at < now()) AS overdue,
+    (SELECT count(*)::int FROM issues WHERE status = 'fixed') AS awaiting_retest,
+    (SELECT count(*)::int FROM issues WHERE status IN ${BEFORE_FIX} AND assignee_id IS NULL) AS unowned,
+    (SELECT count(DISTINCT user_id)::int FROM issues WHERE created_at > now() - interval '7 days') AS reporters`))[0];
+  const owners = await one(`SELECT COALESCE(u.display_name, 'No owner') AS name, count(*)::int AS open, count(*) FILTER (WHERE i.due_at IS NOT NULL AND i.due_at < now())::int AS overdue FROM issues i LEFT JOIN users u ON u.id = i.assignee_id WHERE i.status IN ${BEFORE_FIX} GROUP BY 1 ORDER BY open DESC, name LIMIT 6`);
+  const late = await one(`SELECT i.id, i.comment, i.severity, COALESCE(u.display_name, 'No owner') AS owner, GREATEST(1, floor(extract(epoch FROM now() - i.due_at) / 86400))::int AS days FROM issues i LEFT JOIN users u ON u.id = i.assignee_id WHERE i.status IN ${BEFORE_FIX} AND i.due_at IS NOT NULL AND i.due_at < now() ORDER BY i.due_at LIMIT 5`);
+  const sites = await one(`SELECT s.name, count(*) FILTER (WHERE i.status IN ${BEFORE_FIX})::int AS open, count(*) FILTER (WHERE i.created_at > now() - interval '7 days')::int AS new FROM issues i JOIN sites s ON s.id = i.site_id WHERE i.status <> 'duplicate' GROUP BY s.name HAVING count(*) FILTER (WHERE i.status IN ${BEFORE_FIX}) > 0 OR count(*) FILTER (WHERE i.created_at > now() - interval '7 days') > 0 ORDER BY open DESC, s.name LIMIT 6`);
+  return { totals: t, owners, late: late.map(x => Object.assign(x, { code: code(x.id), comment: String(x.comment || '').slice(0, 90) })), sites, org: ST().name };
+}
+function digestText(d) {
+  const t = d.totals, L = [];
+  L.push(`This week: ${t.reported} reported, ${t.fixed} fixed, ${t.verified} passed retest.`);
+  L.push(`Right now: ${t.open} open` + (t.critical ? ` (${t.critical} critical)` : '') + `, ${t.overdue} overdue, ${t.awaiting_retest} waiting for retest, ${t.unowned} with no owner.`);
+  if (d.late.length) { L.push('', 'Most overdue:'); d.late.forEach(x => L.push(`  ${x.code} (${x.severity}, ${x.days} day${x.days === 1 ? '' : 's'} late, ${x.owner}): ${x.comment}`)); }
+  if (d.owners.length) { L.push('', 'Open issues by owner:'); d.owners.forEach(x => L.push(`  ${x.name}: ${x.open} open` + (x.overdue ? `, ${x.overdue} overdue` : ''))); }
+  if (d.sites.length) { L.push('', 'By website:'); d.sites.forEach(x => L.push(`  ${x.name}: ${x.open} open, ${x.new} new this week`)); }
+  if (!t.reported && !t.open) L.push('', 'Nothing was reported this week and nothing is open.');
+  return L.join('\n');
+}
+// Send the digest now. Returns how many emails went out.
+async function sendDigest(only) {
+  const cfg = await digestConfig(), d = await digestData(), text = digestText(d), subject = 'Spotfix weekly summary' + (d.org && d.org !== 'Main' ? ': ' + d.org : '');
+  const to = new Set(); if (only) to.add(only); else { for (const u of (await q("SELECT email, username FROM users WHERE active AND role = 'admin' AND pw_hash <> ''")).rows) { const m = mailOf(u); if (m) to.add(m.toLowerCase()); } (cfg.extra || []).forEach(m => to.add(m)); }
+  let n = 0; for (const addr of to) if (await emailTo(addr, subject, text, P + '/admin', 'Open The Dashboard', null)) n++;
+  return n;
+}
+// Called every 15 minutes: sends once, on the chosen day and hour (in the report time zone).
+async function digestTick() {
+  const cfg = await digestConfig(); if (!cfg.on || !(await mailConfig())) return;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: process.env.REPORT_TIMEZONE || 'Asia/Riyadh', weekday: 'short', hour: '2-digit', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), today = `${p.year}-${p.month}-${p.day}`;
+  if (dow !== cfg.day || (+p.hour % 24) < cfg.hour) return;
+  // Claim today's send first, so two checks at once cannot both send.
+  const claim = await q("INSERT INTO settings (key, value) VALUES ('digest_last', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value WHERE settings.value <> EXCLUDED.value RETURNING key", [today]);
+  if (!claim.rows[0]) return;
+  await sendDigest();
+}
 
 // ---------- proof of fix: a screenshot attached when an issue is resolved, shown beside the original ----------
 // Accepts only a real PNG or JPEG (checked by its first bytes, not by what the sender says), up to 5 MB.
@@ -814,6 +883,7 @@ async function tool(req, res, u) {
          str(b.tag, 20), str(b.element_text, 4000), str(b.expected_text, 4000), comment, TYPES.includes(b.type) ? b.type : 'content', SEVERITIES.includes(b.severity) ? b.severity : 'medium',
          JSON.stringify(b.rect || null), JSON.stringify(b.viewport || null), str(req.headers['user-agent'], 400), str(b.page_lang, 10), SITE().id, projId, dueDays]);
       const id = r.rows[0].id;
+      { const tech = cleanTech(b.tech); if (tech) await client.query('UPDATE issues SET tech = $1 WHERE id = $2', [JSON.stringify(tech), id]); }
       if (shot) await client.query('INSERT INTO screenshots (issue_id, mime, width, height, data) VALUES ($1,$2,$3,$4,$5)', [id, shot.mime, shot.w, shot.h, shot.data]);
       await client.query('INSERT INTO issue_history (issue_id, user_id, from_status, to_status, note) VALUES ($1,$2,NULL,$3,$4)', [id, me.id, 'new', 'Logged by tester']);
       await client.query('COMMIT');
@@ -926,7 +996,7 @@ async function tool(req, res, u) {
       const h = await q('SELECT h.at, h.from_status, h.to_status, h.note, COALESCE(u.display_name, \'Automation\') AS by FROM issue_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.issue_id = $1 ORDER BY h.id', [id]);
       const c = await q('SELECT c.id, c.at, c.body, COALESCE(u.display_name, \'Automation\') AS by, u.username, u.role FROM issue_comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.issue_id = $1 ORDER BY c.id', [id]);
       // Internal reviewer notes are for administrators and developers, not for the tester who reported the issue.
-      const issue = Object.assign({}, row, { code: code(id) }); if (me.role === 'tester') { delete issue.admin_note; delete issue.user_agent; }
+      const issue = Object.assign({}, row, { code: code(id) }); if (me.role === 'tester') { delete issue.admin_note; delete issue.user_agent; } else issue.tech = (await q('SELECT tech FROM issues WHERE id = $1', [id])).rows[0].tech;
       await q('UPDATE notifications SET read_at = now() WHERE user_id = $1 AND issue_id = $2 AND read_at IS NULL', [me.id, id]);
       const mayProve = me.role === 'admin' || (isDev && (row.assignee_id === me.id || !row.assignee_id)) || (row.assignee_id === me.id);
       return json(res, 200, { issue, history: h.rows, comments: c.rows, moves, me, fixes: await fixList(id), may_prove: mayProve, may_assign: me.role === 'admin' || (isDev && (!row.assignee_id || row.assignee_id === me.id)) });
@@ -1093,6 +1163,7 @@ async function tool(req, res, u) {
         [me.id, cycleNow, P + '/files#f=' + f.id, 'file: ' + f.name, f.name, selector, f.kind, oldV, newV, comment,
          TYPES.includes(b.type) ? b.type : (f.kind === 'image' ? 'design' : 'data'), SEVERITIES.includes(b.severity) ? b.severity : 'medium', JSON.stringify(rect), str(req.headers['user-agent'], 400), f.id, projId, dueDays]);
       const id = r.rows[0].id;
+      { const tech = cleanTech(b.tech); if (tech) await client.query('UPDATE issues SET tech = $1 WHERE id = $2', [JSON.stringify(tech), id]); }
       if (shot) await client.query('INSERT INTO screenshots (issue_id, mime, width, height, data) VALUES ($1,$2,$3,$4,$5)', [id, shot.mime, shot.w, shot.h, shot.data]);
       await client.query('INSERT INTO issue_history (issue_id, user_id, from_status, to_status, note) VALUES ($1,$2,NULL,$3,$4)', [id, me.id, 'new', 'Logged on uploaded file']);
       await client.query('COMMIT');
@@ -1167,7 +1238,7 @@ async function tool(req, res, u) {
     const h = await q('SELECT h.at, h.from_status, h.to_status, h.note, COALESCE(u.display_name, \'Automation\') AS by FROM issue_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.issue_id = $1 ORDER BY h.id', [+mt[1]]);
     const d = await q(`SELECT i.id, i.comment, u.display_name AS tester FROM issues i JOIN users u ON u.id = i.user_id WHERE i.merged_into = $1 ORDER BY i.id`, [+mt[1]]);
     const sgq = await q(`SELECT ${SUG_COLS} FROM issue_suggestions sg WHERE sg.issue_id = $1 AND sg.status = 'pending'`, [r.rows[0].id]);
-    return json(res, 200, { suggestion: sgq.rows[0] ? Object.assign(sgq.rows[0], { duplicate_code: sgq.rows[0].duplicate_of ? code(sgq.rows[0].duplicate_of) : '' }) : null, issue: Object.assign(r.rows[0], { code: code(r.rows[0].id) }), fixes: await fixList(r.rows[0].id), history: h.rows, duplicates: d.rows.map(x => Object.assign(x, { code: code(x.id) })) });
+    return json(res, 200, { suggestion: sgq.rows[0] ? Object.assign(sgq.rows[0], { duplicate_code: sgq.rows[0].duplicate_of ? code(sgq.rows[0].duplicate_of) : '' }) : null, issue: Object.assign(r.rows[0], { code: code(r.rows[0].id), tech: (await q('SELECT tech FROM issues WHERE id = $1', [r.rows[0].id])).rows[0].tech }), fixes: await fixList(r.rows[0].id), history: h.rows, duplicates: d.rows.map(x => Object.assign(x, { code: code(x.id) })) });
   }
   if (m === 'PATCH' && (mt = /^\/issues\/(\d+)$/.exec(ap))) {
     const b = await readJson(req), id = +mt[1];
@@ -1256,6 +1327,32 @@ async function tool(req, res, u) {
     const us = await q("SELECT id, display_name, organization, department, role FROM users WHERE active AND role <> 'admin' ORDER BY display_name"), pr = await q('SELECT id, name FROM projects WHERE active ORDER BY is_default DESC, name');
     return json(res, 200, { organizations: org.rows, departments: dep.rows, users: us.rows, projects: pr.rows, field_types: FIELD_TYPES });
   }
+  // ----- weekly digest -----
+  if (ap === '/digest' && m === 'GET') return json(res, 200, { config: await digestConfig(), mail_ready: !!(await mailConfig()), preview: digestText(await digestData()), data: await digestData(), last: await setting('digest_last', ''), timezone: process.env.REPORT_TIMEZONE || 'Asia/Riyadh' });
+  if (ap === '/digest' && m === 'PUT') {
+    const b = await readJson(req), cur = await digestConfig();
+    const day = parseInt(b.day, 10), hour = parseInt(b.hour, 10);
+    if (b.day !== undefined && !(day >= 0 && day <= 6)) return json(res, 400, { error: 'Choose a day of the week.' });
+    if (b.hour !== undefined && !(hour >= 0 && hour <= 23)) return json(res, 400, { error: 'Choose an hour between 0 and 23.' });
+    let extra = cur.extra;
+    if (b.extra !== undefined) { extra = [...new Set((Array.isArray(b.extra) ? b.extra : String(b.extra).split(/[\s,;]+/)).map(x => String(x).trim().toLowerCase()).filter(Boolean))];
+      if (extra.length > 20) return json(res, 400, { error: 'Up to 20 extra addresses.' });
+      const bad = extra.find(x => !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(x) || x.length > 160); if (bad) return json(res, 400, { error: '"' + bad.slice(0, 60) + '" does not look like an email address.' }); }
+    const next = { on: b.on === undefined ? cur.on : b.on === true, day: b.day === undefined ? cur.day : day, hour: b.hour === undefined ? cur.hour : hour, extra };
+    if (next.on && !(await mailConfig())) return json(res, 400, { error: 'Set up and switch on email first. The digest is sent by email.' });
+    await q("INSERT INTO settings (key, value) VALUES ('digest', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(next)]);
+    audit(req, me, 'settings_changed', 'weekly digest', next.on ? 'On, day ' + next.day + ', ' + next.hour + ':00, ' + next.extra.length + ' extra recipients' : 'Off');
+    return json(res, 200, { ok: true, config: next });
+  }
+  if (ap === '/digest/send' && m === 'POST') {
+    if (!(await mailConfig())) return json(res, 400, { error: 'Set up and switch on email first.' });
+    const b = await readJson(req), mine = mailOf((await q('SELECT email, username FROM users WHERE id = $1', [me.id])).rows[0]);
+    if (b.scheduled === true) { await digestTick(); return json(res, 200, { checked: true, last: await setting('digest_last', '') }); } // run the weekly check now; it still sends only on its day, once
+    if (b.everyone === true) { const n = await sendDigest(); audit(req, me, 'digest_sent', 'weekly digest', n + ' recipients'); return json(res, 200, { sent: n }); }
+    if (!mine) return json(res, 400, { error: 'Add your email address under My Details to get a preview.' });
+    const n = await sendDigest(mine); return json(res, n ? 200 : 502, n ? { sent: n, to: mine } : { error: 'The email could not be sent. See the delivery log.' });
+  }
+
   // ----- automation rules -----
   if (ap === '/rules' && m === 'GET') {
     const rules = (await q('SELECT r.*, u.display_name AS by_name FROM rules r LEFT JOIN users u ON u.id = r.created_by ORDER BY r.position, r.id')).rows;
@@ -1675,8 +1772,12 @@ const bootHtml = () => { const WS_TARGET = SITE().url.origin.replace(/^http/, 'w
 function fix(u){try{if(u&&typeof u==="object"&&u.href)u=u.href;if(typeof u!=="string")return u;if(u===T||u.indexOf(T+"/")===0||u.indexOf(T+"?")===0)return u.slice(T.length)||"/";
 for(var i=0;i<X.length;i++)if(u===X[i]||u.indexOf(X[i]+"/")===0||u.indexOf(X[i]+"?")===0)return "${P}/o/"+i+(u.slice(X[i].length)||"/")}catch(e){}return u}
 window.__reviewFix=fix;
-var f=window.fetch;if(f)window.fetch=function(a,b){if(typeof a==="string"||(a&&a.href))a=fix(a);else if(a&&a.url){var n=fix(a.url);if(n!==a.url)a=new Request(n,a)}return f.call(this,a,b)};
-var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){arguments[1]=fix(u);return o.apply(this,arguments)};
+var K=window.__sfTech={errors:[],failed:[],t0:Date.now()},kp=function(a,o){try{o.t=Date.now()-K.t0;a.push(o);if(a.length>20)a.shift()}catch(e){}},own=function(u){return String(u).indexOf("/__review/")>=0};
+try{window.addEventListener("error",function(e){var g=e.target;if(g&&g!==window&&g.tagName&&(g.src||g.href)){if(!own(g.src||g.href))kp(K.failed,{u:String(g.src||g.href),s:0,k:String(g.tagName).toLowerCase()})}else if(e.message)kp(K.errors,{m:String(e.message),at:(e.filename||"")+(e.lineno?":"+e.lineno:"")})},true);
+window.addEventListener("unhandledrejection",function(e){var r=e.reason;kp(K.errors,{m:"Unhandled promise: "+String((r&&r.message)||r),at:""})});
+var ce=console.error;console.error=function(){try{kp(K.errors,{m:Array.prototype.map.call(arguments,function(a){return typeof a==="string"?a:(a&&a.message)||Object.prototype.toString.call(a)}).join(" ").slice(0,300),at:"console"})}catch(e){}return ce.apply(console,arguments)}}catch(e){}
+var f=window.fetch;if(f)window.fetch=function(a,b){if(typeof a==="string"||(a&&a.href))a=fix(a);else if(a&&a.url){var n=fix(a.url);if(n!==a.url)a=new Request(n,a)}var p=f.call(this,a,b);try{var uu=typeof a==="string"?a:(a&&a.url)||String(a);if(!own(uu))p.then(function(r){if(r&&!r.ok)kp(K.failed,{u:uu,s:r.status,k:"fetch"})},function(){kp(K.failed,{u:uu,s:0,k:"fetch"})})}catch(e){}return p};
+var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){arguments[1]=fix(u);try{var x=this,xu=String(arguments[1]);if(!own(xu))x.addEventListener("loadend",function(){if(x.status===0||x.status>=400)kp(K.failed,{u:xu,s:x.status,k:"xhr"})})}catch(e){}return o.apply(this,arguments)};
 var WS=window.WebSocket;if(WS){var N=function(u,p){u=String(u);if(u===W||u.indexOf(W+"/")===0||u.indexOf(W+"?")===0)u=(location.protocol==="https:"?"wss://":"ws://")+location.host+(u.slice(W.length)||"/");return p===undefined?new WS(u):new WS(u,p)};N.prototype=WS.prototype;["CONNECTING","OPEN","CLOSING","ST().CLOSED"].forEach(function(k){N[k]=WS[k]});window.WebSocket=N}
 if(navigator.sendBeacon){var sb=navigator.sendBeacon.bind(navigator);navigator.sendBeacon=function(u,d){return sb(fix(u),d)}}
 })();</script><script src="${P}/widget.js" defer></script>`; };
@@ -1816,7 +1917,7 @@ http.createServer(async (req, res) => {
     else res.destroy();
   }
 }).on('upgrade', wsUpgrade).listen(PORT, async () => {
-  setInterval(() => { for (const o of ORGS.values()) if (o.active) inOrg(o.id, async () => { await taskReminders(); await overdueRules(); }).catch(e => console.error('background job', e.message)); }, 15 * 60 * 1000).unref();
+  setInterval(() => { for (const o of ORGS.values()) if (o.active) inOrg(o.id, async () => { await taskReminders(); await overdueRules(); await digestTick(); }).catch(e => console.error('background job', e.message)); }, 15 * 60 * 1000).unref();
   try { await initGlobal();
     for (const o of [...ORGS.values()]) await inOrg(o.id, async () => { if (o.id > 1) await gq('CREATE SCHEMA IF NOT EXISTS org_' + o.id); await initDb(); await seedSites(); await loadSites(); });
     await gq('INSERT INTO spotfix_global.directory (username, org_id) SELECT username, 1 FROM public.users ON CONFLICT (username) DO NOTHING');
