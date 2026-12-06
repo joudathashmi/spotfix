@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/__review/logo.svg">
+<title>Sign In | Spotfix</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:#0b1220;background:#fff;font:15px/1.5 "Segoe UI",Inter,-apple-system,BlinkMacSystemFont,Arial,Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{min-height:100%;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(380px,.88fr)}
+/* left: what Spotfix is */
+.pitch{position:relative;background:#0b1220;color:#fff;padding:44px 56px 0;display:flex;flex-direction:column;overflow:hidden}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.brand img{width:30px;height:30px;display:block}
+.pitch h1{margin:54px 0 0;font-size:clamp(34px,3.6vw,52px);line-height:1.04;letter-spacing:-.035em;font-weight:700;max-width:13ch;text-wrap:balance}
+.pitch .sub{margin:18px 0 0;max-width:46ch;font-size:17px;line-height:1.55;color:#b9c2d6}
+.uses{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;padding:0;list-style:none;font-size:13px;font-weight:600;color:#dfe5f3}
+.uses li{display:flex;align-items:center;gap:8px}
+.uses li::before{content:"";width:6px;height:6px;border-radius:50%;background:#ff5a2b;flex:none}
+.why{margin:34px 0 0;padding:0;list-style:none;max-width:560px;border-top:1px solid rgba(255,255,255,.14)}
+.why li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
+.why b{font-weight:600;color:#fff}
+.why span{color:#aab4ca}
+.shot{margin:34px 0 0;flex:1;min-height:150px;position:relative}
+.shot .frame{position:absolute;inset:0 -90px auto 0;border:1px solid rgba(255,255,255,.18);border-bottom:0;border-radius:10px 10px 0 0;overflow:hidden;background:#111a2e}
+.shot .bar{display:flex;gap:6px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
+.shot .bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}
+.shot img{display:block;width:100%}
+/* right: sign in */
+.side{display:flex;flex-direction:column;padding:28px 40px;min-height:100%}
+.top{display:flex;justify-content:flex-end}
+.lang{background:none;border:1px solid #d9deea;border-radius:7px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:#0b1220;cursor:pointer}
+.lang:hover{border-color:#0b1220}
+form{margin:auto;width:min(360px,100%);display:flex;flex-direction:column;gap:14px;padding:24px 0}
+form h2{margin:0;font-size:28px;letter-spacing:-.025em;line-height:1.15}
+form p{margin:-6px 0 8px;color:#5b6475;font-size:14.5px}
+label{display:block;font-size:13px;font-weight:600;color:#3b4456;margin-bottom:5px}
+input{width:100%;font:inherit;font-size:15.5px;padding:12px 13px;border:1px solid #cfd6e4;border-radius:8px;background:#fff;color:#0b1220;transition:border-color .12s}
+input:hover{border-color:#9aa5bb}
+input:focus{outline:0;border-color:#1a3cff;box-shadow:0 0 0 3px rgba(26,60,255,.16)}
+button[type=submit]{margin-top:4px;font:inherit;font-weight:700;font-size:15.5px;padding:13px;border-radius:8px;border:0;background:#1a3cff;color:#fff;cursor:pointer;transition:background .12s}
+button[type=submit]:hover{background:#0f2fe0}button[type=submit]:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:2px solid #1a3cff;outline-offset:2px}
+#msg{color:#b42318;font-size:13.5px;min-height:20px}
+#guide{color:#1a3cff;font-size:14px;font-weight:600;text-decoration:none}#guide:hover{text-decoration:underline}
+.foot{color:#8a93a5;font-size:12.5px;text-align:center}
+.mbrand{display:none}
+@media (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .side{order:1;min-height:auto;padding:18px 22px 8px}
+  .pitch{order:2;padding:34px 22px 34px}
+  .pitch .brand,.shot{display:none}
+  .pitch h1{margin-top:0;font-size:30px;max-width:none}
+  .pitch .sub{font-size:15.5px}
+  .why li{grid-template-columns:minmax(0,1fr);gap:2px}
+  .mbrand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;margin-inline-end:auto}.mbrand img{width:26px;height:26px}
+  .top{align-items:center}
+  form{padding:30px 0 26px}
+  .foot{display:none}
+}
+@media (min-width:981px) and (max-height:760px){.why li:nth-child(n+4){display:none}.pitch h1{margin-top:34px}}
+[dir=rtl] .shot .frame{inset:0 0 auto -90px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="pitch" aria-label="About Spotfix">
+    <a class="brand" href="/__review/home" style="color:inherit;text-decoration:none"><img src="/__review/logo.svg" alt="">Spotfix</a>
+    <h1 id="ph">One place to test, review and fix.</h1>
+    <p class="sub" id="ps">Open any website or file, point at what is wrong, and it becomes a tracked issue with a screenshot. Everyone works from the same list.</p>
+    <ul class="uses"><li id="u1">Testing</li><li id="u2">Feedback</li><li id="u3">Data Corrections</li><li id="u4">Retesting</li></ul>
+    <ul class="why">
+      <li><b id="w1">One Process, Not Five</b><span id="w1p">Replaces screenshots in email, Word files and chat groups with one shared list.</span></li>
+      <li><b id="w2">Any Website Or File</b><span id="w2p">Live sites, images, Excel, CSV and text. Nothing is installed on the site.</span></li>
+      <li><b id="w3">Evidence Built In</b><span id="w3p">Every issue carries the page, the exact element, a screenshot, who and when.</span></li>
+      <li><b id="w4">Report To Verified Fix</b><span id="w4p">Review, merge, assign, fix, retest. Export to Word or Excel.</span></li>
+    </ul>
+    <div class="shot" aria-hidden="true"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="/__review/media/demo-5-report.jpg" alt=""></div></div>
+  </section>
+  <section class="side">
+    <div class="top"><a class="mbrand" href="/__review/home" style="color:inherit;text-decoration:none"><img src="/__review/logo.svg" alt="">Spotfix</a><button type="button" class="lang" id="lang">عربي</button></div>
+    <form id="f">
+      <div id="already" hidden style="border:1px solid #d5dbe8;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14px"><div id="alreadyT" style="margin-bottom:10px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a href="/__review/home" id="alreadyGo" style="padding:8px 14px;border-radius:8px;background:#1a3cff;color:#fff;text-decoration:none;font-weight:600">Go To Home</a><button type="button" id="alreadyOut" style="width:auto;padding:8px 14px;border-radius:8px;border:1px solid #cfd6e4;background:#fff;color:#111;font:inherit;font-weight:600;cursor:pointer;margin:0">Sign Out</button></div></div>
+      <h2 id="h">Sign In</h2>
+      <p id="sub">Use the user name and password you set for Spotfix.</p>
+      <div><label for="u" id="lu">User Name</label><input id="u" autocomplete="username" required autofocus></div>
+      <div><label for="p" id="lp">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
+      <button type="submit" id="go">Sign In</button>
+      <div id="msg" role="alert"></div>
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><a href="/__review/guide" id="guide">See how it works</a><a href="/__review/reset" id="forgot" style="color:#5b6475;font-size:14px;font-weight:600;text-decoration:none">Forgot password?</a></div>
+    </form>
+    <div class="foot" id="foot">Access is by invitation from your administrator.</div>
+  </section>
+</div>
+<script>
+(function(){
+var T={en:{h:"Sign In",sub:"Use the user name and password you set for Spotfix.",lu:"User Name",lp:"Password",go:"Sign In",lang:"عربي",guide:"See how it works",forgot:"Forgot password?",wait:"Signing in...",net:"Could not reach the server. Try again.",foot:"Access is by invitation from your administrator.",
+  ph:"One place to test, review and fix.",ps:"Open any website or file, point at what is wrong, and it becomes a tracked issue with a screenshot. Everyone works from the same list.",u1:"Testing",u2:"Feedback",u3:"Data Corrections",u4:"Retesting",
+  w1:"One Process, Not Five",w1p:"Replaces screenshots in email, Word files and chat groups with one shared list.",w2:"Any Website Or File",w2p:"Live sites, images, Excel, CSV and text. Nothing is installed on the site.",w3:"Evidence Built In",w3p:"Every issue carries the page, the exact element, a screenshot, who and when.",w4:"Report To Verified Fix",w4p:"Review, merge, assign, fix, retest. Export to Word or Excel."},
+ ar:{h:"تسجيل الدخول",sub:"استخدم اسم المستخدم وكلمة المرور التي حددتها في Spotfix.",lu:"اسم المستخدم",lp:"كلمة المرور",go:"تسجيل الدخول",lang:"English",guide:"شاهد كيف تعمل المنصة",forgot:"نسيت كلمة المرور؟",wait:"جارٍ تسجيل الدخول...",net:"تعذر الاتصال بالخادم. حاول مرة أخرى.",foot:"الدخول بدعوة من مدير المنصة.",
+  ph:"مكان واحد للاختبار والمراجعة والإصلاح.",ps:"افتح أي موقع أو ملف، وأشر إلى الخطأ، فيصبح ملاحظة متابَعة مع لقطة شاشة. الجميع يعمل من القائمة نفسها.",u1:"الاختبار",u2:"الملاحظات",u3:"تصحيح البيانات",u4:"إعادة الاختبار",
+  w1:"إجراء واحد بدل خمسة",w1p:"تغني عن لقطات الشاشة في البريد وملفات Word ومجموعات المحادثة بقائمة واحدة مشتركة.",w2:"أي موقع أو ملف",w2p:"مواقع حية، صور، Excel، CSV ونصوص. لا يُثبَّت شيء على الموقع.",w3:"الدليل مرفق تلقائياً",w3p:"كل ملاحظة تحمل الصفحة والعنصر ولقطة الشاشة ومن سجّلها ومتى.",w4:"من البلاغ إلى إصلاح موثَّق",w4p:"مراجعة، دمج، إسناد، إصلاح، إعادة اختبار. تصدير إلى Word أو Excel."}};
+var lang="en";try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
+var $=function(i){return document.getElementById(i)};
+function paint(){var t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";Object.keys(t).forEach(function(k){if(k!=="wait"&&k!=="net"&&$(k))$(k).textContent=t[k]})}
+$("lang").onclick=function(){lang=lang==="ar"?"en":"ar";try{localStorage.setItem("__review_lang",lang)}catch(e){}paint()};paint();
+$("f").addEventListener("submit",function(e){e.preventDefault();$("msg").textContent="";$("go").disabled=true;$("go").textContent=T[lang].wait;
+ fetch("/__review/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:$("u").value,password:$("p").value})})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})
+ .then(function(j){var next=new URLSearchParams(location.search).get("next")||"";if(!/^\/(?!\/)/.test(next)||next==="/")next="/__review/home";location.href=next})
+ .catch(function(err){$("go").disabled=false;$("go").textContent=T[lang].go;$("msg").textContent=err.message&&err.message!=="Failed to fetch"?err.message:T[lang].net});
+});
+})();
+fetch("/__review/api/me").then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.user)return;var b=document.getElementById("already");document.getElementById("alreadyT").textContent="You are signed in as "+(j.user.display_name||j.user.username)+".";b.hidden=false;document.getElementById("alreadyOut").onclick=function(){fetch("/__review/api/logout",{method:"POST"}).then(function(){location.reload()})}}).catch(function(){});
+</script>
+</body>
+</html>

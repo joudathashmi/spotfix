@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Spotfix">
+  <rect width="64" height="64" rx="16" fill="#0C0C0E"/>
+  <g fill="none" stroke="#F4F3EF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity=".92">
+    <path d="M13 23v-6a4 4 0 0 1 4-4h6"/><path d="M41 13h6a4 4 0 0 1 4 4v6"/><path d="M51 41v6a4 4 0 0 1-4 4h-6"/><path d="M23 51h-6a4 4 0 0 1-4-4v-6"/>
+  </g>
+  <circle cx="32" cy="32" r="12.5" fill="#FF4F1A"/>
+  <path d="M26 32.4l4.3 4.3 7.9-9" fill="none" stroke="#0C0C0E" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

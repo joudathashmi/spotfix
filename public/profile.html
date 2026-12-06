@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/__review/logo.svg">
+<title>Your Details | Spotfix</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f7fb;color:#0b1220;font:15px/1.5 Arial,"Segoe UI",Tahoma,sans-serif;padding:16px}
+form{background:#fff;border:1px solid #e3e7ef;border-radius:10px;padding:26px;width:min(380px,100%);display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:20px}p{margin:0;color:#5b6475;font-size:13.5px}
+label{font-size:13px;font-weight:600;color:#4a5546;display:block;margin-bottom:3px}
+input{width:100%;font:inherit;padding:9px 10px;border:1px solid #cfd6e4;border-radius:6px}
+button{font:inherit;font-weight:600;padding:10px;border-radius:7px;border:1px solid #1a3cff;background:#1a3cff;color:#fff;cursor:pointer}
+button.l{background:none;border:0;color:#1a3cff;padding:0;align-self:flex-start;font-weight:500;text-decoration:underline}
+:focus-visible{outline:2px solid #1a3cff;outline-offset:2px}#msg{color:#b42318;font-size:13.5px;min-height:20px}
+form{width:min(520px,100%)!important}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:520px){.two{grid-template-columns:1fr}}
+.sec{font-size:12px;font-weight:700;color:#5b6475;margin:6px 0 -4px;padding-top:10px;border-top:1px solid #e3e7ef}
+label .opt{font-weight:500;color:#8a93a5}
+.yn{display:flex;gap:8px}.yn label{flex:1;display:flex;gap:7px;align-items:center;justify-content:center;padding:9px;border:1px solid #d7dde9;border-radius:7px;cursor:pointer;margin:0;font-weight:600;color:#0b1220}
+.yn input{width:auto!important;margin:0}.yn label:has(input:checked){border-color:#1a3cff;background:#eef2ff}
+input.bad{border-color:#b42318!important}
+.ck{display:flex!important;gap:8px;align-items:flex-start;font-weight:500!important;color:#0b1220!important;margin:0!important}.ck input{width:auto!important;margin-top:3px;flex:none}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="/__review/shell.css">
+<style>
+body{position:relative;overflow:hidden;background:#f5f7fb!important}
+body::before{content:"";position:fixed;inset:-25%;pointer-events:none;animation:drift 26s ease-in-out infinite;background:radial-gradient(34% 30% at 20% 18%,rgba(26,60,255,.14),transparent 70%),radial-gradient(30% 28% at 84% 22%,rgba(255,138,61,.12),transparent 70%),radial-gradient(36% 32% at 62% 90%,rgba(26,60,255,.10),transparent 70%)}
+form{position:relative;background:#fff!important;border:1px solid #e3e7ef!important;border-radius:22px!important;padding:34px!important;width:min(400px,100%)!important;box-shadow:0 2px 4px rgba(11,18,32,.04),0 30px 70px rgba(11,18,32,.12);animation:fadeUp .5s both}
+form h1{font-size:24px!important;letter-spacing:-.02em;display:flex;align-items:center;gap:11px;color:#0b1220}
+form h1::before{content:"";width:36px;height:36px;flex:none;background:url(/__review/logo.svg) center/contain no-repeat}
+form p{color:#5b6475!important}label{color:#3b4456!important}
+input{background:#f8f9fc!important;border:1px solid #d9deea!important;color:#0b1220!important;border-radius:11px!important;padding:11px 12px!important;transition:border-color .15s,box-shadow .15s,background .15s}
+input:focus{background:#fff!important;border-color:#1a3cff!important;box-shadow:0 0 0 4px rgba(26,60,255,.14);outline:0!important}
+button[type=submit]{background:#1a3cff!important;border:0!important;color:#fff!important;border-radius:12px!important;padding:12px!important;font-weight:700!important;box-shadow:0 10px 22px rgba(26,60,255,.3);transition:transform .15s,background .15s}
+button[type=submit]:hover{transform:translateY(-1px);background:#0f2fe0!important}button[type=submit]:disabled{opacity:.6}
+button.l,#guide{color:#1a3cff!important}#msg{color:#b42318!important}
+form{width:min(520px,100%)!important}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:520px){.two{grid-template-columns:1fr}}
+.sec{font-size:12px;font-weight:700;color:#5b6475;margin:6px 0 -4px;padding-top:10px;border-top:1px solid #e3e7ef}
+label .opt{font-weight:500;color:#8a93a5}
+.yn{display:flex;gap:8px}.yn label{flex:1;display:flex;gap:7px;align-items:center;justify-content:center;padding:9px;border:1px solid #d7dde9;border-radius:7px;cursor:pointer;margin:0;font-weight:600;color:#0b1220}
+.yn input{width:auto!important;margin:0}.yn label:has(input:checked){border-color:#1a3cff;background:#eef2ff}
+input.bad{border-color:#b42318!important}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form id="f" novalidate>
+  <h1 id="h">Your Details</h1>
+  <p id="hi">Loading...</p>
+  <div id="fields" hidden>
+    <div class="two">
+      <div><label for="display_name">Full Name</label><input id="display_name" autocomplete="name"></div>
+      <div><label for="email">Email Address</label><input id="email" type="email" autocomplete="email" dir="ltr"></div>
+    </div>
+    <div style="margin-top:12px"><label for="organization">Ministry Or Organization</label><input id="organization" autocomplete="organization"></div>
+    <div class="two" style="margin-top:12px">
+      <div><label for="department">Department</label><input id="department"></div>
+      <div><label for="designation">Designation</label><input id="designation" autocomplete="organization-title"></div>
+    </div>
+    <div class="sec">Support</div>
+    <div style="margin-top:12px"><label>Do You Want A Support Call If You Get Stuck?</label>
+      <div class="yn"><label><input type="radio" name="sup" value="1"> Yes</label><label><input type="radio" name="sup" value="0" checked> No</label></div></div>
+    <div style="margin-top:12px"><label for="phone">Phone Number <span class="opt" id="phOpt">(optional)</span></label><input id="phone" type="tel" autocomplete="tel" dir="ltr" placeholder="+966 5x xxx xxxx"></div>
+    <div class="sec" id="alSec">Alerts</div>
+    <div id="alBox" style="margin-top:10px;display:grid;gap:6px">
+      <label class="ck"><input type="checkbox" id="nEmail" checked> <span>Email me my alerts (assignments, mentions, questions, reminders)</span></label>
+      <label class="ck"><input type="checkbox" id="nWa"> <span>Also send the important ones to my WhatsApp (uses the phone number above)</span></label>
+    </div>
+    <div id="pwBox" hidden>
+      <div class="sec">Password</div>
+      <div class="two" style="margin-top:12px">
+        <div><label for="p">Password (10 characters or more)</label><input id="p" type="password" autocomplete="new-password"></div>
+        <div><label for="p2">Repeat Password</label><input id="p2" type="password" autocomplete="new-password"></div>
+      </div>
+    </div>
+  </div>
+  <button type="submit" id="go" disabled>Save And Continue</button>
+  <div id="msg" role="alert"></div>
+  <a id="guide" href="/__review/login" hidden>Already have an account? Sign in</a>
+</form>
+<script>
+(function(){var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),path=location.pathname;
+var mode=/\/invite$/.test(path)?"invite":/\/join$/.test(path)?"join":"profile",tk=q.get("t")||"",key=q.get("k")||"",required=[],needPw=mode!=="profile",profileOn=true;
+var F=["display_name","email","organization","department","designation"];
+function get(u){return fetch(u).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Request failed");return j})})}
+function mark(){F.forEach(function(f){var lab=document.querySelector('label[for="'+f+'"]');var req=required.indexOf(f)>=0||(mode==="join"&&(f==="email"||f==="display_name"));$(f).required=req;if(!req&&lab&&!lab.querySelector(".opt")){var s=document.createElement("span");s.className="opt";s.textContent=" (optional)";lab.appendChild(s)}})}
+function fill(o){F.concat(["phone"]).forEach(function(f){if(o&&o[f])$(f).value=o[f]});if(o&&o.wants_support)document.querySelector('input[name=sup][value="1"]').checked=true;if(o&&o.notify_email===false)$("nEmail").checked=false;if(o&&o.notify_whatsapp)$("nWa").checked=true;sup()}
+function sup(){var y=document.querySelector("input[name=sup]:checked").value==="1";$("phOpt").textContent=y?"(needed for a support call)":"(optional)"}
+document.querySelectorAll("input[name=sup]").forEach(function(r){r.onchange=sup});
+function ready(text){$("hi").textContent=text;$("fields").hidden=!profileOn&&!needPw;$("pwBox").hidden=!needPw;$("go").disabled=false;mark();var first=F.map($).filter(function(x){return !x.value})[0];if(profileOn&&first)first.focus();else if(needPw)$("p").focus()}
+function dead(m){$("hi").textContent=m;$("go").hidden=true;$("guide").hidden=false}
+if(mode==="invite"){$("h").textContent="Welcome To Spotfix";get("/__review/api/invite?t="+encodeURIComponent(tk)).then(function(j){required=j.required||[];profileOn=j.role==="tester";fill(j);
+  if(!profileOn){F.concat(["phone"]).forEach(function(f){$(f).closest("div").hidden=true});document.querySelectorAll("#fields>.sec,#fields>div:not(#pwBox)").forEach(function(n){n.hidden=true});$("fields").hidden=false}
+  ready("Your user name is \u201C"+j.username+"\u201D. "+(profileOn?"Tell us who you are and choose a password.":"Choose a password to finish."))}).catch(function(e){dead(e.message)})}
+else if(mode==="join"){$("h").textContent="Join Spotfix";$("go").textContent="Create My Account";$("guide").hidden=false;get("/__review/api/join?k="+encodeURIComponent(key)).then(function(j){required=j.required||[];ready("Tell us who you are and choose a password. Your email address becomes your user name.")}).catch(function(e){dead(e.message)})}
+else{get("/__review/api/profile").then(function(j){required=j.required||[];fill(j.profile);ready(j.needed?"Before you start testing, tell us who you are. It takes a minute.":"Update your details.")}).catch(function(e){if(/Sign in/.test(e.message))location.href="/__review/login?next=/__review/profile";else dead(e.message)})}
+$("f").addEventListener("submit",function(e){e.preventDefault();var m=$("msg");m.textContent="";document.querySelectorAll("input.bad").forEach(function(n){n.classList.remove("bad")});
+ var b={wants_support:document.querySelector("input[name=sup]:checked").value==="1",phone:$("phone").value,notify_email:$("nEmail").checked,notify_whatsapp:$("nWa").checked};F.forEach(function(f){b[f]=$(f).value});
+ if(profileOn){for(var i=0;i<F.length;i++){var n=$(F[i]);if(n.required&&!n.value.trim()){n.classList.add("bad");n.focus();m.textContent="Fill in: "+document.querySelector('label[for="'+F[i]+'"]').firstChild.textContent.trim()+".";return}}
+  if(b.notify_whatsapp&&!b.phone.trim()){$("phone").classList.add("bad");$("phone").focus();m.textContent="Enter a phone number to get alerts on WhatsApp, or untick that box.";return}
+  if(b.wants_support&&!b.phone.trim()){$("phone").classList.add("bad");$("phone").focus();m.textContent="Enter a phone number for the support call, or choose No.";return}}
+ if(needPw){if($("p").value.length<10){$("p").classList.add("bad");$("p").focus();m.textContent="Use a password of at least 10 characters.";return}if($("p").value!==$("p2").value){$("p2").classList.add("bad");$("p2").focus();m.textContent="The two passwords do not match.";return}b.password=$("p").value}
+ var url=mode==="invite"?"/__review/api/invite":mode==="join"?"/__review/api/join":"/__review/api/profile";if(mode==="invite")b.token=tk;if(mode==="join")b.key=key;
+ $("go").disabled=true;
+ fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})
+ .then(function(){location.href="/__review/home"}).catch(function(err){$("go").disabled=false;m.textContent=err.message&&err.message!=="Failed to fetch"?err.message:"Could not reach the server. Try again."})});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+digraph G { graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.5]; node [fontname="Arial", fontsize=11, shape=box, style="filled", fillcolor="white", color="black", penwidth=1, margin="0.14,0.08"]; edge [fontname="Arial", fontsize=9, color="black", arrowsize=0.7]; rankdir=LR;
+ req [label="Request"]; dec [label="Find Organization", shape=diamond];
+ c1 [label="Session cookie label\no<id>.  (none = organization 1)"]; c2 [label="Sign in: user name looked up\nin shared directory"]; c3 [label="Invite, reset, join link:\nlabel on the token"];
+ pool [label="Pick That Organization's\nConnection Pool\n(search_path = its schema only)", fillcolor="#EDEDED"];
+ subgraph cluster_db { label="PostgreSQL"; fontname="Arial"; fontsize=11; color=black;
+  g [label="spotfix_global\norgs, directory", shape=cylinder]; s1 [label="public\n(organization 1)", shape=cylinder]; s2 [label="org_2", shape=cylinder]; s3 [label="org_3 ...", shape=cylinder]; }
+ req -> dec; dec -> c1; dec -> c2; dec -> c3; c1 -> pool; c2 -> pool; c3 -> pool; c2 -> g [style=dashed]; pool -> s1; pool -> s2; pool -> s3; }

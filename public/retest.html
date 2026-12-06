@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/__review/logo.svg">
+<title>Retest | Spotfix</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-size:15px;line-height:1.5;overflow-x:hidden}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 22px}
+header h1{margin:0;margin-inline-end:auto}
+.btn{padding:7px 13px;cursor:pointer;font-size:13px}
+main{max-width:860px;margin:0 auto;padding:30px 22px 64px}
+h2{font-size:clamp(26px,4vw,40px);letter-spacing:-.03em;line-height:1.1;margin:8px 0 0}
+.lead{color:#5b6475;margin:12px 0 26px;max-width:60ch}
+.it{background:#fff;border:1px solid #e3e7ef;border-radius:18px;padding:18px;margin-bottom:14px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;animation:fadeUp .4s both}
+@media (max-width:640px){.it{grid-template-columns:minmax(0,1fr)}}
+.it img{width:100%;border-radius:10px;border:1px solid #e3e7ef;display:block;cursor:zoom-in;background:#f3f5fa}
+.noshot{border-radius:10px;border:1px dashed #cfd6e4;display:grid;place-items:center;min-height:90px;color:#5b6475;font-size:12.5px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:#5b6475}
+.top b{color:#0b1220}.tag{padding:2px 8px;border-radius:99px;background:#f3f5fa;color:#0b1220;font-weight:700}
+.cm{margin:8px 0 4px;font-size:16px;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.sub{font-size:13px;color:#5b6475;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn.ok{background:#12805c;border-color:#12805c;color:#fff}
+textarea{width:100%;margin-top:10px;min-height:70px;padding:10px 12px;border:1px solid #d7dde9;border-radius:11px;font:inherit;resize:vertical}
+.msg{font-size:13px;color:#b42318;min-height:18px;margin-top:6px}
+.empty{text-align:center;padding:60px 20px;border:1.5px dashed #cfd6e4;border-radius:18px;color:#5b6475}
+.empty b{display:block;font-family:var(--display);color:#0b1220;font-size:20px;margin-bottom:6px}
+.done{opacity:.55;pointer-events:none}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="/__review/shell.css">
+</head>
+<body>
+<header>
+  <h1>Spotfix</h1>
+  <a class="btn" href="/__review/home" data-t="home">Home</a>
+  <a class="btn p" href="/__review/admin" id="adm" hidden data-t="admin">Admin Panel</a>
+  <button class="btn" id="lang">عربي</button>
+</header>
+<main>
+  <div class="eyebrow" data-t="eye">Retest</div>
+  <h2 data-t="h">Check What Was Fixed</h2>
+  <p class="lead" data-t="lead">These issues were marked as fixed. Open the page, check it, then say if it passed or is still broken.</p>
+  <div id="list"></div>
+  <div class="empty" id="none" hidden><b data-t="noneT">Nothing To Retest</b><span data-t="noneD">When the team marks an issue as fixed, it appears here.</span></div>
+</main>
+<script>
+(function(){var $=function(i){return document.getElementById(i)};
+var L={en:{open:"Open The Page",openF:"Open The File",pass:"Passed, It Is Fixed",fail:"Still Broken",send:"Send Back To The Team",cancel:"Cancel",ph:"What is still wrong?",noShot:"No screenshot",by:"Logged by ",passed:"Marked as passed.",failed:"Sent back to the team.",sev:{critical:"Critical",high:"High",medium:"Medium",low:"Low"}},
+ar:{home:"الرئيسية",admin:"لوحة الإدارة",eye:"إعادة الاختبار",h:"تحقق مما أُصلح",lead:"هذه الملاحظات عُلّمت كمُصلحة. افتح الصفحة وتحقق، ثم حدد هل نجحت أم ما زالت معطلة.",noneT:"لا شيء لإعادة الاختبار",noneD:"عندما يعلّم الفريق ملاحظة كمُصلحة ستظهر هنا.",
+ open:"فتح الصفحة",openF:"فتح الملف",pass:"نجحت، تم الإصلاح",fail:"ما زالت معطلة",send:"إعادة إلى الفريق",cancel:"إلغاء",ph:"ما الذي ما زال خاطئاً؟",noShot:"لا لقطة شاشة",by:"سجّلها ",passed:"عُلّمت كناجحة.",failed:"أُعيدت إلى الفريق.",sev:{critical:"حرجة",high:"عالية",medium:"متوسطة",low:"منخفضة"}}};
+document.querySelectorAll("[data-t]").forEach(function(n){L.en[n.getAttribute("data-t")]=n.textContent});
+var lang="en",items=[],me=null;try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
+function t(k){return L[lang][k]}
+function el(tag,props,kids){var n=document.createElement(tag);for(var k in props||{}){if(k==="text")n.textContent=props[k];else if(k==="cls")n.className=props[k];else n[k]=props[k]}(kids||[]).forEach(function(c){if(c)n.appendChild(c)});return n}
+function api(method,url,body){return fetch("/__review/api"+url,{method:method,headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined}).then(function(r){if(r.status===401){location.href="/__review/login?next=/__review/retest";throw new Error("401")}return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Request failed");return j})})}
+function paint(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-t]").forEach(function(n){n.textContent=L[lang][n.getAttribute("data-t")]});$("lang").textContent=lang==="ar"?"English":"عربي";
+ var box=$("list");box.textContent="";$("none").hidden=items.length>0;
+ items.forEach(function(x,i){var card=el("div",{cls:"it"});card.style.animationDelay=(0.05*i)+"s";card.setAttribute("data-id",x.id);
+  var shot=x.has_shot?el("img",{src:"/__review/shot/"+x.id,alt:"",loading:"lazy"}):el("div",{cls:"noshot",text:t("noShot")});if(x.has_shot)shot.onclick=function(){window.open(shot.src,"_blank")};
+  var msg=el("div",{cls:"msg"}),acts=el("div",{cls:"acts"}),note=el("textarea",{placeholder:t("ph"),hidden:true});note.setAttribute("aria-label",t("ph"));
+  var op=el("button",{cls:"btn",type:"button",text:x.file_id?t("openF"):t("open")}),ok=el("button",{cls:"btn ok",type:"button",text:t("pass")}),no=el("button",{cls:"btn",type:"button",text:t("fail")});
+  op.onclick=function(){if(x.file_id){window.open("/__review/files#f="+x.file_id,"_blank");return}
+   (x.site_id?api("POST","/sites/"+x.site_id+"/select"):Promise.resolve()).then(function(){window.open(x.page_path||"/","_blank")}).catch(function(e){msg.textContent=e.message})};
+  function send(result){ok.disabled=no.disabled=true;api("POST","/retests/"+x.id,{result:result,note:note.value}).then(function(){card.classList.add("done");msg.style.color="#12805c";msg.textContent=result==="pass"?t("passed"):t("failed");
+   setTimeout(function(){items=items.filter(function(y){return y.id!==x.id});paint()},900)}).catch(function(e){ok.disabled=no.disabled=false;msg.textContent=e.message})}
+  ok.onclick=function(){send("pass")};
+  no.onclick=function(){if(note.hidden){note.hidden=false;no.textContent=t("send");no.className="btn p";note.focus();return}send("fail")};
+  acts.appendChild(op);acts.appendChild(ok);acts.appendChild(no);
+  card.appendChild(el("div",{},[shot]));
+  card.appendChild(el("div",{},[el("div",{cls:"top"},[el("b",{text:x.code}),el("span",{cls:"tag",text:L[lang].sev[x.severity]||x.severity}),el("span",{text:x.item,dir:"auto"})]),el("div",{cls:"cm",text:x.comment,dir:"auto"}),
+   el("div",{cls:"sub",dir:"auto",text:(x.file_id?"":(x.page_path||"/")+" · ")+(me&&me.role==="admin"?t("by")+x.tester:"")}),x.admin_note?el("div",{cls:"sub",dir:"auto",text:x.admin_note}):null,acts,note,msg]));
+  box.appendChild(card)})}
+$("lang").onclick=function(){lang=lang==="ar"?"en":"ar";try{localStorage.setItem("__review_lang",lang)}catch(e){}paint()};
+api("GET","/retests").then(function(j){items=j.issues;me=j.me;$("adm").hidden=!me||me.role!=="admin";paint()}).catch(function(){});
+})();
+</script>
+<script src="/__review/shell.js"></script>
+</body>
+</html>

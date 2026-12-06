@@ -1,0 +1,34 @@
+# Start with:  docker compose up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: review
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: review
+    volumes:
+      - reviewdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U review -d review"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://review:${DB_PASSWORD}@db:5432/review
+      TARGET_URL: ${TARGET_URL:?Set TARGET_URL in .env}
+      EXTRA_ORIGINS: ${EXTRA_ORIGINS:-}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      REPORT_TIMEZONE: ${REPORT_TIMEZONE:-Asia/Riyadh}
+      # If the server reaches the UAT site through a corporate proxy, set HTTPS_PROXY here and keep the next line.
+      NODE_USE_ENV_PROXY: "1"
+    ports:
+      - "${PORT:-3000}:3000"
+volumes:
+  reviewdata:

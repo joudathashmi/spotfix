@@ -1,0 +1,9 @@
+digraph G { graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.5]; node [fontname="Arial", fontsize=11, shape=box, style="filled", fillcolor="white", color="black", penwidth=1, margin="0.14,0.08"]; edge [fontname="Arial", fontsize=9, color="black", arrowsize=0.7]; rankdir=LR;
+ user [label="Person's Browser\n(tester, developer, admin)"];
+ subgraph cluster_app { label="Spotfix Server (one Node.js process)"; fontname="Arial"; fontsize=11; color=black; style=solid;
+  gw [label="Gateway\n(server.js)"]; tool [label="Tool Pages And API\n/__review/..."]; px [label="Website Proxy\nall other paths\nadds toolbar (widget.js)"];
+  ng [label="Address Checks\n(netguard.js)", fillcolor="#EDEDED"]; as [label="Suggestions\n(assist.js)", fillcolor="#EDEDED"]; ch [label="Email And WhatsApp\n(channels.js)", fillcolor="#EDEDED"]; rp [label="Exports\n(report.js)", fillcolor="#EDEDED"];
+  gw -> tool; gw -> px; px -> ng; tool -> as; tool -> ch; tool -> rp; }
+ db [label="PostgreSQL\none schema per organization\n+ shared schema", shape=cylinder];
+ site [label="Website Under Test\n(any public website)"]; smtp [label="Mail Server (SMTP)"]; wa [label="WhatsApp Cloud API"]; ai [label="AI Service\n(optional, off)", style="filled,dashed"];
+ user -> gw [label="HTTPS"]; tool -> db; px -> site; ch -> smtp; ch -> wa; as -> ai [style=dashed]; }

@@ -1,0 +1,6 @@
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const fs=require('fs');const PW=fs.readFileSync('/tmp/testpw','utf8').trim(),B='http://localhost:3300';
+(async()=>{const b=await chromium.launch();const m=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const p=await m.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto(B+'/__review/login');await p.fill('#u','admin');await p.fill('#p',PW);await p.click('#go');await p.waitForSelector('#sites .item');
+for(const h of ['issues','users','activity','coverage']){await p.goto(B+'/__review/admin#'+h);await p.reload();await p.waitForTimeout(1500);const ov=await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);console.log(h,'overflow',ov,await p.getAttribute('#tab'+h[0].toUpperCase()+h.slice(1),'aria-selected'));await p.screenshot({path:'/tmp/m2-'+h+'.png',fullPage:true})}
+await p.goto(B+'/');await p.waitForTimeout(3000);console.log('site overflow',await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth));await p.screenshot({path:'/tmp/m2-site.png'});
+console.log('errs',errs.join('|'));await b.close()})();

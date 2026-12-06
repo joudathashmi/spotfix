@@ -1,0 +1,83 @@
+/* Shared look for the platform pages: light and airy, ink text, one cobalt accent. Deliberately unlike any site it tests. */
+:root{--display:"Segoe UI",Inter,Arial,Tahoma,sans-serif;--text:"Segoe UI",Inter,Arial,Tahoma,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;--spot:#1a3cff;--spot-d:#0f2fe0;--ink:#0b1220;--muted:#5b6475;--bg:#f5f7fb;--panel:#ffffff;--line:#e3e7ef;--accent:#1a3cff;--accent-d:#0f2fe0;--tint:#eef2ff}
+@keyframes drift{0%{transform:translate3d(-4%,-3%,0)}50%{transform:translate3d(4%,5%,0)}100%{transform:translate3d(-4%,-3%,0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{background:var(--bg)!important;color:var(--ink);font-family:"Segoe UI",Inter,Arial,Tahoma,sans-serif!important}
+body>header{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)!important;color:var(--ink);position:sticky;top:0;z-index:20}
+body>header h1{color:var(--ink);display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+body>header h1::before{content:"";width:28px;height:28px;flex:none;background:url(/__review/logo.svg) center/contain no-repeat}
+.btn{border-radius:9px!important;border-color:var(--line)!important;background:#fff;color:var(--ink)!important;transition:border-color .15s,transform .15s,box-shadow .15s}
+.btn:hover{border-color:var(--accent)!important;transform:translateY(-1px);box-shadow:0 6px 16px rgba(11,18,32,.08)}
+.btn.p{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;box-shadow:0 6px 16px rgba(26,60,255,.28)}
+.btn.p:hover{background:var(--accent-d)!important}
+.btn.d{color:#b42318!important}
+body>header .tabs button{color:var(--muted);border-radius:9px;transition:background .15s,color .15s}
+body>header .tabs button:hover{color:var(--ink);background:var(--tint)}
+body>header .tabs button[aria-selected=true]{background:var(--accent);color:#fff}
+.card{border-color:var(--line)!important;border-radius:14px!important;box-shadow:0 1px 2px rgba(11,18,32,.04),0 10px 30px rgba(11,18,32,.05)}
+th{background:#f3f5fa!important}
+tbody tr.on,tbody tr.row:hover,tbody tr:hover{background:var(--tint)}
+.chip[aria-pressed=true]{border-color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--accent)!important}
+.chip{border-radius:10px!important;border-color:var(--line)!important}
+:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
+.btn.spot{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+@keyframes pulseSpot{0%,100%{box-shadow:0 0 0 0 rgba(26,60,255,.45)}60%{box-shadow:0 0 0 9px rgba(26,60,255,0)}}
+.dot{background:var(--accent)}
+/* phones */
+@media (max-width:760px){
+  body>header{position:static!important;padding:10px 14px!important;gap:6px 8px!important}
+  body>header h1{flex:1 1 100%}
+  body>header .btn{padding:6px 10px!important;font-size:12px!important}
+  body>header #who,body>header .who{display:none}
+  body>header .tabs{order:5;flex:1 1 100%;display:flex!important;flex-wrap:wrap;gap:4px}
+  body>header .tabs button{flex:1 1 auto;white-space:nowrap;text-align:center;padding:8px 12px;background:rgba(11,18,32,.05)}
+  main{padding-left:12px!important;padding-right:12px!important}
+  .filters{padding:8px 12px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+  .filters>*{min-width:0;width:100%}.filters .sp{grid-column:1/-1;margin:0!important;display:flex;flex-wrap:wrap}
+  .filters input,.filters select{width:100%}
+  .counts{padding:8px 12px 0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+  .counts .chip{justify-content:flex-start}
+  #viewUsers,#viewCoverage,#viewDash{padding:10px 12px!important}
+  #viewCoverage>div{grid-template-columns:minmax(0,1fr)!important}
+  .form{grid-template-columns:minmax(0,1fr)!important}
+  #list{padding:12px!important}#view{padding:10px 12px 14px!important}
+  .card{overflow:visible}
+  table.t,.card>table:not(.g){display:block;width:100%;min-width:0!important}
+  table.t thead,.card>table:not(.g) thead{display:none}
+  table.t tbody,.card>table:not(.g) tbody{display:grid;gap:10px;padding:10px}
+  table.t tr,.card>table:not(.g) tr{display:block;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
+  table.t td,.card>table:not(.g) td{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:0!important;padding:4px 0!important;max-width:none!important;white-space:normal!important;text-align:end;overflow-wrap:anywhere}
+  table.t td::before,.card>table:not(.g) td::before{content:attr(data-l);flex:none;width:36%;text-align:start;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+  table.t td[data-l=""]::before,.card>table:not(.g) td:not([data-l])::before{display:none}
+  table.t td[data-l=""],.card>table:not(.g) td:not([data-l]){justify-content:flex-start;flex-wrap:wrap;text-align:start}
+  .card>table:not(.g) td[data-l=""]::before{display:none}
+  .card>table:not(.g) td[data-l=""]{justify-content:flex-start;flex-wrap:wrap;text-align:start;gap:8px;padding-top:8px!important}
+  table.t td .btn,.card>table:not(.g) td .btn{flex:none;white-space:nowrap}
+  .card>table:not(.g) td input:not([type=checkbox]){flex:1 1 140px;min-width:0;width:auto!important}
+  .card>table:not(.g) td[data-l]:not([data-l=""]) input:not([type=checkbox]){flex:1 1 60%}
+}
+/* Plain pass: no decorative glow, blur, drifting backgrounds or entrance animation. Flat surfaces, thin borders, modest corners. */
+html body::before{display:none!important}
+html body{background:#f6f7f9!important}
+html body *{animation:none!important}
+html body>header{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .btn,html body .btn.p,html body .btn:hover{box-shadow:none!important;transform:none!important;border-radius:7px!important}
+html body .card,html body .stat,html body .kpi,html body .dk,html body form,html body .go,html body .it,html body .retest,html body .flow div,html body .chip{box-shadow:none!important;border-radius:10px!important}
+html body .go:hover,html body .dk:hover{transform:none!important;box-shadow:none!important}
+html body .go::after{display:none!important}
+html body .go.main{box-shadow:none!important}
+html body .go.main .ic,html body .go .ic{box-shadow:none!important;border-radius:8px!important}
+html body .go.main .cta,html body .panel,html body .panel input,html body .panel .add,html body .sl button,html body .site,html body .chg{border-radius:7px!important}
+html body .flow div{border-style:solid!important;background:#fff!important}
+html body .flow i{background:#eef1f6!important;color:#0b1220!important}
+html body .hello,html body .eyebrow{text-transform:none!important;letter-spacing:0!important;color:#5b6475!important;font-size:14px!important;font-weight:600!important}
+html body main>h2{font-size:clamp(24px,3vw,32px)!important;letter-spacing:-.015em!important}
+html body main>h2 em{color:inherit!important}
+html body .lead{font-size:15.5px!important}
+html body .dk.hot{box-shadow:none!important}
+html body form h1::before,html body>header h1::before{box-shadow:none!important}
+html body button#go,html body form button[type=submit]{box-shadow:none!important;border-radius:7px!important}
+html body input,html body select,html body textarea{border-radius:7px!important}
+html body .mock rect.pulse{animation:none!important;opacity:.9}

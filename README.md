@@ -1,0 +1,59 @@
+# Spotfix
+
+Spotfix is a web tool for testing, feedback and data collection. People open any website through Spotfix, click an element, and log an issue with a screenshot. Administrators review, assign, track and export. Nothing is installed on the website under test or on the tester's device.
+
+## What It Does
+
+- **Test any website:** add a website by address and name; the testing toolbar is added on the fly.
+- **Issue workflow:** statuses, owners, priority, due dates by severity, comments, retest, board and dashboard.
+- **Assignments:** test tasks and data collection forms sent to people, groups or whole departments, with reminders.
+- **Automation rules:** route, assign, prioritise and escalate issues automatically.
+- **Alerts:** in-app bell, email, and optional WhatsApp.
+- **Separate organizations:** each organization has its own people, websites, data and settings.
+- **Exports:** Word and Excel.
+
+## Run It Locally (Demo Mode)
+
+Needs Node.js 20 or later. No Docker and no database install.
+
+    npm install
+    npm run demo
+
+Open `http://localhost:3000/__review/login`. Sign in as `admin` with the password written to `demo-admin-password.txt`.
+
+## Run It For A Team
+
+Needs Node.js 20+ and PostgreSQL 14+ (or Docker with Compose).
+
+1. Copy `.env.example` to `.env` and set `DATABASE_URL` (or `DB_PASSWORD` for Compose) and `TARGET_URL` (the first website).
+2. Start with `docker compose up -d --build`, or `npm install --omit=optional && node server.js`.
+3. Open `/__review/setup` to create the first administrator.
+
+Tables are created and upgraded automatically at start-up.
+
+## Project Layout
+
+| Path | Purpose |
+|---|---|
+| `server.js` | Gateway, sessions, organizations, API, schema, background jobs |
+| `netguard.js` | Checks that website addresses are public |
+| `assist.js` | Duplicate detection and optional AI suggestions |
+| `channels.js` | Email and WhatsApp sending |
+| `report.js` | Word and Excel exports |
+| `public/` | Pages, shared styles and the testing toolbar (`widget.js`) |
+| `scripts/demo.js` | Demo mode with an embedded database |
+| `tests/` | API and browser (Playwright) test suites and their stand-in servers |
+| `docs/` | Low level design document and the script that builds it |
+
+## Tests
+
+Suites run against demo mode on port 3300 with a fresh database each (`tests/fresh.sh`). API suites are plain Node scripts (`api1.js` to `api8.js`); browser suites need Playwright (`ux*.js`). Some suites need the stand-in servers in `tests/` (`demosite.js`, `mailsink.js`, `aimock.js`) and `ALLOW_PRIVATE=1`, which must never be set in production. Paths inside the test scripts assume the layout they were written in and may need adjusting.
+
+## Known Limits
+
+- A proxied website shares Spotfix's web address, so only trusted websites should be added. The full fix is a dedicated domain with one sub-address per website.
+- Some websites do not work through a proxy (strict sign-in flows, some single-page apps).
+- Organizations are separated by database schema, not by separate databases.
+- Email and WhatsApp sending are tested against stand-in servers only.
+
+See `docs/Spotfix-Low-Level-Design.docx` for the full design.

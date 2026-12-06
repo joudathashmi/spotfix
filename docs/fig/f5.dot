@@ -1,0 +1,5 @@
+digraph G { graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.5]; node [fontname="Arial", fontsize=11, shape=box, style="filled", fillcolor="white", color="black", penwidth=1, margin="0.14,0.08"]; edge [fontname="Arial", fontsize=9, color="black", arrowsize=0.7]; rankdir=TB; node [width=2.2];
+ ev [label="Event\n(assign, status change, question,\ncomment, mention, task, reminder)"]; n [label="Save In-App Alert\n(notifications table)"]; bell [label="Alert Bell And\nToolbar Count"];
+ d [label="deliver()\nruns in the background", fillcolor="#EDEDED"]; qe [label="Email set up and on?\nPerson has email and\nhas not opted out?", shape=diamond, width=2.6]; qw [label="WhatsApp set up and on?\nImportant kind? Person\nopted in with a phone?", shape=diamond, width=2.6];
+ se [label="Send Email\n(SMTP)"]; sw [label="Send WhatsApp\nTemplate Message"]; ob [label="Delivery Log\n(outbox: sent or failed)"];
+ ev -> n; n -> bell; n -> d; d -> qe; d -> qw; qe -> se [label="yes"]; qw -> sw [label="yes"]; se -> ob; sw -> ob; }

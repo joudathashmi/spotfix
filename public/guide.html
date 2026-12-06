@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/__review/logo.svg">
+<title>How It Works | Spotfix</title>
+<style>
+:root{--bg:#f5f7fb;--panel:#fff;--ink:#0b1220;--muted:#5b6475;--line:#e3e7ef;--accent:#1a3cff;--soft:#e4ece5;--red:#d92d20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Arial,"Segoe UI",Tahoma,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:19px;margin-inline-end:auto}
+.btn{padding:7px 13px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;font:inherit;font-weight:600;font-size:13.5px;color:var(--ink);text-decoration:none}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:980px;margin:0 auto;padding:22px 20px 48px}
+h2{font-size:17px;margin:30px 0 4px}
+.lead{color:var(--muted);margin:0 0 14px;max-width:70ch}
+/* the journey: a numbered line of steps, each with a small picture */
+.journey{list-style:none;margin:0;padding:0;position:relative}
+.journey::before{content:"";position:absolute;top:18px;bottom:18px;inset-inline-start:17px;width:2px;background:var(--line)}
+.step{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) 300px;gap:16px;align-items:center;padding:10px 0}
+.num{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;position:relative;z-index:1}
+.step h3{margin:0 0 3px;font-size:15.5px}.step p{margin:0;color:var(--muted)}
+.pic{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+.pic svg{display:block;width:100%;height:auto}
+@media (max-width:720px){.step{grid-template-columns:36px minmax(0,1fr)}.pic{grid-column:2}}
+/* who sees what */
+.see{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.see section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.see h3{margin:0 0 8px;font-size:15px}.see ul{margin:0;padding-inline-start:18px}.see li{margin:3px 0}
+.see .no{color:var(--muted)}
+/* path of one issue */
+.path{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:0;padding:0;list-style:none}
+.path li{flex:1 1 130px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.path b{display:block;font-size:14px;margin-bottom:2px}.path span{color:var(--muted)}
+.vid{display:block;width:100%;max-width:880px;aspect-ratio:16/9;background:#0b1220;border:1px solid var(--line,#e3e7ef);border-radius:10px;margin:0 0 28px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:0 0 28px}
+.shots a{display:block;text-decoration:none;color:inherit;border:1px solid var(--line,#e3e7ef);border-radius:10px;overflow:hidden;background:#fff}
+.shots a:hover{border-color:#1a3cff}
+.shots img{display:block;width:100%;aspect-ratio:1360/820;object-fit:cover;object-position:top;border-bottom:1px solid var(--line,#e3e7ef)}
+.shots span{display:block;padding:9px 12px;font-size:13.5px;line-height:1.4}
+.whyg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin:0 0 34px;max-width:980px;border-top:1px solid var(--line,#e3e7ef)}
+.whyg div{padding:14px 0;border-bottom:1px solid var(--line,#e3e7ef)}
+.whyg dt{font-weight:700;font-size:15.5px}.whyg dd{margin:3px 0 0;color:var(--muted,#5b6475);font-size:14.5px;line-height:1.5}
+@media (max-width:700px){.whyg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<link rel="stylesheet" href="/__review/shell.css">
+</head>
+<body>
+<header>
+  <h1 data-t="title">How Spotfix Works</h1>
+  <button class="btn" id="lang">عربي</button>
+  <a class="btn p" href="/" data-t="open">Open The Site</a>
+</header>
+<main>
+  <h2 data-t="hWhy">Why Spotfix</h2>
+  <p class="lead" data-t="lWhy">One place to test, review and fix. People open a website or a file, point at what is wrong, and it becomes a tracked issue with a screenshot. Everyone works from the same list.</p>
+  <dl class="whyg">
+    <div><dt data-t="y1">One Process, Not Five</dt><dd data-t="y1p">Testing notes usually live in emails, screenshots, Word files and chat groups. Spotfix replaces them with one shared list that the whole team sees.</dd></div>
+    <div><dt data-t="y2">Any Website Or File</dt><dd data-t="y2p">Open a live website by its address, or upload an image, Excel, CSV or text file. Nothing is installed on the website being tested.</dd></div>
+    <div><dt data-t="y3">Testing, Feedback And Data Corrections Together</dt><dd data-t="y3p">Report a bug, comment on wording or design, or correct a number in a file. All three are logged the same way and reviewed in one place.</dd></div>
+    <div><dt data-t="y4">Evidence Built In</dt><dd data-t="y4p">Each issue records the page, the exact element, a screenshot, who reported it and when. Nobody has to explain where the problem was.</dd></div>
+    <div><dt data-t="y5">From Report To Verified Fix</dt><dd data-t="y5p">The administrator reviews, merges duplicates, assigns and marks fixed. The tester retests and confirms. Reports export to Word and Excel.</dd></div>
+    <div><dt data-t="y6">Clear Accountability</dt><dd data-t="y6p">See what each person, department and ministry tested and reported, what is still open, and a full activity log.</dd></div>
+  </dl>
+  <h2 data-t="hTester">For Testers: Logging An Issue</h2>
+  <p class="lead" data-t="lTester">You use the site as you normally would. When something is wrong, you point at it and describe it. The tool records where you were and what you saw.</p>
+  <ol class="journey">
+    <li class="step"><span class="num">1</span><div><h3 data-t="s1">Sign In</h3><p data-t="s1p">Open the address you were given and sign in with your tester account.</p></div>
+      <div class="pic"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" rx="6" fill="#f5f7fb"/><rect x="95" y="16" width="110" height="88" rx="6" fill="#fff" stroke="#e3e7ef"/><rect x="107" y="28" width="60" height="7" rx="3" fill="#0b1220"/><rect x="107" y="44" width="86" height="12" rx="3" fill="#fff" stroke="#cfd6e4"/><rect x="107" y="61" width="86" height="12" rx="3" fill="#fff" stroke="#cfd6e4"/><rect x="107" y="80" width="86" height="13" rx="3" fill="#1a3cff"/></svg></div></li>
+    <li class="step"><span class="num">2</span><div><h3 data-t="s2">Use The Site As Normal</h3><p data-t="s2p">The site under test opens. Menus, pages and forms work. A Report Issue button stays in the corner of every page.</p></div>
+      <div class="pic"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" rx="6" fill="#fff" stroke="#e3e7ef"/><rect width="300" height="20" rx="6" fill="#16323a"/><rect x="10" y="7" width="34" height="6" rx="3" fill="#fff"/><rect x="200" y="7" width="26" height="6" rx="3" fill="#7fa4ad"/><rect x="232" y="7" width="26" height="6" rx="3" fill="#7fa4ad"/><rect x="264" y="7" width="26" height="6" rx="3" fill="#7fa4ad"/><rect x="16" y="32" width="130" height="10" rx="3" fill="#0b1220"/><rect x="16" y="49" width="170" height="5" rx="2" fill="#c3cabf"/><rect x="16" y="59" width="150" height="5" rx="2" fill="#c3cabf"/><rect x="200" y="30" width="84" height="48" rx="5" fill="#dfe8e1"/><rect x="12" y="94" width="74" height="17" rx="5" fill="#1a3cff"/><rect x="22" y="100" width="54" height="5" rx="2" fill="#fff"/></svg></div></li>
+    <li class="step"><span class="num">3</span><div><h3 data-t="s3">Press Report Issue, Then Click The Problem</h3><p data-t="s3p">Click the exact text, number, image or button that is wrong. A red box shows what you selected, and a screenshot is taken automatically. For screenshots that match your screen exactly, open Menu and turn on Exact Screenshots once.</p></div>
+      <div class="pic"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" rx="6" fill="#fff" stroke="#e3e7ef"/><rect width="300" height="20" rx="6" fill="#16323a"/><rect x="16" y="32" width="130" height="10" rx="3" fill="#0b1220"/><rect x="16" y="49" width="170" height="5" rx="2" fill="#c3cabf"/><rect x="16" y="59" width="150" height="5" rx="2" fill="#c3cabf"/><rect x="200" y="30" width="84" height="48" rx="5" fill="#dfe8e1"/><rect x="216" y="42" width="52" height="12" rx="3" fill="#1a3cff"/><rect x="224" y="60" width="36" height="5" rx="2" fill="#7c8a79"/><rect x="196" y="26" width="92" height="56" rx="4" fill="rgba(217,45,32,.10)" stroke="#d92d20" stroke-width="2.5"/><path d="M250 70 l0 22 l6 -5 l5 11 l5 -2 l-5 -11 l8 -1 z" fill="#0b1220" stroke="#fff" stroke-width="1.2"/></svg></div></li>
+    <li class="step"><span class="num">4</span><div><h3 data-t="s4">Describe It And Save</h3><p data-t="s4p">Choose the type and severity, write what is wrong, and add the correct text if you know it. Press Save Issue. You get an issue number as confirmation.</p></div>
+      <div class="pic"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" rx="6" fill="#fff" stroke="#e3e7ef"/><rect width="180" height="120" rx="6" fill="#f3f5fa"/><rect x="16" y="32" width="110" height="10" rx="3" fill="#aab3a6"/><rect x="16" y="49" width="140" height="5" rx="2" fill="#cfd5cb"/><rect x="180" y="0" width="120" height="120" fill="#fff" stroke="#e3e7ef"/><rect x="190" y="10" width="50" height="7" rx="3" fill="#0b1220"/><rect x="190" y="24" width="100" height="10" rx="2" fill="#f5f6f3"/><rect x="190" y="24" width="2.5" height="10" fill="#d92d20"/><rect x="190" y="40" width="47" height="11" rx="3" fill="#fff" stroke="#cfd6e4"/><rect x="243" y="40" width="47" height="11" rx="3" fill="#fff" stroke="#cfd6e4"/><rect x="190" y="57" width="100" height="24" rx="3" fill="#fff" stroke="#1a3cff" stroke-width="1.5"/><rect x="195" y="62" width="70" height="4" rx="2" fill="#7c8a79"/><rect x="195" y="70" width="50" height="4" rx="2" fill="#7c8a79"/><rect x="190" y="98" width="52" height="14" rx="4" fill="#1a3cff"/></svg></div></li>
+    <li class="step"><span class="num">5</span><div><h3 data-t="s5">Carry On Testing</h3><p data-t="s5p">Your issue goes to the administrator. You do not need to send emails or screenshots. Keep testing and log the next one.</p></div>
+      <div class="pic"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" rx="6" fill="#f5f7fb"/><rect x="70" y="42" width="160" height="36" rx="8" fill="#0b1220"/><circle cx="96" cy="60" r="10" fill="#2e9b5b"/><path d="M91 60 l4 4 l7 -8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="114" y="52" width="60" height="6" rx="3" fill="#fff"/><rect x="114" y="63" width="96" height="5" rx="2" fill="#9aa694"/></svg></div></li>
+  </ol>
+  <h2 data-t="hShots">What It Looks Like</h2>
+  <p class="lead" data-t="lShots">The real screens, in the order you meet them. Click a picture to open it full size.</p>
+  <div class="shots">
+    <a href="/__review/media/demo-1-join.jpg" target="_blank"><img src="/__review/media/demo-1-join.jpg" loading="lazy" alt=""><span data-t="c1">1. Join with your details and choose a password.</span></a>
+    <a href="/__review/media/demo-2-home.jpg" target="_blank"><img src="/__review/media/demo-2-home.jpg" loading="lazy" alt=""><span data-t="c2">2. Home: pick the website, or change it.</span></a>
+    <a href="/__review/media/demo-3-toolbar.jpg" target="_blank"><img src="/__review/media/demo-3-toolbar.jpg" loading="lazy" alt=""><span data-t="c3">3. The real website opens with the Spotfix toolbar on top.</span></a>
+    <a href="/__review/media/demo-4-pick.jpg" target="_blank"><img src="/__review/media/demo-4-pick.jpg" loading="lazy" alt=""><span data-t="c4">4. Press Report Issue and click the part that is wrong.</span></a>
+    <a href="/__review/media/demo-5-report.jpg" target="_blank"><img src="/__review/media/demo-5-report.jpg" loading="lazy" alt=""><span data-t="c5">5. Describe it. The screenshot is taken for you.</span></a>
+    <a href="/__review/media/demo-6-dashboard.jpg" target="_blank"><img src="/__review/media/demo-6-dashboard.jpg" loading="lazy" alt=""><span data-t="c6">6. Admin dashboard: what is new, what is left to fix.</span></a>
+    <a href="/__review/media/demo-7-review.jpg" target="_blank"><img src="/__review/media/demo-7-review.jpg" loading="lazy" alt=""><span data-t="c7">7. Admin reviews each issue with its screenshot.</span></a>
+    <a href="/__review/media/demo-8-person.jpg" target="_blank"><img src="/__review/media/demo-8-person.jpg" loading="lazy" alt=""><span data-t="c8">8. Admin sees everything one person did.</span></a>
+  </div>
+
+  <h2 data-t="hFiles">Files: Images, Excel, CSV And Text</h2>
+  <p class="lead" data-t="lFiles">Open Menu, then Files, to review something that is not a web page.</p>
+  <div class="see">
+    <section><h3 data-t="fImg">Image</h3><ul><li data-t="fImg1">Upload a design, screenshot or chart.</li><li data-t="fImg2">Drag a box around the part you mean, or click a point, and write your comment.</li></ul></section>
+    <section><h3 data-t="fTab">Excel, CSV Or Text File</h3><ul><li data-t="fTab1">Upload the file. It opens as a table, or as numbered lines for a text file.</li><li data-t="fTab2">Click a cell or line, type the correct value, and save. Add a comment to say where the figure comes from.</li><li data-t="fTab3">Your original file is never changed. The administrator downloads a corrected copy.</li></ul></section>
+  </div>
+
+  <h2 data-t="hSee">Who Can See What</h2>
+  <p class="lead" data-t="lSee">Logged feedback is visible to administrators only.</p>
+  <div class="see">
+    <section><h3 data-t="tTester">Tester</h3><ul><li data-t="t1">Uses the site and logs issues.</li><li data-t="t2">Sees the issue number when an issue is saved.</li><li data-t="t4">The pages you open and your sign-ins are recorded, so the administrator can see what has been tested.</li><li class="no" data-t="t3">Cannot see the issue list, other testers' comments, screenshots or reports.</li></ul></section>
+    <section><h3 data-t="tAdmin">Administrator</h3><ul><li data-t="a1">Sees every issue with its screenshot, tester, page and time.</li><li data-t="a2">Merges duplicates, sets status and severity, assigns and adds notes.</li><li data-t="a3">Exports the Word report and Excel list, and manages tester accounts.</li><li data-t="a4">Sees the activity log and the coverage of pages per tester.</li></ul></section>
+  </div>
+
+  <h2 data-t="hPath">What Happens To An Issue</h2>
+  <p class="lead" data-t="lPath">Each issue moves through these stages. The administrator moves it; every change is recorded with who and when.</p>
+  <ol class="path">
+    <li><b data-t="p1">New</b><span data-t="p1d">Logged by a tester.</span></li>
+    <li><b data-t="p2">Confirmed</b><span data-t="p2d">Checked and accepted, or rejected, merged as a duplicate, or sent back for clarification.</span></li>
+    <li><b data-t="p3">Sent To Developers</b><span data-t="p3d">Handed over in the Word report or Excel list.</span></li>
+    <li><b data-t="p4">Fixed</b><span data-t="p4d">Developers report the fix.</span></li>
+    <li><b data-t="p5">Retest Passed</b><span data-t="p5d">Verified on the site and closed.</span></li>
+  </ol>
+</main>
+<script>
+(function(){
+var L={en:{},ar:{hWhy:"لماذا Spotfix",lWhy:"مكان واحد للاختبار والمراجعة والإصلاح. يفتح المستخدم موقعاً أو ملفاً، ويشير إلى الخطأ، فيصبح ملاحظة متابَعة مع لقطة شاشة. الجميع يعمل من القائمة نفسها.",y1:"إجراء واحد بدل خمسة",y1p:"ملاحظات الاختبار تتوزع عادة بين البريد ولقطات الشاشة وملفات Word ومجموعات المحادثة. Spotfix يستبدلها بقائمة واحدة مشتركة يراها الفريق كله.",y2:"أي موقع أو ملف",y2p:"افتح موقعاً حياً بعنوانه، أو ارفع صورة أو ملف Excel أو CSV أو نصاً. لا يُثبَّت شيء على الموقع المُختبَر.",y3:"الاختبار والملاحظات وتصحيح البيانات معاً",y3p:"بلّغ عن خلل، علّق على صياغة أو تصميم، أو صحّح رقماً في ملف. الثلاثة تُسجَّل بالطريقة نفسها وتُراجَع في مكان واحد.",y4:"الدليل مرفق تلقائياً",y4p:"كل ملاحظة تسجل الصفحة والعنصر ولقطة الشاشة ومن سجّلها ومتى. لا حاجة لشرح مكان المشكلة.",y5:"من البلاغ إلى إصلاح موثَّق",y5p:"المدير يراجع ويدمج المكرر ويُسند ويعلّم الإصلاح. المختبر يعيد الاختبار ويؤكد. التقارير تُصدَّر إلى Word وExcel.",y6:"مساءلة واضحة",y6p:"اعرف ما اختبره وسجّله كل شخص وإدارة ووزارة، وما بقي مفتوحاً، مع سجل نشاط كامل.",hVideo:"شاهد الشرح المصور",lVideo:"فيديو من دقيقتين يعرض المسار كاملاً: تسجيل الدخول، تسجيل ملاحظة، ومراجعة المدير.",hShots:"كيف تبدو المنصة",lShots:"الشاشات الحقيقية بالترتيب الذي تمر به. انقر على الصورة لفتحها بالحجم الكامل.",c1:"1. انضم ببياناتك واختر كلمة مرور.",c2:"2. الرئيسية: اختر الموقع أو غيّره.",c3:"3. يفتح الموقع الحقيقي وفوقه شريط Spotfix.",c4:"4. اضغط تسجيل ملاحظة وانقر على الجزء الخاطئ.",c5:"5. اشرح المشكلة. تؤخذ لقطة الشاشة تلقائياً.",c6:"6. لوحة المدير: الجديد وما بقي للإصلاح.",c7:"7. المدير يراجع كل ملاحظة مع لقطتها.",c8:"8. المدير يرى كل ما قام به شخص واحد.",title:"كيف تعمل منصة مراجعة الاختبار",open:"فتح الموقع",hTester:"للمختبرين: تسجيل ملاحظة",lTester:"تستخدم الموقع كالمعتاد. عند وجود خطأ تشير إليه وتصفه، وتسجل المنصة مكانك وما رأيته.",
+ s1:"سجل الدخول",s1p:"افتح العنوان الذي أُعطي لك وسجل الدخول بحساب المختبر.",s2:"استخدم الموقع كالمعتاد",s2p:"يفتح الموقع الخاضع للاختبار وتعمل القوائم والصفحات والنماذج. يبقى زر تسجيل ملاحظة في زاوية كل صفحة.",
+ s3:"اضغط تسجيل ملاحظة ثم انقر على المشكلة",s3p:"انقر على النص أو الرقم أو الصورة أو الزر الخاطئ تحديداً. يظهر مربع أحمر حول ما اخترته وتُلتقط صورة للشاشة تلقائياً. للحصول على لقطات مطابقة تماماً لشاشتك افتح القائمة وفعّل اللقطات المطابقة مرة واحدة.",
+ s4:"اشرحها واحفظها",s4p:"اختر النوع والأهمية واكتب المشكلة، وأضف النص الصحيح إن كنت تعرفه. اضغط حفظ الملاحظة وستحصل على رقم الملاحظة للتأكيد.",
+ s5:"تابع الاختبار",s5p:"تصل ملاحظتك إلى المدير. لا حاجة لإرسال بريد أو صور. تابع الاختبار وسجل الملاحظة التالية.",
+ hFiles:"الملفات: الصور وExcel وCSV والنصوص",lFiles:"افتح القائمة ثم الملفات لمراجعة شيء ليس صفحة ويب.",fImg:"صورة",fImg1:"ارفع تصميماً أو لقطة شاشة أو رسماً بيانياً.",fImg2:"اسحب مربعاً حول الجزء المقصود أو انقر على نقطة، ثم اكتب تعليقك.",fTab:"ملف Excel أو CSV أو نصي",fTab1:"ارفع الملف. يفتح كجدول، أو كسطور مرقمة للملف النصي.",fTab2:"انقر على خلية أو سطر واكتب القيمة الصحيحة ثم احفظ. أضف تعليقاً يذكر مصدر الرقم.",fTab3:"ملفك الأصلي لا يتغير أبداً. المدير ينزّل نسخة مصححة.",hSee:"من يرى ماذا",lSee:"الملاحظات المسجلة يراها المديرون فقط.",tTester:"المختبر",t1:"يستخدم الموقع ويسجل الملاحظات.",t2:"يرى رقم الملاحظة عند حفظها.",t4:"تُسجَّل الصفحات التي تفتحها وعمليات تسجيل دخولك ليعرف المدير ما تم اختباره.",t3:"لا يرى قائمة الملاحظات ولا تعليقات المختبرين الآخرين ولا الصور ولا التقارير.",
+ tAdmin:"المدير",a1:"يرى كل ملاحظة مع صورتها والمختبر والصفحة والوقت.",a2:"يدمج المكرر ويحدد الحالة والأهمية ويسند ويضيف الملاحظات.",a3:"يصدر تقرير Word وقائمة Excel ويدير حسابات المختبرين.",
+ a4:"يرى سجل النشاط وتغطية الصفحات لكل مختبر.",hPath:"ماذا يحدث للملاحظة",lPath:"تمر كل ملاحظة بهذه المراحل. المدير هو من ينقلها، ويُسجل كل تغيير مع الاسم والوقت.",
+ p1:"جديدة",p1d:"سجلها مختبر.",p2:"مؤكدة",p2d:"روجعت وقُبلت، أو رُفضت، أو دُمجت كمكررة، أو أُعيدت للتوضيح.",p3:"أرسلت للمطورين",p3d:"سُلمت في تقرير Word أو قائمة Excel.",p4:"تم الإصلاح",p4d:"أبلغ المطورون بالإصلاح.",p5:"نجح إعادة الاختبار",p5d:"تم التحقق على الموقع وأُغلقت."}};
+document.querySelectorAll("[data-t]").forEach(function(n){L.en[n.getAttribute("data-t")]=n.textContent});
+var lang="en";try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
+function paint(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-t]").forEach(function(n){n.textContent=L[lang][n.getAttribute("data-t")]});document.getElementById("lang").textContent=lang==="ar"?"English":"عربي"}
+document.getElementById("lang").onclick=function(){lang=lang==="ar"?"en":"ar";try{localStorage.setItem("__review_lang",lang)}catch(e){}paint()};paint();
+})();
+</script>
+<script src="/__review/shell.js"></script>
+</body>
+</html>

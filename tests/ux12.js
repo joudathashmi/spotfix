@@ -1,0 +1,23 @@
+// Browser journey: platform owner creates an organization; its admin sets up, sees an empty separate space.
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const fs=require('fs'),crypto=require('crypto');
+const PW=fs.readFileSync('/tmp/testpw','utf8').trim(),B='http://localhost:3300',APW='Pw-'+crypto.randomBytes(8).toString('base64url');
+let fails=0,pass=0;const check=(n,ok,d)=>{if(!ok)fails++;else pass++;console.log((ok?'PASS ':'FAIL ')+n+(d!==undefined&&!ok?'  ['+String(d).slice(0,240)+']':''))};
+(async()=>{const b=await chromium.launch();const errs=[];const c1=await b.newContext({viewport:{width:1400,height:900}});const p=await c1.newPage();p.on('pageerror',e=>errs.push('owner: '+e.message));p.on('dialog',d=>d.accept());
+ await p.goto(B+'/__review/login');await p.fill('#u','admin');await p.fill('#p',PW);await p.click('#go');await p.waitForSelector('.go');
+ await p.evaluate(async()=>{await fetch('/__review/api/issues',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:'/',comment:'MAIN-ONLY issue',severity:'low'})})});
+ await p.goto(B+'/__review/admin');await p.waitForSelector('#platL:not([hidden])',{timeout:8000}).catch(()=>{});check('The platform owner sees an Organizations link in the admin panel',await p.locator('#platL').isVisible());
+ await p.click('#platL');await p.waitForSelector('#rows tr');check('The Organizations page lists the main organization',/Main/.test(await p.textContent('#rows')));
+ await p.fill('#oName','Northbridge Group');await p.fill('#oUser','nb.admin');await p.fill('#oFull','Nora Bridge');await p.click('#oGo');await p.waitForSelector('#linkBox:not([hidden])');
+ const link=await p.inputValue('#linkOut');check('Creating an organization shows a set-up link',/invite\?t=o\d+\./.test(link),link);check('The new organization appears in the list as On',/Northbridge Group/.test(await p.textContent('#rows'))&&(await p.locator('#rows tr').count())===2);
+ await p.fill('#oName','Northbridge Group');await p.fill('#oUser','someone');await p.click('#oGo');await p.waitForTimeout(800);check('A duplicate name shows a clear message',/already exists/.test(await p.textContent('#msg')),await p.textContent('#msg'));
+ const c2=await b.newContext({viewport:{width:390,height:800}});const q=await c2.newPage();q.on('pageerror',e=>errs.push('orgadmin: '+e.message));
+ await q.goto(link);await q.waitForFunction(()=>!document.getElementById('go').disabled);await q.fill('#p',APW);await q.fill('#p2',APW);await q.click('#go');await q.waitForURL('**/__review/home');check('The new administrator sets a password on a phone and lands on Home',true);
+ await q.goto(B+'/__review/admin');await q.waitForTimeout(1500);check('Their admin panel opens, with no Organizations link',!(await q.locator('#platL').isVisible()));
+ check('Their space shows none of the main organization\'s issues',!/MAIN-ONLY/.test(await q.textContent('body')));
+ await q.goto(B+'/__review/platform');await q.waitForURL('**/__review/home',{timeout:6000}).catch(()=>{});check('Opening the Organizations page sends them back to Home',q.url().endsWith('/home'),q.url());
+ await q.goto(B+'/__review/home');await q.locator('#start').click();await q.waitForSelector('#__review_host',{timeout:20000}).catch(()=>{});check('They can start testing their first website with the toolbar',await q.locator('#__review_host').count()===1);
+ await p.reload();await p.waitForSelector('#rows tr:nth-child(2)');await p.locator('#rows tr:nth-child(2) [data-act=toggle]').click();await p.waitForTimeout(900);check('Platform owner switches the organization off',/Off/.test(await p.locator('#rows tr:nth-child(2)').textContent()));
+ await q.goto(B+'/__review/home');await q.waitForTimeout(800);check('Its administrator is signed out at once',/login/.test(q.url()),q.url());
+ await q.fill('#u','nb.admin');await q.fill('#p',APW);await q.click('#go');await q.waitForTimeout(900);check('...and cannot sign in while it is off',/login/.test(q.url())&&/wrong/i.test(await q.textContent('#msg')),await q.textContent('#msg'));
+ await p.locator('#rows tr:nth-child(2) [data-act=toggle]').click();await p.waitForTimeout(900);await q.fill('#p',APW);await q.click('#go');await q.waitForURL('**/__review/home',{timeout:8000}).catch(()=>{});check('Switched back on, they sign in again',q.url().endsWith('/home'),q.url());
+ check('No page errors',errs.length===0,errs.join(' | '));console.log('\n==== '+pass+' passed, '+fails+' failed ====');await b.close()})().catch(e=>{console.error('ABORT',e.stack.slice(0,700));process.exit(1)});

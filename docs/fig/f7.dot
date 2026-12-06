@@ -1,0 +1,4 @@
+digraph G { graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.5]; node [fontname="Arial", fontsize=11, shape=box, style="filled", fillcolor="white", color="black", penwidth=1, margin="0.14,0.08"]; edge [fontname="Arial", fontsize=9, color="black", arrowsize=0.7]; rankdir=TB; node [width=2.6];
+ dev [label="Build Source Archive\n(src.tgz) and its SHA-256"]; var [label="Set SRC_SHA256\non the Railway service"]; put [label="PUT /__deploy\nupload the archive"]; chk [label="Bootstrap checks\nSHA-256 matches", shape=diamond];
+ vol [label="Store On Volume /data\nnpm install"]; run [label="Start server.js\n(creates or upgrades tables)"]; pg [label="Railway PostgreSQL", shape=cylinder]; no [label="Rejected", fillcolor="#EDEDED"];
+ dev -> var -> put -> chk; chk -> vol [label="yes"]; chk -> no [label="no"]; vol -> run; run -> pg; }

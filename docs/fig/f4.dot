@@ -1,0 +1,5 @@
+digraph G { graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.5]; node [fontname="Arial", fontsize=11, shape=box, style="filled", fillcolor="white", color="black", penwidth=1, margin="0.14,0.08"]; edge [fontname="Arial", fontsize=9, color="black", arrowsize=0.7]; rankdir=LR; node [shape=box]; edge [arrowhead=crow, arrowtail=none, dir=both, arrowsize=0.8];
+ users; sessions; sites; projects; project_members; issues; screenshots; issue_history; issue_comments; issue_suggestions; tasks; task_assignees; notifications; outbox; files; page_visits; activity_log; settings [fillcolor="#EDEDED"];
+ users -> sessions; sites -> sessions; projects -> sites; projects -> project_members; users -> project_members;
+ users -> issues [label="reporter,\nowner"]; sites -> issues; projects -> issues; issues -> screenshots; issues -> issue_history; issues -> issue_comments; issues -> issue_suggestions;
+ tasks -> task_assignees; users -> task_assignees; users -> notifications; users -> outbox; users -> files; users -> page_visits; sites -> page_visits; users -> activity_log; }

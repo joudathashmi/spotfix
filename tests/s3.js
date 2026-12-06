@@ -1,0 +1,5 @@
+const {chromium}=require('/opt/npm-tools/node_modules/playwright');const fs=require('fs');const PW=fs.readFileSync('/tmp/testpw','utf8').trim(),B='http://localhost:3300';
+(async()=>{const b=await chromium.launch();for(const [nm,vp] of [['d',{width:1400,height:900}],['m',{width:390,height:844}]]){const c=await b.newContext({viewport:vp,deviceScaleFactor:nm==='m'?2:1});const p=await c.newPage();
+await p.goto(B+'/__review/login');await p.screenshot({path:'/tmp/s3-'+nm+'-login.png'});await p.fill('#u','admin');await p.fill('#p',PW);await p.click('#go');await p.waitForSelector('.go');await p.waitForTimeout(1200);await p.screenshot({path:'/tmp/s3-'+nm+'-home.png',fullPage:nm==='m'});
+await p.click('#chg');await p.waitForTimeout(500);await p.screenshot({path:'/tmp/s3-'+nm+'-home2.png',fullPage:nm==='m'});console.log(nm,'overflow',await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth));
+await p.goto(B+'/');await p.waitForTimeout(3000);await p.screenshot({path:'/tmp/s3-'+nm+'-site.png'})}await b.close()})();

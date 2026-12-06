@@ -1,0 +1,6 @@
+digraph G { graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.5]; node [fontname="Arial", fontsize=11, shape=box, style="filled", fillcolor="white", color="black", penwidth=1, margin="0.14,0.08"]; edge [fontname="Arial", fontsize=9, color="black", arrowsize=0.7]; rankdir=LR; node [shape=box, style="rounded,filled"];
+ new [label="New"]; conf [label="Confirmed"]; clar [label="Needs\nClarification"]; dev [label="Sent To\nDevelopment"]; prog [label="In Progress"]; fixed [label="Fixed"]; pass [label="Retest Passed", fillcolor="#EDEDED"]; rej [label="Rejected", fillcolor="#EDEDED"]; dup [label="Duplicate", fillcolor="#EDEDED"];
+ new -> conf [label="admin"]; conf -> dev [label="admin"]; new -> prog [label="developer"]; conf -> prog [label="developer"]; dev -> prog [label="developer"];
+ prog -> fixed [label="developer"]; fixed -> pass [label="reporter:\nretest passed"]; fixed -> conf [label="reporter:\nretest failed"]; fixed -> prog [label="developer"]; prog -> conf [label="developer"];
+ new -> clar [label="developer"]; prog -> clar [label="developer"]; clar -> new [label="reporter\nanswers"]; clar -> prog [label="developer"];
+ new -> rej [label="admin"]; new -> dup [label="admin"]; }

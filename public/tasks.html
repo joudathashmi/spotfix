@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/__review/logo.svg">
+<title>My Tasks | Spotfix</title>
+<style>
+:root{--bg:#f5f7fb;--panel:#fff;--ink:#0b1220;--muted:#5b6475;--line:#e3e7ef;--accent:#1a3cff;--red:#b42318}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Inter,Arial,Tahoma,sans-serif;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:17px;margin-inline-end:auto}
+.btn{padding:6px 12px;border:1px solid var(--line);border-radius:7px;background:var(--panel);cursor:pointer;font-weight:600;font-size:13px;text-decoration:none;color:var(--ink)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn:disabled{opacity:.5}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:12px;padding:12px 18px 18px}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}html,body{height:auto}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto;min-height:0}
+.row{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:start;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer}
+.row:hover{background:#f3f6ff}.row.on{background:#eef2ff}.row .c{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;background:#eceef2;color:#3b4456}
+.pill.done{background:#dcf2e3;color:#17643a}.pill.late{background:#fde0dd;color:#9b1c12}.pill.collect{background:#e3e0fb;color:#3d2c9c}.pill.test{background:#dde8fa;color:#1d4b96}
+.sechd{padding:9px 14px;font-size:12px;font-weight:700;color:var(--muted);background:#f7f8fb;border-bottom:1px solid var(--line)}
+.detail{padding:18px 20px;max-width:760px;display:flex;flex-direction:column;gap:12px}
+.detail h2{margin:0;font-size:19px}.inst{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;color:#1d2433}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:13px}
+label{display:block;font-weight:600;font-size:13.5px;margin-bottom:5px}label .req{color:var(--red)}label .unit{color:var(--muted);font-weight:500}
+.f input[type=text],.f input[type=number],.f input[type=date],.f select,.f textarea{width:100%;max-width:520px;padding:9px 11px;border:1px solid #cfd6e4;border-radius:7px;background:#fff}
+.f textarea{min-height:90px;resize:vertical}.f input.bad,.f select.bad,.f textarea.bad{border-color:var(--red)}
+.yn{display:flex;gap:8px;flex-wrap:wrap}.yn label{display:flex;gap:7px;align-items:center;padding:8px 14px;border:1px solid #cfd6e4;border-radius:7px;cursor:pointer;margin:0}.yn input{width:auto}
+.empty{padding:40px 20px;color:var(--muted);text-align:center}.msg{font-size:13.5px;color:var(--red);min-height:18px}.msg.ok{color:#17643a}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="/__review/shell.css">
+</head>
+<body>
+<header><h1 data-t="title">Spotfix: My Tasks</h1><span id="who" style="color:var(--muted);font-size:13px"></span><a class="btn" href="/__review/work" data-t="work">My Work</a><a class="btn" href="/__review/home" data-t="home">Home</a><button class="btn" id="lang">عربي</button></header>
+<main><div class="card" id="list"></div><div class="card"><div class="detail" id="detail"><div class="empty" data-t="pick">Select a task to open it.</div></div></div></main>
+<script>
+(function(){var $=function(i){return document.getElementById(i)},API="/__review/api";
+var L={en:{todo:"To Do",done:"Done",none:"You have no tasks. When someone gives you one, it appears here.",due:"Due ",late:"Overdue since ",noDue:"No due date",kTest:"Test",kCollect:"Give Data",openPage:"Open The Page To Test",save:"Submit",update:"Update My Answers",saved:"Submitted. Thank you.",closed:"This task is closed. Your answers can no longer be changed.",yes:"Yes",no:"No",choose:"Choose...",note:"Comment (optional)",doneAt:"Submitted ",fill:"Answer: ",report:"Found a problem? Use Report Issue on the page so it is logged with a screenshot."},
+ ar:{title:"Spotfix: مهامي",work:"عملي",home:"الرئيسية",pick:"اختر مهمة لفتحها.",todo:"المطلوب",done:"المنجز",none:"لا مهام لديك. عندما تُسند إليك مهمة ستظهر هنا.",due:"الاستحقاق ",late:"متأخرة منذ ",noDue:"بلا تاريخ استحقاق",kTest:"اختبار",kCollect:"تقديم بيانات",openPage:"فتح الصفحة للاختبار",save:"إرسال",update:"تحديث إجاباتي",saved:"تم الإرسال. شكراً لك.",closed:"هذه المهمة مغلقة. لا يمكن تغيير إجاباتك.",yes:"نعم",no:"لا",choose:"اختر...",note:"تعليق (اختياري)",doneAt:"أُرسلت ",fill:"أجب: ",report:"وجدت مشكلة؟ استخدم تسجيل ملاحظة في الصفحة لتُسجَّل مع لقطة شاشة."}};
+document.querySelectorAll("[data-t]").forEach(function(n){L.en[n.getAttribute("data-t")]=n.textContent});
+var lang="en",tasks=[],cur=null;try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
+function t(k){return L[lang][k]}
+function api(method,url,body){return fetch(API+url,{method:method,headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined}).then(function(r){if(r.status===401){location.href="/__review/login?next=/__review/tasks";throw new Error("401")}return r.json().then(function(j){if(!r.ok){var e=new Error(j.error||"Request failed");e.data=j;throw e}return j})})}
+function el(tag,props,kids){var n=document.createElement(tag);for(var k in props||{}){if(k==="text")n.textContent=props[k];else if(k==="cls")n.className=props[k];else n[k]=props[k]}(kids||[]).forEach(function(c){if(c)n.appendChild(c)});return n}
+function day(d){return new Date(d).toLocaleDateString(lang==="ar"?"ar-SA-u-ca-gregory-nu-latn":"en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function fmt(d){return new Date(d).toLocaleString(lang==="ar"?"ar-SA-u-ca-gregory-nu-latn":"en-GB",{dateStyle:"medium",timeStyle:"short"})}
+function dueTxt(x){return x.due_at?(x.overdue?t("late"):t("due"))+day(x.due_at):t("noDue")}
+function paintList(){var box=$("list");box.textContent="";if(!tasks.length){box.appendChild(el("div",{cls:"empty",text:t("none")}));return}
+ [["pending","todo"],["done","done"]].forEach(function(g){var rows=tasks.filter(function(x){return x.status===g[0]});if(!rows.length)return;box.appendChild(el("div",{cls:"sechd",text:t(g[1])+" ("+rows.length+")"}));
+  rows.forEach(function(x){var b=el("button",{cls:"row"+(cur===x.id?" on":""),type:"button"},[el("span",{cls:"c"},[el("b",{text:x.title,dir:"auto"}),el("small",{},[el("span",{cls:"pill "+x.kind,text:t(x.kind==="collect"?"kCollect":"kTest")}),document.createTextNode("  "),x.status==="done"?el("span",{cls:"pill done",text:t("done")}):el("span",{cls:x.overdue?"pill late":"",text:dueTxt(x)})])])]);b.setAttribute("data-id",x.id);b.onclick=function(){open(x.id)};box.appendChild(b)})})}
+function paintStatic(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-t]").forEach(function(n){n.textContent=L[lang][n.getAttribute("data-t")]});$("lang").textContent=lang==="ar"?"English":"عربي"}
+function load(){return api("GET","/tasks").then(function(j){tasks=j.tasks;paintList()})}
+function open(id){cur=id;paintList();api("GET","/tasks/"+id).then(function(j){var x=j.task,d=$("detail");d.textContent="";
+ d.appendChild(el("h2",{text:x.title,dir:"auto"}));
+ d.appendChild(el("div",{cls:"meta"},[el("span",{cls:"pill "+x.kind,text:t(x.kind==="collect"?"kCollect":"kTest")}),el("span",{cls:x.overdue?"pill late":"",text:dueTxt(x)}),x.status==="done"?el("span",{cls:"pill done",text:t("doneAt")+fmt(x.done_at)}):null]));
+ if(x.instructions)d.appendChild(el("div",{cls:"inst",text:x.instructions,dir:"auto"}));
+ var msg=el("div",{cls:"msg"});
+ if(x.site_id){var op=el("button",{cls:"btn",type:"button",id:"openPage",text:t("openPage")+": "+(x.site||"")+(x.path&&x.path!=="/"?" "+x.path:"")});op.onclick=function(){api("POST","/sites/"+x.site_id+"/select").then(function(){window.open(x.path||"/","_blank")}).catch(function(e){msg.className="msg";msg.textContent=e.message})};d.appendChild(el("div",{},[op]));if(x.kind==="test")d.appendChild(el("div",{cls:"meta",text:t("report")}))}
+ var form=el("form",{cls:"f",id:"tf",noValidate:true}),inputs={};
+ x.fields.forEach(function(f){var v=(x.answers||{})[f.key],lab=el("label",{},[document.createTextNode(f.label+" "),f.unit?el("span",{cls:"unit",text:"("+f.unit+") "}):null,f.required?el("span",{cls:"req",text:"*"}):null]),inp;lab.dir="auto";
+  if(f.type==="yesno"){inp=el("div",{cls:"yn"});["yes","no"].forEach(function(o){var r=el("input",{type:"radio",name:f.key,value:o,checked:v===o});inp.appendChild(el("label",{},[r,document.createTextNode(t(o))]))});inp.get=function(){var c=inp.querySelector("input:checked");return c?c.value:""}}
+  else if(f.type==="choice"){inp=el("select",{},[el("option",{value:"",text:t("choose")})]);f.options.forEach(function(o){inp.appendChild(el("option",{value:o,text:o}))});inp.value=v||"";inp.get=function(){return inp.value}}
+  else if(f.type==="longtext"){inp=el("textarea",{value:v||"",dir:"auto"});inp.get=function(){return inp.value}}
+  else{inp=el("input",{type:f.type==="number"?"text":f.type==="date"?"date":"text",value:v===undefined?"":String(v),dir:f.type==="text"?"auto":"ltr"});if(f.type==="number")inp.setAttribute("inputmode","decimal");inp.get=function(){return inp.value}}
+  inp.id="q_"+f.key;if(inp.tagName!=="DIV")lab.htmlFor=inp.id;inputs[f.key]=inp;form.appendChild(el("div",{style:"margin-bottom:14px"},[lab,inp]))});
+ var note=el("textarea",{value:x.note||"",dir:"auto",id:"q_note"});form.appendChild(el("div",{style:"margin-bottom:14px"},[el("label",{text:t("note"),htmlFor:"q_note"}),note]));
+ var go=el("button",{cls:"btn p",type:"submit",id:"submit",text:t(x.status==="done"?"update":"save")});
+ if(!x.active){go.hidden=true;msg.textContent=t("closed");form.querySelectorAll("input,select,textarea").forEach(function(n){n.disabled=true})}
+ form.appendChild(el("div",{},[go]));form.appendChild(msg);
+ form.onsubmit=function(e){e.preventDefault();msg.className="msg";msg.textContent="";form.querySelectorAll(".bad").forEach(function(n){n.classList.remove("bad")});var a={};x.fields.forEach(function(f){a[f.key]=inputs[f.key].get()});
+  for(var i=0;i<x.fields.length;i++){var f=x.fields[i];if(f.required&&!String(a[f.key]).trim()){var n=inputs[f.key];n.classList.add("bad");(n.querySelector&&n.querySelector("input")||n).focus();msg.textContent=t("fill")+f.label;return}}
+  go.disabled=true;api("POST","/tasks/"+x.id+"/submit",{answers:a,note:note.value}).then(function(){return load()}).then(function(){open(x.id);setTimeout(function(){var m=document.querySelector("#tf .msg");if(m){m.className="msg ok";m.textContent=t("saved")}},250)}).catch(function(err){go.disabled=false;msg.textContent=err.message;if(err.data&&err.data.field&&inputs[err.data.field])inputs[err.data.field].classList.add("bad")})};
+ d.appendChild(form)}).catch(function(e){$("detail").textContent="";$("detail").appendChild(el("div",{cls:"empty",text:e.message}))})}
+$("lang").onclick=function(){lang=lang==="ar"?"en":"ar";try{localStorage.setItem("__review_lang",lang)}catch(e){}paintStatic();paintList();if(cur)open(cur)};
+paintStatic();api("GET","/me").then(function(j){$("who").textContent=j.user.display_name}).catch(function(){});
+load().then(function(){var m=/^#t=(\d+)$/.exec(location.hash);if(m)open(+m[1]);else{var first=tasks.filter(function(x){return x.status==="pending"})[0];if(first&&window.innerWidth>900)open(first.id)}}).catch(function(){});
+})();
+</script>
+<script src="/__review/shell.js"></script>
+</body>
+</html>

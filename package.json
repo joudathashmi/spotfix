@@ -1,0 +1,23 @@
+{
+  "name": "spotfix",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spotfix: testers browse the site through this tool, click any element, and log issues with a screenshot. Admin panel, Postgres, Word and Excel export.",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node scripts/demo.js"
+  },
+  "dependencies": {
+    "docx": "^9.0.0",
+    "exceljs": "^4.4.0",
+    "html2canvas-pro": "^1.5.8",
+    "nodemailer": "^10.6.3",
+    "pg": "^8.11.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "optionalDependencies": {
+    "embedded-postgres": "18.7.0-beta.19"
+  }
+}

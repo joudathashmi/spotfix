@@ -1,0 +1,31 @@
+const pw=require('/opt/npm-tools/node_modules/playwright');const fs=require('fs');
+const PW=fs.readFileSync('/tmp/testpw','utf8').trim(),B='http://localhost:3400';
+const check=(n,ok,d)=>console.log((ok?'PASS ':'FAIL ')+n+(d?'  ['+String(d).slice(0,170)+']':''));
+(async()=>{for(const name of process.argv.slice(2)){console.log('=== '+name+' ===');const b=await pw[name].launch();try{
+ const c=await b.newContext({viewport:{width:1300,height:800}});const p=await c.newPage();const errs=[];p.on('pageerror',e=>{errs.push(e.message.slice(0,100));console.log('  pageerror at',p.url(),'|',(e.stack||'').split('\n').slice(0,3).join(' <- ').slice(0,300))});p.on('requestfailed',r=>console.log('  reqfailed',r.url().slice(0,80),r.failure()&&r.failure().errorText));
+ await p.goto(B+'/');await p.fill('#u','admin');await p.fill('#p',PW);await p.click('#go');await p.waitForSelector('#who');
+ check('Tool sign-in, then site home opens',(await p.textContent('#who'))==='Not signed in');
+ await p.click('#go');await p.waitForSelector('#su');check('Full-address link and login redirect stay inside the tool',p.url()===B+'/login',p.url());
+ await p.fill('#su','investor1');await p.fill('#sp','bad');await p.click('#sb');await p.waitForSelector('#err');check('Site shows its own login error',true);
+ await p.goto(B+'/login');await p.fill('#su','investor1');await p.fill('#sp','site-pass');await p.click('#sb');await p.waitForSelector('#company');
+ check('Site login works: form post, session cookie, redirect',p.url()===B+'/apply',p.url());
+ await p.fill('#company','Acme Mining');await p.selectOption('#sector','Tourism');await p.click('#next');await p.waitForSelector('#doc');
+ check('Step 1 form carries data to step 2',(await p.textContent('#carry'))==='Acme Mining / Tourism',await p.textContent('#carry'));
+ await p.setInputFiles('#doc',{name:'doc.txt',mimeType:'text/plain',buffer:Buffer.from('hello-file-content')});await p.click('#submit');await p.waitForSelector('#result');await p.waitForTimeout(1500);
+ const r=await p.textContent('#result');check('File upload reaches the site',r.startsWith('File received for Acme Mining / Tourism'),r);
+ check('Site sees its own address as referer',r.includes('referer http://localhost:4100/apply/step2'),r);
+ check("Call to the site's own API by full address works, with the site session",(await p.textContent('#api1'))==='own api: investor1',await p.textContent('#api1'));
+ check('POST to a separate API host works',(await p.textContent('#api2'))==='api host: POST ok {"a":1}',await p.textContent('#api2'));
+ check('GET to a separate API host works',(await p.textContent('#api3'))==='api host get: GET ok ?q=1',await p.textContent('#api3'));
+ check('WebSocket connection works',(await p.textContent('#ws'))==='ws: echo ping-123',await p.textContent('#ws'));
+ const host=p.locator('#__review_host');await host.getByText('Report Issue').click();await p.locator('#result').click({force:true});
+ const ok=await host.getByText('Save Issue').waitFor({timeout:30000}).then(()=>true).catch(()=>false);check('Issue can be reported on a page reached by form submit',ok);
+ if(ok){check('Screenshot was taken',await host.locator('img.thumb').count()===1);await host.locator('textarea').nth(1).fill('Result page check in '+name);await host.getByText('Save Issue').click();check('Issue saves',await host.getByText(/Saved as ISS-/).waitFor({timeout:15000}).then(()=>true).catch(()=>false));}
+ await p.reload().catch(()=>{});await p.goto(B+'/');await p.waitForSelector('#who');check('Site session persists across pages',(await p.textContent('#who'))==='Signed in as investor1',await p.textContent('#who'));
+ const c2=await b.newContext();const q=await c2.newPage();await q.goto(B+'/');await q.fill('#u','admin');await q.fill('#p',PW);await q.click('#go');await q.waitForSelector('#who');
+ await q.goto(B+'/sso');await q.waitForSelector('#iu');check('Redirect to a listed sign-in host stays inside the tool',q.url().startsWith(B+'/__review/o/0/authorize'),q.url());
+ check('Sign-in host page loads its own stylesheet',await q.evaluate(()=>getComputedStyle(document.querySelector('h1')).color)==='rgb(1, 2, 3)');
+ await q.fill('#iu','x');await q.fill('#ip','idp-pass');await q.click('#ib');await q.waitForSelector('#who');
+ check('Redirect-based sign-in completes and returns to the site, signed in',q.url()===B+'/'&&(await q.textContent('#who'))==='Signed in as sso-user',q.url()+' '+await q.textContent('#who'));
+ check('No script errors',errs.length===0,errs.join('|'));
+ }catch(e){console.log('ABORT '+e.message.slice(0,300))}await b.close()}})();
