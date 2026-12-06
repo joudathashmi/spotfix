@@ -1,0 +1,43 @@
+// Toolbar workflow on the server: issues on a page by role, the team list, handing an issue to a teammate.
+const fs=require('fs'),crypto=require('crypto');const B='http://localhost:3300',A='/__review/api';
+const PW=fs.readFileSync('/tmp/testpw','utf8').trim();const rnd=()=>'T-'+crypto.randomBytes(9).toString('base64url');
+let pass=0,fail=0;const fails=[];const sec=n=>console.log('\n## '+n);
+const ok=(n,c,d)=>{if(c)pass++;else{fail++;fails.push(n)}console.log((c?'PASS ':'FAIL ')+n+(!c&&d!==undefined?'  ['+String(typeof d==='string'?d:JSON.stringify(d)).slice(0,300)+']':''))};
+function client(){let cookie='';const c=async(method,path,body)=>{const h={};if(cookie)h.cookie=cookie;let b;if(body!==undefined){h['content-type']='application/json';b=JSON.stringify(body)}const r=await fetch(B+path,{method,headers:h,body:b,redirect:'manual'});for(const s of r.headers.getSetCookie())if(s.startsWith('__review_sid='))cookie=s.split(';')[0];const t=await r.text();let j=null;try{j=JSON.parse(t)}catch{}return{s:r.status,j,t}};return c}
+(async()=>{const adm=client();let r;await adm('POST',A+'/login',{username:'admin',password:PW});const me=(await adm('GET',A+'/me')).j.user;
+const mk=async(name,full,role)=>{const c=client(),pw=rnd();const x=await adm('POST',A+'/admin/users',{username:name,display_name:full,password:pw,role});await c('POST',A+'/login',{username:name,password:pw});await c('POST',A+'/profile',{display_name:full,email:name+'@example.org',designation:'A',department:'QA',organization:'Org'});return {c,id:x.j.id}};
+const T=await mk('tess','Tess Tester','tester'),T2=await mk('tom','Tom Tester','tester'),D1=await mk('dana','Dana Dev','developer'),D2=await mk('omar','Omar Dev','developer');
+const issue=async(c,path,comment)=>(await c('POST',A+'/issues',{path,comment,severity:'high',selector:'h1'})).j.id;
+const a1=await issue(T.c,'/','Tess home issue'),a2=await issue(T2.c,'/','Tom home issue'),a3=await issue(T.c,'/trips','Tess trips issue');
+sec('Issues on the page, by role');
+r=await T.c('GET',A+'/page-issues?path=/');ok('A tester sees only their own issues on the page',r.s===200&&r.j.issues.length===1&&r.j.issues[0].id===a1,r.j.issues&&r.j.issues.map(x=>x.id));
+r=await T.c('GET',A+'/page-issues?path=/&scope=site');ok('...and their own across the website',r.j.issues.map(x=>x.id).sort().join()===[a1,a3].join(),r.j.issues.map(x=>x.id));
+ok('Internal notes are not sent to testers',!('admin_note' in r.j.issues[0]));
+r=await adm('GET',A+'/page-issues?path=/');ok('An admin sees everyone\'s issues on the page',r.j.issues.length===2);
+r=await D1.c('GET',A+'/page-issues?path=/');ok('A developer sees the page\'s issues in projects open to them',r.j.issues.length===2);
+r=await adm('GET',A+'/page-issues?path=/nothing');ok('A page with no issues gives an empty list',r.j.issues.length===0);
+r=await client()('GET',A+'/page-issues?path=/');ok('Signed out gives nothing',r.s===401);
+sec('The team list');
+r=await T.c('GET',A+'/team');ok('A tester cannot list the team',r.s===403);
+r=await D1.c('GET',A+'/team');ok('A developer sees developers and admins, with how many open issues each has',r.s===200&&r.j.team.length===3&&r.j.team.every(u=>['developer','admin'].includes(u.role)&&typeof u.open==='number')&&!r.t.includes('Tess'),r.j.team);
+sec('Handing an issue to a teammate');
+r=await T.c('POST',A+'/work/issues/'+a1+'/assign',{user_id:D1.id});ok('A tester cannot assign, even their own issue',r.s===403);
+r=await T2.c('POST',A+'/work/issues/'+a1+'/assign',{user_id:D1.id});ok('Another tester cannot touch it at all',r.s===404||r.s===403);
+r=await D1.c('GET',A+'/work/issues/'+a1);ok('A developer may assign an issue that has no owner',r.j.may_assign===true);r=await T.c('GET',A+'/work/issues/'+a1);ok('The tester is told they may not',r.j.may_assign===false);
+r=await D1.c('POST',A+'/work/issues/'+a1+'/assign',{user_id:D1.id});ok('A developer takes an unowned issue',r.s===200&&r.j.assignee==='Dana Dev');
+r=await D2.c('POST',A+'/work/issues/'+a1+'/assign',{user_id:D2.id});ok('Another developer cannot take it from them',r.s===403,r.s);
+r=await D1.c('POST',A+'/work/issues/'+a1+'/assign',{user_id:D2.id,note:'You know this page better'});ok('The owner passes it to a teammate with a note',r.s===200&&r.j.assignee==='Omar Dev');
+r=await D2.c('GET',A+'/notifications');ok('The teammate is alerted, with the note',r.j.items.some(n=>/given to you by Dana Dev: You know this page better/.test(n.text)),r.j.items.map(n=>n.text));
+r=await D2.c('GET',A+'/work');ok('It is now in the teammate\'s My Work',r.j.assigned.some(x=>x.id===a1));
+r=await adm('GET',A+'/admin/issues/'+a1);ok('The history records who gave it to whom',/Given to Omar Dev: You know this page better/.test(r.t)&&/Given to Dana Dev/.test(r.t));
+r=await D1.c('POST',A+'/work/issues/'+a1+'/assign',{user_id:D1.id});ok('The previous owner cannot take it back without the new owner or an admin',r.s===403);
+r=await adm('POST',A+'/work/issues/'+a1+'/assign',{user_id:D1.id});ok('An admin can give any issue to anyone on the team',r.s===200);r=await D2.c('GET',A+'/notifications');ok('...and the person it was taken from is told',r.j.items.some(n=>/passed to Dana Dev/.test(n.text)));
+r=await adm('POST',A+'/work/issues/'+a1+'/assign',{user_id:T.id});ok('An issue cannot be given to a tester',r.s===400);
+r=await adm('POST',A+'/work/issues/'+a1+'/assign',{user_id:99999});ok('...or to someone who does not exist',r.s===400);
+await adm('PATCH',A+'/admin/users/'+D2.id,{active:false});r=await adm('POST',A+'/work/issues/'+a1+'/assign',{user_id:D2.id});ok('...or to a deactivated person',r.s===400);
+r=await D1.c('POST',A+'/work/issues/'+a1+'/assign',{user_id:null});ok('The owner can release an issue',r.s===200&&r.j.assignee===null);r=await adm('GET',A+'/admin/issues/'+a1);ok('...leaving it with no owner',!r.j.issue.assignee_id);
+// members-only project
+r=await adm('POST',A+'/admin/projects',{name:'Closed Project',open:false});const pid=r.j.id;const sid=(await adm('GET',A+'/sites')).j.sites[0].id;
+ok('Setup: a members-only project',!!pid,r.j);
+console.log('\n==== '+pass+' passed, '+fail+' failed ====');if(fail)console.log(fails.map(x=>' - '+x).join('\n'));
+})().catch(e=>{console.error('ABORT',e.stack.slice(0,900));process.exit(1)});

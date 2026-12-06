@@ -32,7 +32,7 @@ let fails=0;const check=(n,ok,d)=>{if(!ok)fails++;console.log((ok?'PASS ':'FAIL 
  check('Updates panel shows the assignment and the mention',/given to you/.test(await dp.textContent('#updList'))&&/mentioned you/.test(await dp.textContent('#updList')),(await dp.textContent('#updList')).slice(0,200));
  await dp.locator('#list .row').first().click();await dp.waitForSelector('#detail .acts button[data-to]');
  const tos=await dp.locator('#detail .acts button[data-to]').evaluateAll(n=>n.map(x=>x.getAttribute('data-to')).sort().join());check('Developer is offered Start Work and Ask A Question only',tos==='in_progress,needs_clarification',tos);
- check('Developer sees the screenshot and the admin comment',(await dp.locator('#detail img').count())===1&&(await dp.textContent('#detail')).includes('please fix before Thursday'));
+ check('Developer sees the screenshot and the admin comment',(await dp.locator('#detail img:visible').count())===1&&(await dp.textContent('#detail')).includes('please fix before Thursday'));
  await dp.locator('#detail button[data-to=needs_clarification]').click();await dp.fill('#detail textarea:not(#newC)','Which wording do you expect?');await dp.locator('#detail button[data-to=needs_clarification]').click();await dp.waitForFunction(()=>/Needs Clarification/.test(document.querySelector('#detail h2').textContent));check('Developer asks a question',true);
  // tester answers
  await tp.goto(B+'/__review/work');await tp.waitForSelector('#list .row');check('Tester work page opens on what they reported',(await tp.getAttribute('.tabs button[data-k=reported]','aria-selected'))==='true'&&(await tp.locator('#list .row').count())===4);

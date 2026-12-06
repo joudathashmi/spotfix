@@ -84,7 +84,16 @@
     ".thumb{max-width:100%;border:1px solid #d5dedb;border-radius:10px}" +
     ".msg{font-size:13px;color:#b42318;flex-basis:100%}.msg.ok{color:#1e7a45}" +
     ".it{border:1px solid #d5dedb;border-radius:10px;padding:9px 11px;font-size:13px}.it b{font-size:12px}.it small{color:#5d6b6f;display:block}" +
-    ".who{font-size:12px;color:#5b6475}";
+    ".who{font-size:12px;color:#5b6475}" +
+    "button.it{display:block;width:100%;text-align:start;background:#fff;color:#0b1220;cursor:pointer;font:inherit;font-size:13px}button.it:hover{border-color:#1a3cff;background:#f6f8fd}button.it.mine{border-inline-start:4px solid #1a3cff}" +
+    ".it .cm{font-weight:600;margin:3px 0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}" +
+    ".pl{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#e8ecf5;color:#33415c;margin-inline-end:5px}.pl.open{background:#fff3d6;color:#7a5200}.pl.done{background:#e4f5ea;color:#0a6b35}.pl.sev-critical,.pl.sev-high{background:#fde4e1;color:#a11a10}" +
+    ".seg{display:flex;gap:6px}.seg button{flex:1;padding:6px 8px;font-size:12.5px;border:1px solid #c5d0cc;background:#fff;color:#24353b;border-radius:8px}.seg button[aria-pressed=true]{background:#1a3cff;border-color:#1a3cff;color:#fff}" +
+    ".sec{border-top:1px solid #e3e7ef;padding-top:10px}.sec>b{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#6a7385;margin-bottom:6px}" +
+    ".rw{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rw select,.rw input{flex:1;min-width:120px;padding:7px 8px;border:1px solid #c5d0cc;border-radius:8px;font:inherit;font-size:13px;background:#fff;color:#0b1220}" +
+    ".th{display:flex;gap:8px;flex-wrap:wrap}.th figure{margin:0;width:calc(50% - 4px)}.th img{width:100%;border:1px solid #d5dedb;border-radius:8px;cursor:zoom-in;display:block}.th figcaption{font-size:11px;color:#5d6b6f;margin-top:2px}" +
+    ".cmt{font-size:12.5px;border-inline-start:3px solid #e3e7ef;padding-inline-start:8px}.cmt small{color:#5d6b6f;display:block}" +
+    "button.go2{background:#1a3cff;color:#fff;border-color:#1a3cff}.kvs{font-size:12.5px;color:#33415c;line-height:1.6}";
   root.appendChild(css);
   var ui = document.createElement("div"); root.appendChild(ui);
   function el(tag, props, kids) { var n = document.createElement(tag); for (var k in props || {}) { if (k === "text") n.textContent = props[k]; else if (k === "cls") n.className = props[k]; else n[k] = props[k]; } (kids || []).forEach(function (c) { if (c) n.appendChild(c); }); return n; }
@@ -106,6 +115,9 @@
   }
   var siteName = "";
   var alerts = 0;
+  var issueScope = "page", curIssue = null, teamCache = null;
+  function L2(en, ar) { return lang === "ar" ? ar : en; }
+  function stName(x) { return (T[lang].st && T[lang].st[x]) || (x === "in_progress" ? L2("In Progress", "قيد العمل") : String(x).replace(/_/g, " ")); }
   var me = null, state = "idle", picked = null, shot = null, draft = { type: "content", severity: "medium", should: "", comment: "" }, h2cLoading = null;
 
   function fetchJson(method, url, body) {
@@ -131,12 +143,38 @@
     return h2cLoading;
   }
   // Screenshot of what the tester sees right now, with a red box around the selected element.
+  // Flip cards: a card has a front and a back in the same place, and the browser shows only the side facing you. The screenshot
+  // library draws both, so the hidden side came out as mirrored text on top of the visible one. Before capturing, work out which
+  // sides face away and leave them out; sides that face you after a flip are drawn flat, the right way round.
+  function markFaces() {
+    var marked = [];
+    try {
+      var all = document.body.getElementsByTagName("*"), i, n, cs, m, chain, p, ps, back, flipped;
+      for (i = 0; i < all.length && i < 20000; i++) {
+        n = all[i]; if (n === host) continue; cs = getComputedStyle(n);
+        if (cs.backfaceVisibility !== "hidden" && cs.webkitBackfaceVisibility !== "hidden") continue;
+        m = new DOMMatrix(cs.transform === "none" ? "" : cs.transform); chain = [n]; flipped = m.m11 < 0 || m.m22 < 0; p = n.parentElement;
+        while (p && p !== document.documentElement) { ps = getComputedStyle(p); if (ps.transformStyle !== "preserve-3d") break;
+          if (ps.transform !== "none") { var pm = new DOMMatrix(ps.transform); if (pm.m11 < 0 || pm.m22 < 0) flipped = true; m = pm.multiply(m); } chain.push(p); p = p.parentElement; }
+        back = m.m33 < 0;
+        if (back) { n.setAttribute("data-sf-face", "back"); marked.push(n); }
+        else if (flipped) chain.forEach(function (c) { if (getComputedStyle(c).transform !== "none") { c.setAttribute("data-sf-flat", "1"); marked.push(c); } });
+      }
+    } catch (e) {}
+    return marked;
+  }
   function capture(rect) {
-    var vw = window.innerWidth, vh = window.innerHeight;
+    var vw = window.innerWidth, vh = window.innerHeight, faces = [];
     var work = loadH2c().then(function () {
+      faces = markFaces();
       return window.html2canvas(document.documentElement, { x: window.scrollX, y: window.scrollY, width: vw, height: vh, windowWidth: vw, windowHeight: vh, scale: 1, useCORS: true, logging: false,
-        ignoreElements: function (n) { return n === host; } });
+        ignoreElements: function (n) { return n === host; },
+        onclone: function (doc) { try {
+          Array.prototype.forEach.call(doc.querySelectorAll('[data-sf-face="back"]'), function (e) { e.style.setProperty("opacity", "0", "important"); });
+          Array.prototype.forEach.call(doc.querySelectorAll("[data-sf-flat]"), function (e) { e.style.setProperty("transform", "none", "important"); });
+        } catch (e) {} } });
     }).then(function (c) {
+      faces.forEach(function (e) { e.removeAttribute("data-sf-face"); e.removeAttribute("data-sf-flat"); }); faces = [];
       var g = c.getContext("2d"), k = c.width / vw;
       g.lineWidth = 4 * k; g.strokeStyle = "#d92d20"; g.strokeRect(rect.x * k, rect.y * k, rect.w * k, rect.h * k);
       g.fillStyle = "rgba(217,45,32,.10)"; g.fillRect(rect.x * k, rect.y * k, rect.w * k, rect.h * k);
@@ -145,7 +183,7 @@
       return { data: out.toDataURL("image/jpeg", 0.82), w: out.width, h: out.height };
     });
     var timeout = new Promise(function (ok) { setTimeout(function () { ok(null); }, 20000); });
-    return Promise.race([work, timeout]).catch(function () { return null; });
+    return Promise.race([work, timeout]).catch(function () { return null; }).then(function (r) { faces.forEach(function (e) { e.removeAttribute("data-sf-face"); e.removeAttribute("data-sf-flat"); }); return r; });
   }
 
   // Exact mode: the tester shares this tab once, and screenshots are real frames of the screen.
@@ -207,7 +245,8 @@
       var grip = el("div", { cls: "grip", title: t("drag") });
       var home = el("button", { cls: "brand", title: t("homeTip"), onclick: function () { location.href = "/__review/home"; } }, [el("span", { cls: "mark" }, [icon("mark")]), el("span", { cls: "nm", text: "Spotfix" })]);
       var b = tb("flag", t("report"), t("tipReport"), startPick, "go"); b.appendChild(el("span", { cls: "kbd", text: "Alt R" }));
-      var l = tb("list", me.role === "admin" ? t("onPage") : t("menu"), me.role === "admin" ? t("tipList") : t("tipMenu"), function () { state = "list"; render(); });
+      var l = tb("gear", t("menu"), t("tipMenu"), function () { state = "list"; render(); });
+      var iss = tb("list", L2("Issues", "الملاحظات"), L2("See, assign and resolve the issues on this page without leaving it", "اعرض ملاحظات هذه الصفحة وأسندها وعالجها دون مغادرتها"), function () { state = "issues"; render(); }); iss.setAttribute("data-act", "issues");
       var fl = tb("file", t("files"), t("tipFiles"), function () { location.href = "/__review/files"; });
       var adm = me.role === "admin" ? tb("gear", t("admin"), t("tipAdmin"), function () { location.href = "/__review/admin"; }) : null;
       var g = tb("globe", t("lang"), null, function () { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("__review_lang", lang); } catch (e) {} render(); });
@@ -215,7 +254,7 @@
       var hide = tb("up", "", t("tipHide"), function () { collapsed = true; store("__review_min", "1"); render(); }); hide.setAttribute("aria-label", t("tipHide"));
       var alertBtn = alerts > 0 ? el("button", { cls: "tb", title: "Alerts", onclick: function () { location.href = "/__review/work"; } }, [el("span", { cls: "lb", text: "Alerts", style: "display:inline" }), el("span", { text: String(alerts), style: "margin-inline-start:6px;display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#b42318;color:#fff;font:700 11.5px/18px sans-serif;text-align:center" })]) : null;
       var siteChip = siteName ? el("span", { cls: "site", text: siteName, title: siteName }) : null;
-      var bar = el("div", { cls: "bar" }, [grip, home, siteChip, alertBtn, el("span", { cls: "sep" }), b, l, fl, adm, el("span", { cls: "sep" }), g, hp, hide]);
+      var bar = el("div", { cls: "bar" }, [grip, home, siteChip, alertBtn, el("span", { cls: "sep" }), b, iss, l, fl, adm, el("span", { cls: "sep" }), g, hp, hide]);
       bar.setAttribute("role", "toolbar"); place(bar); dragify(grip, bar); ui.appendChild(bar);
       if (tourStep >= 0 && !pos) {
         var steps = t("tour"), sx = steps[tourStep], dots = el("span", { cls: "dots" });
@@ -267,15 +306,83 @@
         } }) : null,
         el("button", { cls: "s", text: t("signOut"), onclick: function () { fetchJson("POST", API + "/logout").then(function () { location.href = "/__review/login"; }); } })];
       if (me.role === "admin") foot.push(el("button", { cls: "s", text: t("admin"), onclick: function () { window.open("/__review/admin", "_blank"); } }));
-      ui.appendChild(el("div", { cls: "panel" }, [el("div", { cls: "ph" }, [el("h2", { text: me.role === "admin" ? t("onPage") : t("menu") }), el("span", { cls: "who", text: me.display_name })]), list, el("div", { cls: "pf" }, foot.filter(Boolean))]));
+      ui.appendChild(el("div", { cls: "panel" }, [el("div", { cls: "ph" }, [el("h2", { text: t("menu") }), el("span", { cls: "who", text: me.display_name })]), list, el("div", { cls: "pf" }, foot.filter(Boolean))]));
       if (exactAvailable() && !stream) list.appendChild(el("div", { cls: "who", text: t("exactHelp") }));
-      if (me.role !== "admin") { list.appendChild(el("div", { text: t("sent") })); return; }
-      fetchJson("GET", API + "/issues?path=" + encodeURIComponent(location.pathname)).then(function (j) {
-        if (!j.issues.length) { list.appendChild(el("div", { text: t("none") })); return; }
-        j.issues.forEach(function (i) {
-          list.appendChild(el("div", { cls: "it" }, [el("b", { text: i.code + " · " + T[lang].st[i.status] + " · " + T[lang].sev[i.severity] }), el("div", { text: i.comment }), el("small", { text: i.tester + (i.element_text ? " · “" + i.element_text.slice(0, 80) + "”" : "") })]));
-        });
-      }).catch(function () {});
+      if (me.role !== "admin") list.appendChild(el("div", { text: t("sent") }));
+    } else if (state === "issues") {
+      // Issues on this page (or the whole website), by role: admins see all, developers their projects, testers their own.
+      var ibody = el("div", { cls: "pb" });
+      var seg = el("div", { cls: "seg" }, [["page", L2("This Page", "هذه الصفحة")], ["site", L2("Whole Website", "الموقع كله")]].map(function (o) { var sb = el("button", { text: o[1], onclick: function () { issueScope = o[0]; render(); } }); sb.setAttribute("aria-pressed", String(issueScope === o[0])); return sb; }));
+      ibody.appendChild(seg);
+      ui.appendChild(el("div", { cls: "panel" }, [el("div", { cls: "ph" }, [el("h2", { text: L2("Issues", "الملاحظات") }), el("span", { cls: "who", text: me.display_name + " · " + me.role })]), ibody,
+        el("div", { cls: "pf" }, [el("button", { cls: "s", text: L2("Close", "إغلاق"), onclick: function () { state = "idle"; render(); } }), el("button", { cls: "s go2", text: t("report"), onclick: function () { startPick(); } }), el("button", { cls: "s", text: L2("My Work", "عملي"), onclick: function () { window.open("/__review/work", "_blank"); } })])]));
+      fetchJson("GET", API + "/page-issues?scope=" + issueScope + "&path=" + encodeURIComponent(location.pathname)).then(function (j) {
+        if (state !== "issues") return;
+        if (!j.issues.length) { ibody.appendChild(el("div", { cls: "who", text: me.role === "tester" ? L2("You have not reported anything here yet. Press Report Issue to start.", "لم تسجل أي ملاحظة هنا بعد. اضغط تسجيل ملاحظة للبدء.") : L2("No issues here.", "لا توجد ملاحظات هنا.") })); return; }
+        j.issues.forEach(function (i) { var done = ["fixed", "retest_passed", "rejected"].indexOf(i.status) >= 0;
+          var row = el("button", { cls: "it" + (i.assignee_id === me.id ? " mine" : ""), onclick: function () { curIssue = i.id; state = "issue"; render(); } }, [
+            el("div", {}, [el("b", { text: i.code + " " }), el("span", { cls: "pl " + (done ? "done" : "open"), text: stName(i.status) }), el("span", { cls: "pl sev-" + i.severity, text: T[lang].sev[i.severity] || i.severity })]),
+            el("div", { cls: "cm", text: i.comment, dir: "auto" }),
+            el("small", { text: (i.assignee ? L2("Owner: ", "المسؤول: ") + i.assignee : L2("No owner", "بلا مسؤول")) + " · " + L2("by ", "من ") + i.tester + (issueScope === "site" ? " · " + i.page_path : "") })]);
+          row.setAttribute("data-issue", String(i.id)); ibody.appendChild(row); });
+      }).catch(function (e) { ibody.appendChild(el("div", { cls: "msg", text: e.message })); });
+    } else if (state === "issue") {
+      // One issue, worked on in place: see it on the page, hand it to a teammate, change its status, resolve it with a screenshot.
+      var dbody = el("div", { cls: "pb" }), dmsg = el("div", { cls: "msg" }), dfoot = el("div", { cls: "pf" }, [el("button", { cls: "s", text: L2("Back To List", "رجوع للقائمة"), onclick: function () { state = "issues"; render(); } }), el("button", { cls: "s", text: L2("Close", "إغلاق"), onclick: function () { state = "idle"; render(); } })]);
+      var dh = el("h2", { text: "…" });
+      ui.appendChild(el("div", { cls: "panel" }, [el("div", { cls: "ph" }, [dh, el("span", { cls: "who", text: me.display_name })]), dbody, dfoot]));
+      var reopen = function () { if (state === "issue") render(); };
+      fetchJson("GET", API + "/work/issues/" + curIssue).then(function (j) {
+        if (state !== "issue") return; var i = j.issue, done = ["fixed", "retest_passed", "rejected"].indexOf(i.status) >= 0; dh.textContent = i.code;
+        dbody.appendChild(el("div", {}, [el("span", { cls: "pl " + (done ? "done" : "open"), text: stName(i.status) }), el("span", { cls: "pl sev-" + i.severity, text: T[lang].sev[i.severity] || i.severity })]));
+        dbody.appendChild(el("div", { text: i.comment, dir: "auto", style: "font-weight:600;font-size:14px" }));
+        dbody.appendChild(el("div", { cls: "kvs", dir: "auto", text: L2("Reported by ", "سجّلها ") + i.tester + " · " + (i.assignee ? L2("Owner: ", "المسؤول: ") + i.assignee : L2("No owner yet", "بلا مسؤول بعد")) + (i.due_at ? " · " + L2("Due ", "الاستحقاق ") + new Date(i.due_at).toLocaleDateString() : "") }));
+        // where it is
+        var here = i.page_path === location.pathname, target = null; if (here && i.selector) { try { target = document.querySelector(i.selector); } catch (e) {} }
+        var show = el("button", { cls: "s", text: here ? L2("Show On Page", "أظهرها في الصفحة") : L2("Open Its Page", "افتح صفحتها"), onclick: function () {
+          if (!here) { store("__review_open_issue", String(i.id)); location.href = i.page_path || "/"; return; }
+          if (!target) { dmsg.textContent = L2("That part of the page is not here any more. It may have been changed or removed.", "هذا الجزء لم يعد موجوداً في الصفحة. ربما تم تغييره أو حذفه."); return; }
+          target.scrollIntoView({ block: "center", behavior: "smooth" }); var old = target.style.outline, oo = target.style.outlineOffset; target.style.outline = "4px solid #d92d20"; target.style.outlineOffset = "3px"; setTimeout(function () { target.style.outline = old; target.style.outlineOffset = oo; }, 3500); } });
+        show.setAttribute("data-act", "show"); dbody.appendChild(el("div", { cls: "rw" }, [show]));
+        // before and after
+        if (i.has_shot || (j.fixes && j.fixes.length)) { var th = el("div", { cls: "th" });
+          var fig = function (src, cap) { var im = el("img", { src: src, alt: cap }); im.onclick = function () { window.open(src, "_blank"); }; return el("figure", {}, [im, el("figcaption", { text: cap })]); };
+          if (i.has_shot) th.appendChild(fig("/__review/shot/" + i.id, L2("When reported", "عند الإبلاغ")));
+          (j.fixes || []).slice(-3).forEach(function (f) { th.appendChild(fig("/__review/fixshot/" + f.id, L2("After the fix", "بعد الإصلاح") + " · " + f.by)); });
+          dbody.appendChild(el("div", { cls: "sec" }, [el("b", { text: L2("Before And After", "قبل وبعد") }), th])); }
+        var note = el("textarea", { placeholder: L2("Note or question (optional)", "ملاحظة أو سؤال (اختياري)"), rows: 2 }); note.setAttribute("aria-label", "note");
+        // hand to a teammate
+        if (j.may_assign) { var sel = el("select"), give = el("button", { cls: "s go2", text: L2("Give", "إسناد") }); sel.setAttribute("aria-label", "teammate"); sel.setAttribute("data-act", "team"); give.setAttribute("data-act", "give");
+          sel.appendChild(el("option", { value: "", text: L2("Choose a teammate…", "اختر زميلاً…") }));
+          (teamCache ? Promise.resolve({ team: teamCache }) : fetchJson("GET", API + "/team")).then(function (tj) { teamCache = tj.team; tj.team.forEach(function (u) { sel.appendChild(el("option", { value: String(u.id), text: (u.id === me.id ? L2("Me", "أنا") : u.display_name) + " (" + u.role + ", " + u.open + L2(" open", " مفتوحة") + ")" })); }); if (i.assignee_id) sel.value = String(i.assignee_id); }).catch(function () {});
+          give.onclick = function () { if (!sel.value) { sel.focus(); return; } give.disabled = true; fetchJson("POST", API + "/work/issues/" + i.id + "/assign", { user_id: +sel.value, note: note.value }).then(function () { teamCache = null; reopen(); }).catch(function (e) { give.disabled = false; dmsg.textContent = e.message; }); };
+          dbody.appendChild(el("div", { cls: "sec" }, [el("b", { text: L2("Owner", "المسؤول") }), el("div", { cls: "rw" }, [sel, give])])); }
+        // status moves, with proof when resolving
+        var acts = el("div", { cls: "rw" }), withShot = null, moves = (j.moves || []).filter(function (x) { return !(x === "retest_passed" && me.role !== "admin"); });
+        var canFix = moves.indexOf("fixed") >= 0;
+        if (canFix) { var cb = el("input", { type: "checkbox", checked: true }); cb.setAttribute("data-act", "proofcb"); withShot = cb; }
+        var proofOfPage = function () { var r = target ? target.getBoundingClientRect() : null; var rect = r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : { x: -20, y: -20, w: 1, h: 1 }; return capture(rect); };
+        moves.forEach(function (to) { var mb = el("button", { cls: "s" + (to === "fixed" || to === "in_progress" ? " go2" : ""), text: to === "fixed" ? L2("Mark Fixed", "تم الإصلاح") : to === "in_progress" ? L2("Start Work", "بدء العمل") : stName(to) }); mb.setAttribute("data-to", to);
+          mb.onclick = function () { if (to === "needs_clarification" && !note.value.trim()) { dmsg.textContent = L2("Write the question you need answered.", "اكتب السؤال الذي تحتاج إجابته."); note.focus(); return; }
+            mb.disabled = true; dmsg.textContent = to === "fixed" && withShot && withShot.checked ? t("capturing") : "";
+            (to === "fixed" && withShot && withShot.checked ? proofOfPage() : Promise.resolve(null)).then(function (sh) { var body = { status: to, note: note.value }; if (sh && sh.data) body.proof = sh.data; return fetchJson("POST", API + "/work/issues/" + i.id + "/status", body); })
+              .then(reopen).catch(function (e) { mb.disabled = false; dmsg.textContent = e.message; }); };
+          acts.appendChild(mb); });
+        // the reporter (or an admin) confirms a fix here too
+        if (i.status === "fixed" && (i.user_id === me.id || me.role === "admin")) [["pass", L2("Retest Passed", "نجحت إعادة الاختبار")], ["fail", L2("Retest Failed", "فشلت إعادة الاختبار")]].forEach(function (o) { var rb = el("button", { cls: "s" + (o[0] === "pass" ? " go2" : ""), text: o[1] }); rb.setAttribute("data-retest", o[0]);
+          rb.onclick = function () { if (o[0] === "fail" && !note.value.trim()) { dmsg.textContent = L2("Say what is still wrong.", "اذكر ما الذي ما زال خاطئاً."); note.focus(); return; } rb.disabled = true; fetchJson("POST", API + "/retests/" + i.id, { result: o[0], note: note.value }).then(reopen).catch(function (e) { rb.disabled = false; dmsg.textContent = e.message; }); }; acts.appendChild(rb); });
+        if (j.may_prove && !canFix) { var pb2 = el("button", { cls: "s", text: L2("Add Screenshot Of This Page As Proof", "أضف لقطة لهذه الصفحة كإثبات") }); pb2.setAttribute("data-act", "proof");
+          pb2.onclick = function () { pb2.disabled = true; dmsg.textContent = t("capturing"); proofOfPage().then(function (sh) { if (!sh || !sh.data) throw new Error(L2("Could not take the screenshot.", "تعذر التقاط الصورة.")); return fetchJson("POST", API + "/work/issues/" + i.id + "/proof", { image: sh.data, note: note.value }); }).then(reopen).catch(function (e) { pb2.disabled = false; dmsg.textContent = e.message; }); }; acts.appendChild(pb2); }
+        if (acts.childNodes.length || j.may_assign) { var sc = el("div", { cls: "sec" }, [el("b", { text: L2("Next Step", "الخطوة التالية") }), note, acts]);
+          if (canFix) sc.appendChild(el("label", { style: "display:flex;gap:6px;align-items:center;font-size:12.5px;margin-top:8px" }, [withShot, el("span", { text: L2("Attach a screenshot of this page as proof of the fix", "أرفق لقطة لهذه الصفحة كإثبات للإصلاح") })]));
+          dbody.appendChild(sc); }
+        // comments
+        var cs = el("div", { cls: "sec" }, [el("b", { text: L2("Comments", "التعليقات") + " (" + j.comments.length + ")" })]);
+        j.comments.slice(-4).forEach(function (c) { cs.appendChild(el("div", { cls: "cmt", dir: "auto" }, [el("span", { text: c.body }), el("small", { text: c.by + " · " + new Date(c.at).toLocaleString() })])); });
+        var ci = el("input", { type: "text", placeholder: L2("Write a comment…", "اكتب تعليقاً…") }), cbn = el("button", { cls: "s", text: L2("Send", "إرسال") }); ci.setAttribute("data-act", "comment"); cbn.setAttribute("data-act", "sendc");
+        cbn.onclick = function () { if (!ci.value.trim()) return; cbn.disabled = true; fetchJson("POST", API + "/work/issues/" + i.id + "/comments", { body: ci.value }).then(reopen).catch(function (e) { cbn.disabled = false; dmsg.textContent = e.message; }); };
+        cs.appendChild(el("div", { cls: "rw", style: "margin-top:6px" }, [ci, cbn])); dbody.appendChild(cs); dbody.appendChild(dmsg);
+      }).catch(function (e) { dbody.appendChild(el("div", { cls: "msg", text: e.message })); });
     }
   }
 

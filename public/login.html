@@ -8,105 +8,110 @@
 <link rel="apple-touch-icon" href="/__review/apple-touch-icon.png">
 <title>Sign In | Spotfix</title>
 <style>
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;color:#0b1220;background:#fff;font:15px/1.5 "Segoe UI",Inter,-apple-system,BlinkMacSystemFont,Arial,Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{min-height:100%;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(380px,.88fr)}
-/* left: what Spotfix is */
-.pitch{position:relative;background:#0b1220;color:#fff;padding:44px 56px 0;display:flex;flex-direction:column;overflow:hidden}
-.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:17px;letter-spacing:-.01em}
-.brand img{width:30px;height:30px;display:block}
-.pitch h1{margin:54px 0 0;font-size:clamp(34px,3.6vw,52px);line-height:1.04;letter-spacing:-.035em;font-weight:700;max-width:13ch;text-wrap:balance}
-.pitch .sub{margin:18px 0 0;max-width:46ch;font-size:17px;line-height:1.55;color:#b9c2d6}
-.uses{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;padding:0;list-style:none;font-size:13px;font-weight:600;color:#dfe5f3}
-.uses li{display:flex;align-items:center;gap:8px}
-.uses li::before{content:"";width:6px;height:6px;border-radius:50%;background:#ff5a2b;flex:none}
-.why{margin:34px 0 0;padding:0;list-style:none;max-width:560px;border-top:1px solid rgba(255,255,255,.14)}
-.why li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
-.why b{font-weight:600;color:#fff}
-.why span{color:#aab4ca}
-.shot{margin:34px 0 0;flex:1;min-height:150px;position:relative}
-.shot .frame{position:absolute;inset:0 -90px auto 0;border:1px solid rgba(255,255,255,.18);border-bottom:0;border-radius:10px 10px 0 0;overflow:hidden;background:#111a2e}
-.shot .bar{display:flex;gap:6px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
-.shot .bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}
-.shot img{display:block;width:100%}
-/* right: sign in */
-.side{display:flex;flex-direction:column;padding:28px 40px;min-height:100%}
-.top{display:flex;justify-content:flex-end}
-.lang{background:none;border:1px solid #d9deea;border-radius:7px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:#0b1220;cursor:pointer}
-.lang:hover{border-color:#0b1220}
-form{margin:auto;width:min(360px,100%);display:flex;flex-direction:column;gap:14px;padding:24px 0}
-form h2{margin:0;font-size:28px;letter-spacing:-.025em;line-height:1.15}
-form p{margin:-6px 0 8px;color:#5b6475;font-size:14.5px}
-label{display:block;font-size:13px;font-weight:600;color:#3b4456;margin-bottom:5px}
-input{width:100%;font:inherit;font-size:15.5px;padding:12px 13px;border:1px solid #cfd6e4;border-radius:8px;background:#fff;color:#0b1220;transition:border-color .12s}
-input:hover{border-color:#9aa5bb}
-input:focus{outline:0;border-color:#1a3cff;box-shadow:0 0 0 3px rgba(26,60,255,.16)}
-button[type=submit]{margin-top:4px;font:inherit;font-weight:700;font-size:15.5px;padding:13px;border-radius:8px;border:0;background:#1a3cff;color:#fff;cursor:pointer;transition:background .12s}
-button[type=submit]:hover{background:#0f2fe0}button[type=submit]:disabled{opacity:.6;cursor:default}
-:focus-visible{outline:2px solid #1a3cff;outline-offset:2px}
-#msg{color:#b42318;font-size:13.5px;min-height:20px}
-#guide{color:#1a3cff;font-size:14px;font-weight:600;text-decoration:none}#guide:hover{text-decoration:underline}
-.foot{color:#8a93a5;font-size:12.5px;text-align:center}
-.mbrand{display:none}
-@media (max-width:980px){
-  .wrap{grid-template-columns:minmax(0,1fr)}
-  .side{order:1;min-height:auto;padding:18px 22px 8px}
-  .pitch{order:2;padding:34px 22px 34px}
-  .pitch .brand,.shot{display:none}
-  .pitch h1{margin-top:0;font-size:30px;max-width:none}
-  .pitch .sub{font-size:15.5px}
-  .why li{grid-template-columns:minmax(0,1fr);gap:2px}
-  .mbrand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;margin-inline-end:auto}.mbrand img{width:26px;height:26px}
-  .top{align-items:center}
-  form{padding:30px 0 26px}
-  .foot{display:none}
-}
-@media (min-width:981px) and (max-height:760px){.why li:nth-child(n+4){display:none}.pitch h1{margin-top:34px}}
-[dir=rtl] .shot .frame{inset:0 0 auto -90px}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic",sans-serif;color:#0b1220;background:#fff}
+.wrap{min-height:100%;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr)}
+.pitch{position:relative;padding:36px 48px 48px;display:flex;flex-direction:column;overflow:hidden;border-inline-end:1px solid #e6e9f0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:inherit;text-decoration:none}.brand img{width:44px;height:44px}
+.say{margin-top:auto;position:relative;z-index:2;max-width:47%}
+.say h1{margin:0;font-size:clamp(28px,3.15vw,48px);line-height:1.08;letter-spacing:-.02em;font-weight:700}
+.say h1 span{display:block;white-space:nowrap}.say h1 .ac{color:#1a3cff}
+.say p{margin:16px 0 0;font-size:15.5px;line-height:1.5;color:#4a5468;max-width:350px}
+.uses{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}.uses li{background:#eef2ff;color:#1a3cff;font-weight:700;font-size:13px;border-radius:999px;padding:6px 13px}
+.why{list-style:none;padding:22px 0 0;margin:26px 0 0;border-top:1px solid #e6e9f0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;position:relative;z-index:2;background:#fff}
+.why b{display:block;font-size:14px;margin-bottom:4px}.why span{display:block;font-size:12.8px;line-height:1.45;color:#5b6475}
+/* collage of real Spotfix screens */
+.col{position:absolute;inset-inline-end:24px;top:64px;bottom:190px;width:50%;z-index:1}
+.col .c{position:absolute;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 18px 44px rgba(16,24,40,.16),0 0 0 1px rgba(16,24,40,.06)}
+.col .c img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
+.col .c1{top:0;inset-inline-end:6%;width:62%;height:62%}
+.col .c2{top:24%;inset-inline-start:0;width:46%;height:38%}
+.col .c3{bottom:2%;inset-inline-start:14%;width:54%;height:40%}
+.col .b{position:absolute;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;border-radius:999px;padding:7px 13px;box-shadow:0 8px 20px rgba(16,24,40,.18);white-space:nowrap}
+.col .b1{top:9%;inset-inline-end:0;background:#1a3cff;color:#fff}
+.col .b2{top:17%;inset-inline-start:6%;background:#fff;color:#a11a10}.col .b2 i{width:9px;height:9px;border-radius:50%;background:#d92d20;display:inline-block}
+.col .b3{bottom:30%;inset-inline-end:2%;width:62px;height:62px;padding:0;justify-content:center;background:#12a150;color:#fff}
+.col .b3 svg{width:30px;height:30px}
+.col .b4{bottom:0;inset-inline-end:16%;width:84px;height:84px;padding:0;justify-content:center;background:#eef2ff;color:#1a3cff;font-size:26px;border:4px solid #1a3cff}
+.side{display:flex;flex-direction:column;padding:28px 44px 30px;min-height:100%}
+.top{display:flex;justify-content:space-between;align-items:center}.mbrand{display:none;align-items:center;gap:8px;font-weight:800;color:inherit;text-decoration:none}.mbrand img{width:32px;height:32px}
+.lang{margin-inline-start:auto;border:0;background:#f1f3f8;border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:#0b1220}
+form{margin:auto 0;width:100%;max-width:420px;align-self:center;display:flex;flex-direction:column;gap:14px}
+h2{margin:0;font-size:28px;text-align:center;letter-spacing:-.01em}#sub{margin:-6px 0 8px;text-align:center;color:#5b6475;font-size:14.5px}
+label{display:block;font-size:13px;font-weight:600;margin:0 6px 6px;color:#33415c}
+input{width:100%;padding:15px 20px;border:1px solid #cfd6e4;border-radius:999px;font:inherit;font-size:16px;background:#fff;color:#0b1220;outline:0}
+input:focus{border-color:#1a3cff;box-shadow:0 0 0 4px rgba(26,60,255,.14)}
+.pillb{display:block;width:100%;padding:15px 20px;border-radius:999px;border:0;font:inherit;font-size:16.5px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
+#go,#alreadyGo{background:#1a3cff;color:#fff}#go:hover,#alreadyGo:hover{background:#1531d6}#go:disabled{opacity:.7;cursor:default}
+#alreadyOut{background:#f1f3f8;color:#0b1220}#alreadyOut:hover{background:#e6e9f2}
+#guide{background:#fff;color:#1a3cff;border:1.5px solid #1a3cff;margin-top:18px}#guide:hover{background:#f3f6ff}
+#forgot{align-self:center;color:#5b6475;font-size:14px;font-weight:600;text-decoration:none}#forgot:hover{color:#1a3cff}
+#msg{min-height:20px;color:#b42318;font-size:14px;text-align:center}
+#already{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}#already[hidden]{display:none}
+.ava{width:150px;height:150px;border-radius:50%;background:#eef2ff;color:#1a3cff;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:700;border:4px solid #1a3cff}
+#alreadyN{font-size:26px;font-weight:700;letter-spacing:-.01em}#alreadyT{color:#5b6475;font-size:14px;margin:-6px 0 8px}
+form.in>.fld,form.in>#go,form.in>#h,form.in>#sub,form.in>#forgot{display:none}
+.foot{text-align:center;color:#6a7385;font-size:13px;margin-top:18px}.foot b{color:#0b1220}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}.pitch{border:0;padding:22px 22px 6px;min-height:0}.col{display:none}.say{max-width:none;margin-top:18px}.why{grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;padding-top:16px}.say h1{font-size:30px}.say h1 span{white-space:normal}.say h1 span{display:inline}.say p{margin-top:8px;max-width:none;font-size:14.5px}.side{padding:10px 22px 26px;min-height:0}.top{position:absolute;top:22px;inset-inline-end:22px}form{margin:18px 0 0}h2{font-size:22px}.ava{width:104px;height:104px;font-size:38px}}
+@media (prefers-reduced-motion:no-preference){.col .c,.col .b{animation:up .5s ease both}.col .c2{animation-delay:.06s}.col .c3{animation-delay:.12s}@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <section class="pitch" aria-label="About Spotfix">
-    <a class="brand" href="/__review/home" style="color:inherit;text-decoration:none"><img src="/__review/logo.svg" alt="">Spotfix</a>
-    <h1 id="ph">One place to test, review and fix.</h1>
-    <p class="sub" id="ps">Open any website or file, point at what is wrong, and it becomes a tracked issue with a screenshot. Everyone works from the same list.</p>
-    <ul class="uses"><li id="u1">Testing</li><li id="u2">Feedback</li><li id="u3">Data Corrections</li><li id="u4">Retesting</li></ul>
+    <a class="brand" href="/__review/home"><img src="/__review/logo.svg" alt="">Spotfix</a>
+    <div class="col" aria-hidden="true">
+      <div class="c c1"><img src="/__review/media/demo-5-report.jpg" alt=""></div>
+      <div class="c c2"><img src="/__review/media/demo-4-pick.jpg" alt=""></div>
+      <div class="c c3"><img src="/__review/media/demo-6-dashboard.jpg" alt=""></div>
+      <span class="b b1" id="bd1">Report Issue</span>
+      <span class="b b2"><i></i><span id="bd2">High</span></span>
+      <span class="b b3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="b b4">QA</span>
+    </div>
+    <div class="say">
+      <h1><span id="ph1">One place to</span> <span id="ph2">test, review</span> <span class="ac" id="ph3">and fix.</span></h1>
+      <p id="ps">Open any website or file, point at what is wrong, and it becomes a tracked issue with a screenshot. Everyone works from the same list.</p>
+      <ul class="uses"><li id="u1">Testing</li><li id="u2">Feedback</li><li id="u3">Data Corrections</li><li id="u4">Retesting</li></ul>
+    </div>
     <ul class="why">
       <li><b id="w1">One Process, Not Five</b><span id="w1p">Replaces screenshots in email, Word files and chat groups with one shared list.</span></li>
       <li><b id="w2">Any Website Or File</b><span id="w2p">Live sites, images, Excel, CSV and text. Nothing is installed on the site.</span></li>
       <li><b id="w3">Evidence Built In</b><span id="w3p">Every issue carries the page, the exact element, a screenshot, who and when.</span></li>
       <li><b id="w4">Report To Verified Fix</b><span id="w4p">Review, merge, assign, fix, retest. Export to Word or Excel.</span></li>
     </ul>
-    <div class="shot" aria-hidden="true"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="/__review/media/demo-5-report.jpg" alt=""></div></div>
   </section>
   <section class="side">
-    <div class="top"><a class="mbrand" href="/__review/home" style="color:inherit;text-decoration:none"><img src="/__review/logo.svg" alt="">Spotfix</a><button type="button" class="lang" id="lang">عربي</button></div>
+    <div class="top"><a class="mbrand" href="/__review/home"><img src="/__review/logo.svg" alt="">Spotfix</a><button type="button" class="lang" id="lang">عربي</button></div>
     <form id="f">
-      <div id="already" hidden style="border:1px solid #d5dbe8;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:14px"><div id="alreadyT" style="margin-bottom:10px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a href="/__review/home" id="alreadyGo" style="padding:8px 14px;border-radius:8px;background:#1a3cff;color:#fff;text-decoration:none;font-weight:600">Go To Home</a><button type="button" id="alreadyOut" style="width:auto;padding:8px 14px;border-radius:8px;border:1px solid #cfd6e4;background:#fff;color:#111;font:inherit;font-weight:600;cursor:pointer;margin:0">Sign Out</button></div></div>
+      <div id="already" hidden>
+        <div class="ava" id="alreadyA" aria-hidden="true"></div>
+        <div id="alreadyN" dir="auto"></div>
+        <div id="alreadyT"></div>
+        <a href="/__review/home" id="alreadyGo" class="pillb">Continue</a>
+        <button type="button" id="alreadyOut" class="pillb">Use Another Account</button>
+      </div>
       <h2 id="h">Sign In</h2>
       <p id="sub">Use the user name and password you set for Spotfix.</p>
-      <div><label for="u" id="lu">User Name</label><input id="u" autocomplete="username" required autofocus></div>
-      <div><label for="p" id="lp">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
-      <button type="submit" id="go">Sign In</button>
+      <div class="fld"><label for="u" id="lu">User Name</label><input id="u" autocomplete="username" required autofocus></div>
+      <div class="fld"><label for="p" id="lp">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
+      <button type="submit" id="go" class="pillb">Sign In</button>
       <div id="msg" role="alert"></div>
-      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><a href="/__review/guide" id="guide">See how it works</a><a href="/__review/reset" id="forgot" style="color:#5b6475;font-size:14px;font-weight:600;text-decoration:none">Forgot password?</a></div>
+      <a href="/__review/reset" id="forgot">Forgot password?</a>
+      <a href="/__review/guide" id="guide" class="pillb">See How It Works</a>
     </form>
-    <div class="foot" id="foot">Access is by invitation from your administrator.</div>
+    <div class="foot"><span id="foot">Access is by invitation from your administrator.</span></div>
   </section>
 </div>
 <script>
 (function(){
-var T={en:{h:"Sign In",sub:"Use the user name and password you set for Spotfix.",lu:"User Name",lp:"Password",go:"Sign In",lang:"عربي",guide:"See how it works",forgot:"Forgot password?",wait:"Signing in...",net:"Could not reach the server. Try again.",foot:"Access is by invitation from your administrator.",
-  ph:"One place to test, review and fix.",ps:"Open any website or file, point at what is wrong, and it becomes a tracked issue with a screenshot. Everyone works from the same list.",u1:"Testing",u2:"Feedback",u3:"Data Corrections",u4:"Retesting",
-  w1:"One Process, Not Five",w1p:"Replaces screenshots in email, Word files and chat groups with one shared list.",w2:"Any Website Or File",w2p:"Live sites, images, Excel, CSV and text. Nothing is installed on the site.",w3:"Evidence Built In",w3p:"Every issue carries the page, the exact element, a screenshot, who and when.",w4:"Report To Verified Fix",w4p:"Review, merge, assign, fix, retest. Export to Word or Excel."},
+var T={en:{h:"Sign In",sub:"Use the user name and password you set for Spotfix.",lu:"User Name",lp:"Password",go:"Sign In",lang:"عربي",guide:"See How It Works",forgot:"Forgot password?",wait:"Signing in...",net:"Could not reach the server. Try again.",foot:"Access is by invitation from your administrator.",
+  ph1:"One place to",ph2:"test, review",ph3:"and fix.",ps:"Open any website or file, point at what is wrong, and it becomes a tracked issue with a screenshot. Everyone works from the same list.",u1:"Testing",u2:"Feedback",u3:"Data Corrections",u4:"Retesting",w1:"One Process, Not Five",w1p:"Replaces screenshots in email, Word files and chat groups with one shared list.",w2:"Any Website Or File",w2p:"Live sites, images, Excel, CSV and text. Nothing is installed on the site.",w3:"Evidence Built In",w3p:"Every issue carries the page, the exact element, a screenshot, who and when.",w4:"Report To Verified Fix",w4p:"Review, merge, assign, fix, retest. Export to Word or Excel.",bd1:"Report Issue",bd2:"High",alreadyGo:"Continue",alreadyOut:"Use Another Account",signed:"You are signed in as "},
  ar:{h:"تسجيل الدخول",sub:"استخدم اسم المستخدم وكلمة المرور التي حددتها في Spotfix.",lu:"اسم المستخدم",lp:"كلمة المرور",go:"تسجيل الدخول",lang:"English",guide:"شاهد كيف تعمل المنصة",forgot:"نسيت كلمة المرور؟",wait:"جارٍ تسجيل الدخول...",net:"تعذر الاتصال بالخادم. حاول مرة أخرى.",foot:"الدخول بدعوة من مدير المنصة.",
-  ph:"مكان واحد للاختبار والمراجعة والإصلاح.",ps:"افتح أي موقع أو ملف، وأشر إلى الخطأ، فيصبح ملاحظة متابَعة مع لقطة شاشة. الجميع يعمل من القائمة نفسها.",u1:"الاختبار",u2:"الملاحظات",u3:"تصحيح البيانات",u4:"إعادة الاختبار",
-  w1:"إجراء واحد بدل خمسة",w1p:"تغني عن لقطات الشاشة في البريد وملفات Word ومجموعات المحادثة بقائمة واحدة مشتركة.",w2:"أي موقع أو ملف",w2p:"مواقع حية، صور، Excel، CSV ونصوص. لا يُثبَّت شيء على الموقع.",w3:"الدليل مرفق تلقائياً",w3p:"كل ملاحظة تحمل الصفحة والعنصر ولقطة الشاشة ومن سجّلها ومتى.",w4:"من البلاغ إلى إصلاح موثَّق",w4p:"مراجعة، دمج، إسناد، إصلاح، إعادة اختبار. تصدير إلى Word أو Excel."}};
-var lang="en";try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
+  ph1:"مكان واحد",ph2:"للاختبار والمراجعة",ph3:"والإصلاح.",ps:"افتح أي موقع أو ملف، وأشر إلى الخطأ، فيصبح ملاحظة متابَعة مع لقطة شاشة. الجميع يعمل من القائمة نفسها.",u1:"الاختبار",u2:"الملاحظات",u3:"تصحيح البيانات",u4:"إعادة الاختبار",w1:"إجراء واحد بدل خمسة",w1p:"تغني عن لقطات الشاشة في البريد وملفات Word ومجموعات المحادثة بقائمة واحدة مشتركة.",w2:"أي موقع أو ملف",w2p:"مواقع حية، صور، Excel، CSV ونصوص. لا يُثبَّت شيء على الموقع.",w3:"الدليل مرفق تلقائياً",w3p:"كل ملاحظة تحمل الصفحة والعنصر ولقطة الشاشة ومن سجّلها ومتى.",w4:"من البلاغ إلى إصلاح موثَّق",w4p:"مراجعة، دمج، إسناد، إصلاح، إعادة اختبار. تصدير إلى Word أو Excel.",bd1:"تسجيل ملاحظة",bd2:"عالية",alreadyGo:"متابعة",alreadyOut:"استخدام حساب آخر",signed:"أنت مسجل الدخول باسم "}};
+var lang="en",who="";try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
 var $=function(i){return document.getElementById(i)};
-function paint(){var t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";Object.keys(t).forEach(function(k){if(k!=="wait"&&k!=="net"&&$(k))$(k).textContent=t[k]})}
+function paint(){var t=T[lang];document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";Object.keys(t).forEach(function(k){if(k!=="wait"&&k!=="net"&&k!=="signed"&&$(k))$(k).textContent=t[k]});if(who)$("alreadyT").textContent=t.signed+who+"."}
 $("lang").onclick=function(){lang=lang==="ar"?"en":"ar";try{localStorage.setItem("__review_lang",lang)}catch(e){}paint()};paint();
 $("f").addEventListener("submit",function(e){e.preventDefault();$("msg").textContent="";$("go").disabled=true;$("go").textContent=T[lang].wait;
  fetch("/__review/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:$("u").value,password:$("p").value})})
@@ -114,8 +119,11 @@ $("f").addEventListener("submit",function(e){e.preventDefault();$("msg").textCon
  .then(function(j){var next=new URLSearchParams(location.search).get("next")||"";if(!/^\/(?!\/)/.test(next)||next==="/")next="/__review/home";location.href=next})
  .catch(function(err){$("go").disabled=false;$("go").textContent=T[lang].go;$("msg").textContent=err.message&&err.message!=="Failed to fetch"?err.message:T[lang].net});
 });
+// Already signed in: show who, with Continue and Use Another Account, instead of the form.
+fetch("/__review/api/me").then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.user)return;who=j.user.display_name||j.user.username;
+ $("alreadyN").textContent=who;$("alreadyA").textContent=who.trim().split(/\s+/).slice(0,2).map(function(w){return w.charAt(0)}).join("").toUpperCase();$("alreadyT").textContent=T[lang].signed+who+".";$("already").hidden=false;$("f").classList.add("in");
+ $("alreadyOut").onclick=function(){fetch("/__review/api/logout",{method:"POST"}).then(function(){who="";$("already").hidden=true;$("f").classList.remove("in");$("u").focus()})}}).catch(function(){});
 })();
-fetch("/__review/api/me").then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.user)return;var b=document.getElementById("already");document.getElementById("alreadyT").textContent="You are signed in as "+(j.user.display_name||j.user.username)+".";b.hidden=false;document.getElementById("alreadyOut").onclick=function(){fetch("/__review/api/logout",{method:"POST"}).then(function(){location.reload()})}}).catch(function(){});
 </script>
 </body>
 </html>

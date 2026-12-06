@@ -888,6 +888,20 @@ async function tool(req, res, u) {
   }
 
   // ----- my work: issues I own or reported, with comments and the status moves my role allows -----
+  // Issues on the page being tested, for the toolbar. Admins see all; developers see the projects open to them; testers see their own.
+  if (p === '/api/page-issues' && m === 'GET') {
+    const path_ = (u.searchParams.get('path') || '/').split('?')[0], all = u.searchParams.get('scope') === 'site';
+    const r = await q(`SELECT ${ISSUE_COLS} ${ISSUE_FROM} WHERE i.site_id = $2 AND ($3 OR i.page_path = $4) AND i.status <> 'duplicate'
+      AND ($5 OR i.user_id = $1 OR i.assignee_id = $1 OR ($6 AND (i.project_id IS NULL OR EXISTS (SELECT 1 FROM projects p WHERE p.id = i.project_id AND ${PROJ_VISIBLE}))))
+      ORDER BY (i.status IN ${BEFORE_FIX}) DESC, (i.assignee_id = $1) DESC, i.id DESC LIMIT 100`, [me.id, SITE().id, all, path_, me.role === 'admin', me.role === 'developer']);
+    return json(res, 200, { me: { id: me.id, role: me.role }, issues: r.rows.map(x => { const o = Object.assign(x, { code: code(x.id) }); if (me.role === 'tester') { delete o.admin_note; delete o.user_agent; } return o; }) });
+  }
+  // The people an issue can be handed to: active developers and administrators.
+  if (p === '/api/team' && m === 'GET') {
+    if (me.role === 'tester') return json(res, 403, { error: 'Only developers and administrators assign issues.' });
+    const r = await q(`SELECT u.id, u.display_name, u.role, (SELECT count(*)::int FROM issues x WHERE x.assignee_id = u.id AND x.status IN ${BEFORE_FIX}) AS open FROM users u WHERE u.active AND u.pw_hash <> '' AND u.role IN ('developer','admin') ORDER BY u.display_name`);
+    return json(res, 200, { team: r.rows });
+  }
   if (p === '/api/work' && m === 'GET') {
     const mine = await q(`SELECT ${ISSUE_COLS} ${ISSUE_FROM} WHERE i.assignee_id = $1 AND i.status NOT IN ('rejected','duplicate','retest_passed') ORDER BY (i.due_at IS NULL), i.due_at, i.id LIMIT 500`, [me.id]);
     const rep = await q(`SELECT ${ISSUE_COLS} ${ISSUE_FROM} WHERE i.user_id = $1 ORDER BY i.id DESC LIMIT 500`, [me.id]);
@@ -902,7 +916,7 @@ async function tool(req, res, u) {
     if (!r || !(await canSeeIssue(me, r))) return json(res, 404, { error: 'No screenshot.' });
     return send(res, 200, r.data, { 'content-type': r.mime, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline' });
   }
-  if ((wm = /^\/api\/work\/issues\/(\d+)(\/comments|\/status|\/proof)?$/.exec(p))) {
+  if ((wm = /^\/api\/work\/issues\/(\d+)(\/comments|\/status|\/proof|\/assign)?$/.exec(p))) {
     const id = +wm[1], row = (await q(`SELECT ${ISSUE_COLS} ${ISSUE_FROM} WHERE i.id = $1`, [id])).rows[0];
     if (!row || !(await canSeeIssue(me, row))) return json(res, 404, { error: 'Issue not found.' });
     const isDev = me.role === 'developer', isReporter = row.user_id === me.id;
@@ -915,7 +929,7 @@ async function tool(req, res, u) {
       const issue = Object.assign({}, row, { code: code(id) }); if (me.role === 'tester') { delete issue.admin_note; delete issue.user_agent; }
       await q('UPDATE notifications SET read_at = now() WHERE user_id = $1 AND issue_id = $2 AND read_at IS NULL', [me.id, id]);
       const mayProve = me.role === 'admin' || (isDev && (row.assignee_id === me.id || !row.assignee_id)) || (row.assignee_id === me.id);
-      return json(res, 200, { issue, history: h.rows, comments: c.rows, moves, me, fixes: await fixList(id), may_prove: mayProve });
+      return json(res, 200, { issue, history: h.rows, comments: c.rows, moves, me, fixes: await fixList(id), may_prove: mayProve, may_assign: me.role === 'admin' || (isDev && (!row.assignee_id || row.assignee_id === me.id)) });
     }
     if (wm[2] === '/comments' && m === 'POST') {
       const body = str((await readJson(req)).body, 4000).trim();
@@ -929,6 +943,26 @@ async function tool(req, res, u) {
       await tell(row.user_id, 'comment', me.display_name + ' commented on ' + code(id) + ': ' + body.slice(0, 160));
       audit(req, me, 'issue_commented', code(id), body.slice(0, 300));
       return json(res, 200, { id: cid });
+    }
+    // Hand an issue to a teammate. Administrators can give any issue to anyone on the team; a developer can take an unowned issue
+    // or pass on one they own. Testers do not assign.
+    if (wm[2] === '/assign' && m === 'POST') {
+      if (!(me.role === 'admin' || (isDev && (!row.assignee_id || row.assignee_id === me.id)))) return json(res, 403, { error: me.role === 'tester' ? 'Only developers and administrators assign issues.' : 'This issue belongs to someone else. Ask them or an administrator to pass it on.' });
+      const b = await readJson(req), to = b.user_id === null || b.user_id === '' ? null : parseInt(b.user_id, 10), anote = str(b.note, 300).trim();
+      if (to === null) { if (me.role !== 'admin' && row.assignee_id !== me.id) return json(res, 403, { error: 'Only the owner or an administrator can release this issue.' });
+        await q("UPDATE issues SET assignee_id = NULL, assigned_to = '' WHERE id = $1", [id]);
+        await q('INSERT INTO issue_history (issue_id, user_id, from_status, to_status, note) VALUES ($1,$2,$3,$3,$4)', [id, me.id, row.status, 'Owner removed' + (anote ? ': ' + anote : '')]);
+        audit(req, me, 'issue_updated', code(id), 'owner removed'); return json(res, 200, { ok: true, assignee: null }); }
+      const au = (await q("SELECT id, display_name, role FROM users WHERE id = $1 AND active AND pw_hash <> '' AND role IN ('developer','admin')", [to || 0])).rows[0];
+      if (!au) return json(res, 400, { error: 'Pick an active developer or administrator.' });
+      if (!(await canSeeProject({ id: au.id, role: au.role }, row.project_id))) return json(res, 400, { error: au.display_name + ' is not a member of this issue\'s project.' });
+      if (au.id === row.assignee_id) return json(res, 200, { ok: true, assignee: au.display_name });
+      await q('UPDATE issues SET assignee_id = $1, assigned_to = $2 WHERE id = $3', [au.id, au.display_name, id]);
+      await q('INSERT INTO issue_history (issue_id, user_id, from_status, to_status, note) VALUES ($1,$2,$3,$3,$4)', [id, me.id, row.status, 'Given to ' + au.display_name + (anote ? ': ' + anote : '')]);
+      audit(req, me, 'issue_updated', code(id), 'owner: ' + (row.assignee || 'nobody') + ' -> ' + au.display_name);
+      if (au.id !== me.id) await notify(au.id, id, 'assigned', code(id) + ' was given to you by ' + me.display_name + (anote ? ': ' + anote : '.'));
+      if (row.assignee_id && row.assignee_id !== me.id && row.assignee_id !== au.id) await notify(row.assignee_id, id, 'status', code(id) + ' was passed to ' + au.display_name + ' by ' + me.display_name + '.');
+      return json(res, 200, { ok: true, assignee: au.display_name });
     }
     // Add a screenshot of the fix: the owner, a developer working on it, or an administrator. It can be added when resolving or afterwards.
     if (wm[2] === '/proof' && m === 'POST') {
