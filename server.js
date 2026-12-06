@@ -608,7 +608,7 @@ async function fixesFor(fileId) {
 const csvCell = (v, d) => (v.includes('"') || v.includes(d) || /[\r\n]/.test(v)) ? '"' + v.replace(/"/g, '""') + '"' : v;
 const numLike = v => /^-?\d+(\.\d+)?$/.test(v.trim());
 
-const STATIC = { '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'],
+const STATIC = { '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/favicon.ico': ['public/favicon.ico', 'image/x-icon'], '/favicon-32.png': ['public/favicon-32.png', 'image/png'], '/apple-touch-icon.png': ['public/apple-touch-icon.png', 'image/png'], '/icon-192.png': ['public/icon-192.png', 'image/png'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'],
   '/login': ['public/login.html', 'text/html'], '/guide': ['public/guide.html', 'text/html'], '/admin': ['public/admin.html', 'text/html'] };
 
 async function tool(req, res, u) {
@@ -719,7 +719,7 @@ async function tool(req, res, u) {
   }
   if (m === 'GET' && STATIC[p]) {
     if (p === '/platform' || p === '/admin' || p === '/files' || p === '/home' || p === '/retest' || p === '/profile' || p === '/work' || p === '/tasks') { const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.profile_needed && p !== '/profile') return send(res, 302, '', { location: P + '/profile' }); }
-    return send(res, 200, fs.readFileSync(path.join(__dirname, STATIC[p][0])), { 'content-type': STATIC[p][1] + '; charset=utf-8', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-cache' });
+    return send(res, 200, fs.readFileSync(path.join(__dirname, STATIC[p][0])), { 'content-type': STATIC[p][1] + (/^image\/(png|x-icon)/.test(STATIC[p][1]) ? '' : '; charset=utf-8'), 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-cache' });
   }
   if (p === '/api/login' && m === 'POST') {
     const b = await readJson(req), name = str(b.username, 80).trim().toLowerCase(), key = name + '|' + ipOf(req);
