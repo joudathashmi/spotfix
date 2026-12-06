@@ -32,6 +32,7 @@ textarea{width:100%;margin-top:10px;min-height:70px;padding:10px 12px;border:1px
 .empty b{display:block;font-family:var(--display);color:#0b1220;font-size:20px;margin-bottom:6px}
 .done{opacity:.55;pointer-events:none}
 [hidden]{display:none!important}
+.shotlbl{font-size:11.5px;font-weight:700;color:var(--muted);margin:0 0 4px}.shotlbl.ok{color:#0a6b35;margin-top:10px}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
 </head>
@@ -72,7 +73,8 @@ function paint(){document.documentElement.lang=lang;document.documentElement.dir
   ok.onclick=function(){send("pass")};
   no.onclick=function(){if(note.hidden){note.hidden=false;no.textContent=t("send");no.className="btn p";note.focus();return}send("fail")};
   acts.appendChild(op);acts.appendChild(ok);acts.appendChild(no);
-  card.appendChild(el("div",{},[shot]));
+  var after=x.fix_shot?el("img",{src:"/__review/fixshot/"+x.fix_shot,alt:"",loading:"lazy"}):null;if(after)after.onclick=function(){window.open(after.src,"_blank")};
+  card.appendChild(el("div",{},after?[el("div",{cls:"shotlbl",text:lang==="ar"?"عند الإبلاغ":"When Reported"}),shot,el("div",{cls:"shotlbl ok",text:lang==="ar"?"بعد الإصلاح":"After The Fix"}),after]:[shot]));
   card.appendChild(el("div",{},[el("div",{cls:"top"},[el("b",{text:x.code}),el("span",{cls:"tag",text:L[lang].sev[x.severity]||x.severity}),el("span",{text:x.item,dir:"auto"})]),el("div",{cls:"cm",text:x.comment,dir:"auto"}),
    el("div",{cls:"sub",dir:"auto",text:(x.file_id?"":(x.page_path||"/")+" · ")+(me&&me.role==="admin"?t("by")+x.tester:"")}),x.admin_note?el("div",{cls:"sub",dir:"auto",text:x.admin_note}):null,acts,note,msg]));
   box.appendChild(card)})}

@@ -19,6 +19,21 @@
     h.addEventListener("keydown", function (e) { if (e.key === "Enter") location.href = "/__review/home"; });
   }
   document.addEventListener("DOMContentLoaded", goHome); goHome();
+  // Read a picture the person chose or pasted; large ones are scaled down so uploads stay small.
+  window.spotfixImage = function (file) { return new Promise(function (ok, no) {
+    if (!file || !/^image\//.test(file.type)) return no(new Error("Choose an image file (PNG or JPEG)."));
+    var fr = new FileReader(); fr.onerror = function () { no(new Error("Could not read that file.")); };
+    fr.onload = function () { var im = new Image(); im.onerror = function () { no(new Error("That file is not a picture.")); };
+      im.onload = function () { var k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.86)); };
+      im.src = fr.result; };
+    fr.readAsDataURL(file); }); };
+  // Before and after: the screenshot from the report beside the screenshot(s) of the fix.
+  window.spotfixFixes = function (fixes, lang) { var ar = lang === "ar", box = document.createElement("div"); box.className = "fixes";
+    var h = document.createElement("h3"); h.textContent = ar ? "بعد الإصلاح" : "After The Fix"; box.appendChild(h);
+    (fixes || []).forEach(function (f) { var fg = document.createElement("figure"), im = document.createElement("img"); im.src = "/__review/fixshot/" + f.id; im.alt = ar ? "لقطة بعد الإصلاح" : "Screenshot after the fix"; im.loading = "lazy"; im.onclick = function () { window.open(im.src, "_blank"); };
+      var cp = document.createElement("figcaption"); cp.dir = "auto"; cp.textContent = f.by + " \u00b7 " + new Date(f.at).toLocaleString() + (f.note ? " \u00b7 " + f.note : ""); fg.appendChild(im); fg.appendChild(cp); box.appendChild(fg); });
+    return box; };
   // Sign Out: on every page's header for anyone who is signed in (pages that already have their own button keep it).
   function signOut() {
     var hd = document.querySelector("body>header"); if (!hd || document.getElementById("out") || document.getElementById("spotfixOut")) return;

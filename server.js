@@ -165,6 +165,8 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS notifications (id SERIAL PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, issue_id INT REFERENCES issues(id) ON DELETE CASCADE, at TIMESTAMPTZ NOT NULL DEFAULT now(), kind TEXT NOT NULL, text TEXT NOT NULL, read_at TIMESTAMPTZ);
     CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, read_at);
     ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT NOT NULL DEFAULT '';
+    CREATE TABLE IF NOT EXISTS fix_shots (id SERIAL PRIMARY KEY, issue_id INT NOT NULL REFERENCES issues(id) ON DELETE CASCADE, user_id INT REFERENCES users(id) ON DELETE SET NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), mime TEXT NOT NULL, data BYTEA NOT NULL, note TEXT NOT NULL DEFAULT '');
+    CREATE INDEX IF NOT EXISTS fix_shots_issue ON fix_shots(issue_id);
     CREATE TABLE IF NOT EXISTS rules (id SERIAL PRIMARY KEY, name TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, trigger TEXT NOT NULL, conds JSONB NOT NULL DEFAULT '{}', acts JSONB NOT NULL DEFAULT '{}',
       position INT NOT NULL DEFAULT 0, created_by INT REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), runs INT NOT NULL DEFAULT 0, last_run TIMESTAMPTZ);
     CREATE TABLE IF NOT EXISTS rule_runs (id BIGSERIAL PRIMARY KEY, rule_id INT NOT NULL REFERENCES rules(id) ON DELETE CASCADE, issue_id INT NOT NULL REFERENCES issues(id) ON DELETE CASCADE, at TIMESTAMPTZ NOT NULL DEFAULT now(), summary TEXT NOT NULL DEFAULT '');
@@ -446,6 +448,21 @@ async function triage(id) {
 }
 const triageSoon = id => setImmediate(() => triage(id).catch(e => console.error('triage failed', e.message)));
 
+// ---------- proof of fix: a screenshot attached when an issue is resolved, shown beside the original ----------
+// Accepts only a real PNG or JPEG (checked by its first bytes, not by what the sender says), up to 5 MB.
+function parseImage(v) {
+  const mm = typeof v === 'string' && /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(v); if (!mm) return null;
+  const data = Buffer.from(mm[2], 'base64'); if (!data.length || data.length > 5e6) return null;
+  const png = data.length > 8 && data.readUInt32BE(0) === 0x89504e47, jpg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  if (!png && !jpg) return null;
+  return { mime: png ? 'image/png' : 'image/jpeg', data };
+}
+async function saveFixShot(issueId, userId, img, note) {
+  if ((await q('SELECT count(*)::int AS n FROM fix_shots WHERE issue_id = $1', [issueId])).rows[0].n >= 10) throw Object.assign(new Error('This issue already has 10 fix screenshots.'), { code: 400 });
+  return (await q('INSERT INTO fix_shots (issue_id, user_id, mime, data, note) VALUES ($1,$2,$3,$4,$5) RETURNING id', [issueId, userId, img.mime, img.data, note || ''])).rows[0].id;
+}
+const fixList = async id => (await q("SELECT f.id, f.at, f.note, COALESCE(u.display_name, 'Someone') AS by FROM fix_shots f LEFT JOIN users u ON u.id = f.user_id WHERE f.issue_id = $1 ORDER BY f.id", [id])).rows;
+
 // ---------- automation rules ----------
 // A rule is: when (trigger) + only if (conditions) + then (actions). Rules run in their listed order, in the background, and never
 // block the person's action. What a rule changes does not set off other rules, so rules cannot loop.
@@ -550,7 +567,8 @@ const ISSUE_COLS = `i.id, i.created_at, i.cycle, i.page_url, i.page_path, i.page
   (SELECT count(*)::int FROM issue_comments c WHERE c.issue_id = i.id) AS comments,
   EXISTS (SELECT 1 FROM issue_suggestions sg WHERE sg.issue_id = i.id AND sg.status = 'pending') AS suggested,
   COALESCE(st.name, NULLIF(i.page_title, ''), 'File') AS item, CASE WHEN i.site_id IS NULL THEN 'file' ELSE 'site' END AS item_kind,
-  u.display_name AS tester, u.username AS tester_username, (s.issue_id IS NOT NULL) AS has_shot, s.width AS shot_w, s.height AS shot_h`;
+  u.display_name AS tester, u.username AS tester_username, (s.issue_id IS NOT NULL) AS has_shot, s.width AS shot_w, s.height AS shot_h,
+  (SELECT max(f.id) FROM fix_shots f WHERE f.issue_id = i.id) AS fix_shot, (SELECT count(*)::int FROM fix_shots f WHERE f.issue_id = i.id) AS fix_shots`;
 const ISSUE_FROM = 'FROM issues i JOIN users u ON u.id = i.user_id LEFT JOIN screenshots s ON s.issue_id = i.id LEFT JOIN sites st ON st.id = i.site_id LEFT JOIN projects pj ON pj.id = i.project_id LEFT JOIN users au ON au.id = i.assignee_id';
 
 // ---------- tool routes (/__review/...) ----------
@@ -879,7 +897,12 @@ async function tool(req, res, u) {
     return json(res, 200, { me, assigned: mine.rows.map(cz), reported: rep.rows.map(cz), unowned: pool_.rows.map(cz), rules: me.role === 'admin' ? 'any' : TRANSITIONS });
   }
   let wm;
-  if ((wm = /^\/api\/work\/issues\/(\d+)(\/comments|\/status)?$/.exec(p))) {
+  if (m === 'GET' && (mt = /^\/fixshot\/(\d+)$/.exec(p))) {
+    const r = (await q('SELECT f.mime, f.data, i.user_id, i.assignee_id, i.project_id FROM fix_shots f JOIN issues i ON i.id = f.issue_id WHERE f.id = $1', [+mt[1]])).rows[0];
+    if (!r || !(await canSeeIssue(me, r))) return json(res, 404, { error: 'No screenshot.' });
+    return send(res, 200, r.data, { 'content-type': r.mime, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-disposition': 'inline' });
+  }
+  if ((wm = /^\/api\/work\/issues\/(\d+)(\/comments|\/status|\/proof)?$/.exec(p))) {
     const id = +wm[1], row = (await q(`SELECT ${ISSUE_COLS} ${ISSUE_FROM} WHERE i.id = $1`, [id])).rows[0];
     if (!row || !(await canSeeIssue(me, row))) return json(res, 404, { error: 'Issue not found.' });
     const isDev = me.role === 'developer', isReporter = row.user_id === me.id;
@@ -891,7 +914,8 @@ async function tool(req, res, u) {
       // Internal reviewer notes are for administrators and developers, not for the tester who reported the issue.
       const issue = Object.assign({}, row, { code: code(id) }); if (me.role === 'tester') { delete issue.admin_note; delete issue.user_agent; }
       await q('UPDATE notifications SET read_at = now() WHERE user_id = $1 AND issue_id = $2 AND read_at IS NULL', [me.id, id]);
-      return json(res, 200, { issue, history: h.rows, comments: c.rows, moves, me });
+      const mayProve = me.role === 'admin' || (isDev && (row.assignee_id === me.id || !row.assignee_id)) || (row.assignee_id === me.id);
+      return json(res, 200, { issue, history: h.rows, comments: c.rows, moves, me, fixes: await fixList(id), may_prove: mayProve });
     }
     if (wm[2] === '/comments' && m === 'POST') {
       const body = str((await readJson(req)).body, 4000).trim();
@@ -906,8 +930,21 @@ async function tool(req, res, u) {
       audit(req, me, 'issue_commented', code(id), body.slice(0, 300));
       return json(res, 200, { id: cid });
     }
+    // Add a screenshot of the fix: the owner, a developer working on it, or an administrator. It can be added when resolving or afterwards.
+    if (wm[2] === '/proof' && m === 'POST') {
+      if (!(me.role === 'admin' || row.assignee_id === me.id || (isDev && !row.assignee_id))) return json(res, 403, { error: 'Only the owner of this issue or an administrator can add a fix screenshot.' });
+      const b = await readJson(req, 7.5e6), img = parseImage(b.image), pnote = str(b.note, 300).trim();
+      if (!img) return json(res, 400, { error: 'Attach a PNG or JPEG image of up to 5 MB.' });
+      const fid = await saveFixShot(id, me.id, img, pnote);
+      await q('INSERT INTO issue_history (issue_id, user_id, from_status, to_status, note) VALUES ($1,$2,$3,$3,$4)', [id, me.id, row.status, 'Fix screenshot added' + (pnote ? ': ' + pnote : '')]);
+      audit(req, me, 'issue_updated', code(id), 'fix screenshot added');
+      if (row.user_id !== me.id && ['fixed', 'retest_passed'].includes(row.status)) await notify(row.user_id, id, 'status', code(id) + ': ' + me.display_name + ' added a screenshot of the fix.');
+      return json(res, 200, { ok: true, id: fid });
+    }
     if (wm[2] === '/status' && m === 'POST') {
-      const b = await readJson(req), to = String(b.status || ''), note = str(b.note, 1000).trim();
+      const b = await readJson(req, 7.5e6), to = String(b.status || ''), note = str(b.note, 1000).trim();
+      const proof = b.proof ? parseImage(b.proof) : null; if (b.proof && !proof) return json(res, 400, { error: 'Attach a PNG or JPEG image of up to 5 MB.' });
+      if (proof && to !== 'fixed') return json(res, 400, { error: 'A fix screenshot goes with marking the issue fixed.' });
       if (!moves.includes(to)) return json(res, 403, { error: 'You cannot move this issue to that status.', moves });
       if (to === 'needs_clarification' && !note) return json(res, 400, { error: 'Write the question you need answered.' });
       // A developer who starts work on an unowned issue becomes its owner.
@@ -915,8 +952,9 @@ async function tool(req, res, u) {
       await q('UPDATE issues SET status = $1, merged_into = NULL' + (take ? ', assignee_id = ' + me.id + ", assigned_to = (SELECT display_name FROM users WHERE id = " + me.id + ')' : '') + ' WHERE id = $2', [to, id]);
       await q('INSERT INTO issue_history (issue_id, user_id, from_status, to_status, note) VALUES ($1,$2,$3,$4,$5)', [id, me.id, row.status, to, note + (take ? (note ? ' ' : '') + '(picked up)' : '')]); rulesSoon('status', id);
       if (note) await q('INSERT INTO issue_comments (issue_id, user_id, body) VALUES ($1,$2,$3)', [id, me.id, note]);
-      audit(req, me, 'issue_updated', code(id), `status: ${row.status} -> ${to}` + (note ? ` (${note.slice(0, 200)})` : ''));
-      const txt = code(id) + ' moved to ' + to.replace(/_/g, ' ') + ' by ' + me.display_name + (note ? ': ' + note.slice(0, 160) : '.');
+      if (proof) await saveFixShot(id, me.id, proof, note.slice(0, 300));
+      audit(req, me, 'issue_updated', code(id), `status: ${row.status} -> ${to}` + (proof ? ' with fix screenshot' : '') + (note ? ` (${note.slice(0, 200)})` : ''));
+      const txt = code(id) + ' moved to ' + to.replace(/_/g, ' ') + ' by ' + me.display_name + (note ? ': ' + note.slice(0, 160) : '.') + (proof ? ' A screenshot of the fix is attached.' : '');
       if (row.user_id !== me.id && ['needs_clarification', 'fixed'].includes(to)) await notify(row.user_id, id, 'status', txt);
       if (row.assignee_id && row.assignee_id !== me.id) await notify(row.assignee_id, id, 'status', txt);
       return json(res, 200, { ok: true, status: to });
@@ -1095,7 +1133,7 @@ async function tool(req, res, u) {
     const h = await q('SELECT h.at, h.from_status, h.to_status, h.note, COALESCE(u.display_name, \'Automation\') AS by FROM issue_history h LEFT JOIN users u ON u.id = h.user_id WHERE h.issue_id = $1 ORDER BY h.id', [+mt[1]]);
     const d = await q(`SELECT i.id, i.comment, u.display_name AS tester FROM issues i JOIN users u ON u.id = i.user_id WHERE i.merged_into = $1 ORDER BY i.id`, [+mt[1]]);
     const sgq = await q(`SELECT ${SUG_COLS} FROM issue_suggestions sg WHERE sg.issue_id = $1 AND sg.status = 'pending'`, [r.rows[0].id]);
-    return json(res, 200, { suggestion: sgq.rows[0] ? Object.assign(sgq.rows[0], { duplicate_code: sgq.rows[0].duplicate_of ? code(sgq.rows[0].duplicate_of) : '' }) : null, issue: Object.assign(r.rows[0], { code: code(r.rows[0].id) }), history: h.rows, duplicates: d.rows.map(x => Object.assign(x, { code: code(x.id) })) });
+    return json(res, 200, { suggestion: sgq.rows[0] ? Object.assign(sgq.rows[0], { duplicate_code: sgq.rows[0].duplicate_of ? code(sgq.rows[0].duplicate_of) : '' }) : null, issue: Object.assign(r.rows[0], { code: code(r.rows[0].id) }), fixes: await fixList(r.rows[0].id), history: h.rows, duplicates: d.rows.map(x => Object.assign(x, { code: code(x.id) })) });
   }
   if (m === 'PATCH' && (mt = /^\/issues\/(\d+)$/.exec(ap))) {
     const b = await readJson(req), id = +mt[1];

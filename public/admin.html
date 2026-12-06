@@ -193,6 +193,10 @@ button.prow{cursor:pointer}button.prow:hover{background:#f3f6ff}
  #viewIssues tbody td:nth-child(3){text-align:end}
  #viewIssues main{display:block!important}
 }
+
+.fixes{margin:12px 0;padding:10px 12px;border:1px solid #bfe3cd;background:#f3fbf6;border-radius:10px}.fixes h3{margin:0 0 8px;font-size:13px;color:#0a6b35}.fixes figure{margin:0 0 10px}.fixes figure:last-child{margin-bottom:0}.fixes img{max-width:100%;border:1px solid var(--line);border-radius:6px;cursor:zoom-in;display:block}.fixes figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.shotlbl{font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.proof{margin:10px 0;padding:10px 12px;border:1px dashed #b9c2d6;border-radius:10px;font-size:13px}.proof b{display:block;margin-bottom:6px}.proof .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.proof img{max-height:90px;border:1px solid var(--line);border-radius:6px;margin-top:8px;display:block}.proof input[type=file]{font:inherit;font-size:12.5px;max-width:100%}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
 </head>
@@ -563,7 +567,11 @@ function openIssue(id){
   d.appendChild(el("h2",{text:i.code+"  "+L[lang].types[i.type]}));
   d.appendChild(el("div",{cls:"meta",text:i.tester+" ("+i.tester_username+"), "+fmt(i.created_at)+(i.cycle?" · "+t("cycleL")+": "+i.cycle:"")}));
   var link=el("a",{href:i.page_url.replace(/^https?:\/\/[^/]+/,"")||"/",target:"_blank",text:t("openPage")+": "+i.page_path});d.appendChild(el("div",{cls:"meta"},[link]));
-  if(i.has_shot){var img=el("img",{src:"/__review/shot/"+i.id,alt:"Screenshot"});img.onclick=function(){window.open(img.src,"_blank")};d.appendChild(img)}else d.appendChild(el("div",{cls:"meta",text:t("noShot")}));
+  if(i.has_shot){if(j.fixes&&j.fixes.length)d.appendChild(el("div",{cls:"shotlbl",text:lang==="ar"?"عند الإبلاغ":"When Reported"}));var img=el("img",{src:"/__review/shot/"+i.id,alt:"Screenshot"});img.onclick=function(){window.open(img.src,"_blank")};d.appendChild(img)}else d.appendChild(el("div",{cls:"meta",text:t("noShot")}));
+  if(j.fixes&&j.fixes.length)d.appendChild(spotfixFixes(j.fixes,lang));
+  (function(){var pf=el("input",{type:"file",accept:"image/png,image/jpeg"});pf.id="fixFile";var pm=el("span",{cls:"meta"});pm.id="fixMsg";pm.setAttribute("role","status");
+   pf.onchange=function(){pm.textContent=lang==="ar"?"جارٍ الرفع...":"Uploading...";spotfixImage(pf.files[0]).then(function(u){return api("POST","/work/issues/"+i.id+"/proof",{image:u})}).then(function(){openIssue(i.id)}).catch(function(e){pm.textContent=e.message})};
+   d.appendChild(el("div",{cls:"proof"},[el("b",{text:lang==="ar"?"إضافة لقطة شاشة للإصلاح":"Add A Screenshot Of The Fix"}),el("div",{cls:"row"},[pf,pm])]))})();
   var dl=el("dl",{cls:"kv"});
   function kv(k,v){if(!v)return;dl.appendChild(el("dt",{text:k}));dl.appendChild(el("dd",{text:v,dir:"auto"}))}
   kv(t("now"),i.element_text);kv(t("should"),i.expected_text);kv(t("comment"),i.comment);kv(t("element"),i.selector);
