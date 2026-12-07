@@ -31,6 +31,15 @@ Needs Node.js 20+ and PostgreSQL 14+ (or Docker with Compose).
 
 Tables are created and upgraded automatically at start-up.
 
+## A Separate Address For Each Tested Website
+
+Recommended for any real use. Point a wildcard domain (`*.example.com`) and the main domain at the service, then set:
+
+    APP_DOMAIN=example.com
+    SITE_HOSTS=1
+
+Spotfix then lives on the main address and each tested website is shown on its own address (`s<website>o<organization>.example.com`). A tested page can no longer reach admin screens, people, settings, exports or passwords; it can only do what the testing toolbar does, for that one website.
+
 ## Project Layout
 
 | Path | Purpose |
@@ -51,7 +60,7 @@ Suites run against demo mode on port 3300 with a fresh database each (`tests/fre
 
 ## Known Limits
 
-- A proxied website shares Spotfix's web address, so only trusted websites should be added. The full fix is a dedicated domain with one sub-address per website.
+- Without a separate address per website (see below), a proxied website shares Spotfix's web address, so only trusted websites should be added.
 - Some websites do not work through a proxy (strict sign-in flows, some single-page apps).
 - Organizations are separated by database schema, not by separate databases.
 - Email and WhatsApp sending are tested against stand-in servers only.

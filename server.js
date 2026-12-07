@@ -166,6 +166,7 @@ async function initDb() {
     CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, read_at);
     ALTER TABLE notifications ADD COLUMN IF NOT EXISTS link TEXT NOT NULL DEFAULT '';
     ALTER TABLE issues ADD COLUMN IF NOT EXISTS tech JSONB;
+    CREATE TABLE IF NOT EXISTS site_sessions (token TEXT PRIMARY KEY, ticket TEXT UNIQUE, ticket_expires TIMESTAMPTZ, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, site_id INT NOT NULL, parent TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL);
     CREATE TABLE IF NOT EXISTS fix_shots (id SERIAL PRIMARY KEY, issue_id INT NOT NULL REFERENCES issues(id) ON DELETE CASCADE, user_id INT REFERENCES users(id) ON DELETE SET NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), mime TEXT NOT NULL, data BYTEA NOT NULL, note TEXT NOT NULL DEFAULT '');
     CREATE INDEX IF NOT EXISTS fix_shots_issue ON fix_shots(issue_id);
     CREATE TABLE IF NOT EXISTS rules (id SERIAL PRIMARY KEY, name TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, trigger TEXT NOT NULL, conds JSONB NOT NULL DEFAULT '{}', acts JSONB NOT NULL DEFAULT '{}',
@@ -241,7 +242,7 @@ const saveProfile = (id, o) => q('UPDATE users SET display_name = CASE WHEN $2 =
 const joins = new Map(); // sign-ups per network address, to slow down abuse of the shared join link
 const startSession = async (req, res, userId) => { const token = tok(32);
   await q(`INSERT INTO sessions (token, user_id, expires_at) VALUES ($1,$2, now() + interval '${SESSION_DAYS} days')`, [token, userId]);
-  res.setHeader('set-cookie', `__review_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : ''}`); };
+  res.setHeader('set-cookie', `${SID(req)}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : ''}`); };
 // Accounts listed in SEED_USERS ("user:Full Name:role;user2:Name") are created without a password; each gets an invite link in the admin panel.
 async function seedUsers() {
   for (const part of (process.env.SEED_USERS || '').split(';')) {
@@ -261,7 +262,22 @@ function checkPw(pw, stored) {
 
 // ---------- small helpers ----------
 const send = (res, code, body, headers) => { res.writeHead(code, Object.assign({ 'cache-control': 'no-store' }, headers)); res.end(body); };
-const json = (res, code, obj) => send(res, code, JSON.stringify(obj), { 'content-type': 'application/json; charset=utf-8' });
+const json = (res, code, obj) => send(res, code, JSON.stringify(obj), { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' });
+// ---------- a separate address for each tested website ----------
+// With APP_DOMAIN set and SITE_HOSTS=1, Spotfix itself lives on the main address (spot-fix.com) and every tested website is shown
+// on its own address (s<website>o<organization>.spot-fix.com). A tested page can then no longer reach Spotfix's own pages or
+// admin functions as the signed-in person: the main sign-in cookie is never sent to a website's address, and the website's
+// address gets a narrower pass that only allows the testing toolbar's own actions, for that one website.
+const APP_DOMAIN = String(process.env.APP_DOMAIN || '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+const HOSTS_ON = !!APP_DOMAIN && process.env.SITE_HOSTS === '1';
+const hostOf = req => String(req.headers.host || '').trim().toLowerCase();
+const protoOf = req => (req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() === 'https' ? 'https' : 'http';
+const SITE_HOST_RE = HOSTS_ON ? new RegExp('^s(\\d{1,9})o(\\d{1,6})\\.' + APP_DOMAIN.replace(/[.]/g, '\\.') + '$') : null;
+const siteHostName = (siteId, org) => 's' + siteId + 'o' + org + '.' + APP_DOMAIN;
+// On https the main cookie uses the "__Host-" prefix: browsers refuse to let any other address (a tested website included) set or replace it.
+const SID = req => HOSTS_ON && protoOf(req) === 'https' ? '__Host-review_sid' : '__review_sid';
+const sidOf = req => cookies(req)[SID(req)];
+const OWN_COOKIE = /^(__review_sid|__review_ss|__Host-review_sid)=/i;
 const str = (v, max) => String(v == null ? '' : v).slice(0, max);
 function readBody(req, limit) {
   return new Promise((ok, bad) => {
@@ -280,7 +296,7 @@ async function readJson(req, limit) {
 }
 function cookies(req) { const o = {}; (req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = p.slice(i + 1).trim(); }); return o; }
 async function resolveCtx(req) {
-  const t = cookies(req).__review_sid; if (!t) return { user: null, site: ST().SITES.get(ST().DEFAULT_SITE) };
+  const t = sidOf(req); if (!t) return { user: null, site: ST().SITES.get(ST().DEFAULT_SITE) };
   const r = await q(`SELECT u.id, u.username, u.display_name, u.role, (u.role <> 'admin' AND u.profile_at IS NULL) AS profile_needed, s.site_id FROM sessions s JOIN users u ON u.id = s.user_id
                      WHERE s.token = $1 AND s.expires_at > now() AND u.active`, [t]);
   const row = r.rows[0]; if (!row) return { user: null, site: ST().SITES.get(ST().DEFAULT_SITE) };
@@ -292,7 +308,7 @@ async function resolveCtx(req) {
 }
 // Which organization a request belongs to comes from its session cookie. A disabled organization has no sessions.
 async function ctxFor(req) {
-  let org = orgOfToken(cookies(req).__review_sid); const o = ORGS.get(org); if (!o || !o.active) org = 1;
+  let org = orgOfToken(sidOf(req)); const o = ORGS.get(org); if (!o || !o.active) org = 1;
   return inOrg(org, async () => { const c = await resolveCtx(req); c.org = org; return c; });
 }
 async function currentUser(req) { const st = als.getStore(); return st ? st.user : (await resolveCtx(req)).user; }
@@ -728,7 +744,7 @@ async function tool(req, res, u) {
     if (!r.rows[0]) return json(res, 403, { error: 'Setup is already complete. Sign in instead.' });
     const token = tok(32);
     await q(`INSERT INTO sessions (token, user_id, expires_at) VALUES ($1,$2, now() + interval '${SESSION_DAYS} days')`, [token, r.rows[0].id]);
-    res.setHeader('set-cookie', `__review_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : ''}`);
+    res.setHeader('set-cookie', `${SID(req)}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : ''}`);
     audit(req, r.rows[0], 'user_created', name, 'First administrator created on the setup page');
     return json(res, 200, { ok: true });
   }
@@ -819,6 +835,7 @@ async function tool(req, res, u) {
     if (p === '/platform' || p === '/admin' || p === '/files' || p === '/home' || p === '/retest' || p === '/profile' || p === '/work' || p === '/tasks') { const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.profile_needed && p !== '/profile') return send(res, 302, '', { location: P + '/profile' }); }
     return send(res, 200, fs.readFileSync(path.join(__dirname, STATIC[p][0])), { 'content-type': STATIC[p][1] + (/^image\/(png|x-icon)/.test(STATIC[p][1]) ? '' : '; charset=utf-8'), 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-cache' });
   }
+  if (p === '/go' && m === 'GET' && HOSTS_ON && !(await currentUser(req))) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + '/go' + u.search) }); // sign in first, then continue to the website
   if (p === '/api/login' && m === 'POST') {
     const b = await readJson(req), name = str(b.username, 80).trim().toLowerCase(), key = name + '|' + ipOf(req);
     if (throttled(key)) { audit(req, { username: name }, 'login_locked', name, 'Too many wrong passwords'); return json(res, 429, { error: 'Too many attempts. Wait five minutes and try again.' }); }
@@ -831,14 +848,14 @@ async function tool(req, res, u) {
     await q(`INSERT INTO sessions (token, user_id, expires_at) VALUES ($1,$2, now() + interval '${SESSION_DAYS} days')`, [token, r.rows[0].id]);
     await q('DELETE FROM sessions WHERE expires_at < now()');
     // Behind HTTPS (a reverse proxy or a host such as Railway) the session cookie is sent over HTTPS only.
-    res.setHeader('set-cookie', `__review_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : ''}`);
+    res.setHeader('set-cookie', `${SID(req)}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : ''}`);
     audit(req, r.rows[0], 'login_ok', name, '');
     return json(res, 200, { ok: true, role: r.rows[0].role });
   }
   if (p === '/api/logout' && m === 'POST') {
     const who = await currentUser(req); if (who) audit(req, who, 'logout', who.username, '');
-    const t = cookies(req).__review_sid; if (t) await q('DELETE FROM sessions WHERE token = $1', [t]);
-    res.setHeader('set-cookie', '__review_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+    const t = sidOf(req); if (t) { await q('DELETE FROM sessions WHERE token = $1', [t]); await q('DELETE FROM site_sessions WHERE parent = $1', [t]); }
+    res.setHeader('set-cookie', SID(req) + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (SID(req).startsWith('__Host-') ? '; Secure' : ''));
     return json(res, 200, { ok: true });
   }
 
@@ -941,13 +958,13 @@ async function tool(req, res, u) {
       id = (await q('INSERT INTO sites (name, origin, created_by, project_id) VALUES ($1,$2,$3,$4) ON CONFLICT (origin) DO UPDATE SET origin = EXCLUDED.origin RETURNING id', [name, nu.origin, me.id, await defaultProject()])).rows[0].id;
       await loadSites(); audit(req, me, 'site_added', name, nu.origin);
     }
-    const t = cookies(req).__review_sid; if (t) await q('UPDATE sessions SET site_id = $1 WHERE token = $2', [id, t]);
+    const t = sidOf(req); if (t) await q('UPDATE sessions SET site_id = $1 WHERE token = $2', [id, t]);
     return json(res, 200, { id, existing: !!had, name: had ? had.name : str(b.name, 80).trim(), origin: nu.origin });
   }
   let sm;
   if ((sm = /^\/api\/sites\/(\d+)\/select$/.exec(p)) && m === 'POST') {
     if (!ST().SITES.has(+sm[1]) || !(await canSeeProject(me, ST().SITES.get(+sm[1]).project_id))) return json(res, 404, { error: 'That website is no longer listed.' });
-    const t = cookies(req).__review_sid; if (t) await q('UPDATE sessions SET site_id = $1 WHERE token = $2', [+sm[1], t]);
+    const t = sidOf(req); if (t) await q('UPDATE sessions SET site_id = $1 WHERE token = $2', [+sm[1], t]);
     return json(res, 200, { ok: true });
   }
   // ----- retest: issues marked Fixed, for the person who logged them (administrators see all) -----
@@ -1184,6 +1201,18 @@ async function tool(req, res, u) {
     } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
   }
 
+  // Open a tested website on its own address: make a narrow pass for that website and hand it over with a one-time ticket.
+  if (p === '/go' && m === 'GET' && HOSTS_ON) {
+    const want = parseInt(u.searchParams.get('site'), 10), site = want > 0 ? ST().SITES.get(want) : SITE();
+    let to = u.searchParams.get('to') || '/'; if (!/^\/(?!\/)/.test(to) || to.startsWith(P + '/') || to === P) to = '/';
+    if (!site) return send(res, 302, '', { location: P + '/home' });
+    const pid = (await q('SELECT project_id FROM sites WHERE id = $1', [site.id])).rows[0];
+    if (!pid || !(await canSeeProject(me, pid.project_id))) return send(res, 302, '', { location: P + '/home' });
+    const token = crypto.randomBytes(32).toString('base64url'), ticket = crypto.randomBytes(24).toString('base64url');
+    await q("DELETE FROM site_sessions WHERE expires_at < now()");
+    await q("INSERT INTO site_sessions (token, ticket, ticket_expires, user_id, site_id, parent, expires_at) VALUES ($1,$2, now() + interval '60 seconds', $3,$4,$5, now() + interval '12 hours')", [token, ticket, me.id, site.id, sidOf(req) || '']);
+    return send(res, 302, '', { location: protoOf(req) + '://' + siteHostName(site.id, orgNow()) + P + '/enter?t=' + ticket + '&to=' + encodeURIComponent(to) });
+  }
   // ----- platform owner: administrators of the first organization create and manage the other organizations -----
   if (p.startsWith('/api/platform/')) {
     if (me.role !== 'admin' || orgNow() !== 1) return json(res, 403, { error: 'Only the platform owner can do this.' });
@@ -1848,7 +1877,7 @@ async function gateway(req, res, u, base, upPath, prefix) {
   if (me.profile_needed) { if (req.method === 'GET' && /text\/html/.test(req.headers.accept || '')) return send(res, 302, '', { location: P + '/profile' }); return json(res, 403, { error: 'Complete your profile first.' }); }
   const headers = {};
   for (const [k, v] of Object.entries(req.headers)) if (!DROP_REQ.has(k) && !k.startsWith('x-forwarded-') && !k.startsWith('sec-fetch-')) headers[k] = v;
-  const jar = (req.headers.cookie || '').split(';').map(s => s.trim()).filter(s => s && !s.startsWith('__review_sid='));
+  const jar = (req.headers.cookie || '').split(';').map(s => s.trim()).filter(s => s && !OWN_COOKIE.test(s));
   if (jar.length) headers.cookie = jar.join('; ');
   // The site sees requests as coming from itself, so its own origin and referer checks keep working.
   // A page of an extra host (a sign-in page, for example) posting to its own host must look same-origin to that host.
@@ -1877,7 +1906,7 @@ async function gateway(req, res, u, base, upPath, prefix) {
       if (to && (sameSite || (nav && (u.pathname === '/' || u.pathname === '')))) {
         if (await adoptOrigin(SITE(), to.origin, req, sameSite ? 'same website, canonical address' : 'home page moved')) { try { if (up.body) await up.body.cancel(); } catch {} return send(res, 302, '', { location: (to.pathname + to.search) || '/', 'cache-control': 'no-store' }); }
         // That address is already another entry in the list: move this person onto that entry.
-        const other = (await q('SELECT id, project_id FROM sites WHERE origin = $1', [to.origin])).rows[0], tk = cookies(req).__review_sid;
+        const other = (await q('SELECT id, project_id FROM sites WHERE origin = $1', [to.origin])).rows[0], tk = sidOf(req);
         if (other && tk && await canSeeProject(als.getStore().user, other.project_id)) { await q('UPDATE sessions SET site_id = $1 WHERE token = $2', [other.id, tk]); try { if (up.body) await up.body.cancel(); } catch {} return send(res, 302, '', { location: (to.pathname + to.search) || '/', 'cache-control': 'no-store' }); }
       }
       // Any other page that leaves the website: explain instead of silently dropping the tester out of Spotfix.
@@ -1885,7 +1914,7 @@ async function gateway(req, res, u, base, upPath, prefix) {
     }
   }
   const sc = up.headers.getSetCookie ? up.headers.getSetCookie() : [];
-  if (sc.length) out['set-cookie'] = sc.map(c => c.replace(/;\s*domain=[^;]*/i, '').replace(/;\s*secure/i, selfOrigin(req).startsWith('https') ? '; Secure' : '').replace(/;\s*samesite=none/i, '; SameSite=Lax'));
+  if (sc.length) out['set-cookie'] = sc.filter(c => !OWN_COOKIE.test(c.trim())).map(c => c.replace(/;\s*domain=[^;]*/i, '').replace(/;\s*secure/i, selfOrigin(req).startsWith('https') ? '; Secure' : '').replace(/;\s*samesite=none/i, '; SameSite=Lax'));
   const type = up.headers.get('content-type') || '';
   if (/text\/html/i.test(type) && base === SITE().url.origin) {
     let html = await up.text();
@@ -1912,10 +1941,75 @@ async function gateway(req, res, u, base, upPath, prefix) {
   Readable.fromWeb(up.body).on('error', () => res.destroy()).pipe(res);
 }
 
+// Who is this, on a tested website's own address? Only a narrow pass made by /go counts, and only while the main session behind it is alive.
+async function sitePass(req, siteId) {
+  const tk = cookies(req).__review_ss; if (!tk) return null;
+  const r = await q(`SELECT u.id, u.username, u.display_name, u.role, (u.role <> 'admin' AND u.profile_at IS NULL) AS profile_needed FROM site_sessions ss JOIN users u ON u.id = ss.user_id JOIN sessions s ON s.token = ss.parent AND s.expires_at > now()
+    WHERE ss.token = $1 AND ss.site_id = $2 AND ss.expires_at > now() AND ss.ticket IS NULL AND u.active`, [tk, siteId]);
+  return r.rows[0] ? Object.assign(r.rows[0], { scoped: true }) : null;
+}
+// What the testing toolbar may call from a tested website's address. Nothing else of Spotfix is reachable from there.
+const SITE_API = [/^\/api\/me$/, /^\/api\/issues$/, /^\/api\/page-issues$/, /^\/api\/team$/, /^\/api\/visit$/, /^\/api\/notifications$/, /^\/api\/work\/issues\/\d{1,9}(\/comments|\/status|\/proof|\/assign)?$/, /^\/api\/retests\/\d{1,9}$/];
+const SITE_STATIC = [/^\/widget\.js$/, /^\/logo\.svg$/, /^\/vendor\/[\w.-]+$/, /^\/shot\/\d{1,9}$/, /^\/fixshot\/\d{1,9}$/];
+async function siteHostRequest(req, res, u, siteId, orgId) {
+  const o = ORGS.get(orgId), main = protoOf(req) + '://' + APP_DOMAIN, wantsPage = (req.method === 'GET' || req.method === 'HEAD') && /text\/html/.test(req.headers.accept || '');
+  if (!o || !o.active) return send(res, 404, 'Not found');
+  return inOrg(orgId, async () => {
+    const site = ST().SITES.get(siteId); if (!site) return wantsPage ? send(res, 302, '', { location: main + P + '/home' }) : json(res, 404, { error: 'Not found.' });
+    const secure = protoOf(req) === 'https' ? '; Secure' : '';
+    if (u.pathname === P + '/enter' && req.method === 'GET') {
+      const r = await q('UPDATE site_sessions SET ticket = NULL WHERE ticket = $1 AND ticket_expires > now() AND site_id = $2 RETURNING token', [str(u.searchParams.get('t'), 100) || '-', siteId]);
+      let to = u.searchParams.get('to') || '/'; if (!/^\/(?!\/)/.test(to) || to.startsWith(P + '/')) to = '/';
+      if (!r.rows[0]) return send(res, 302, '', { location: main + P + '/go?site=' + siteId + '&to=' + encodeURIComponent(to) });
+      res.setHeader('set-cookie', '__review_ss=' + r.rows[0].token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200' + secure);
+      return send(res, 302, '', { location: to });
+    }
+    const me = await sitePass(req, siteId), st = als.getStore(); st.user = me; st.site = site;
+    const inTool = u.pathname === P || u.pathname.startsWith(P + '/');
+    if (!inTool) {
+      if (!me) return wantsPage ? send(res, 302, '', { location: main + P + '/go?site=' + siteId + '&to=' + encodeURIComponent(u.pathname + u.search) }) : json(res, 401, { error: 'Sign in first.' });
+      return gateway(req, res, u);
+    }
+    const xo = /^\/__review\/o\/(\d+)(\/.*)?$/.exec(u.pathname);
+    if (xo) { if (!me || !site.extra[+xo[1]]) return json(res, 401, { error: 'Sign in first.' }); return gateway(req, res, u, site.extra[+xo[1]], (xo[2] || '/') + u.search, P + '/o/' + xo[1]); }
+    const p = u.pathname.slice(P.length) || '/';
+    if (SITE_STATIC.slice(0, 3).some(x => x.test(p)) && req.method === 'GET') return tool(req, res, u);
+    if (p === '/api/logout' && req.method === 'POST') { // signing out in the toolbar ends the main session too
+      const tk = cookies(req).__review_ss; if (tk) { const r = await q('DELETE FROM site_sessions WHERE token = $1 RETURNING parent', [tk]); if (r.rows[0]) { await q('DELETE FROM sessions WHERE token = $1', [r.rows[0].parent]); await q('DELETE FROM site_sessions WHERE parent = $1', [r.rows[0].parent]); } }
+      res.setHeader('set-cookie', '__review_ss=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + secure); return json(res, 200, { ok: true });
+    }
+    const allowed = SITE_API.some(x => x.test(p)) || SITE_STATIC.some(x => x.test(p));
+    if (!allowed) return req.method === 'GET' || req.method === 'HEAD' ? send(res, 302, '', { location: main + u.pathname + u.search }) : json(res, 403, { error: 'Open Spotfix itself to do this.' });
+    if (!me) return json(res, 401, { error: 'Sign in first.' });
+    const og = req.headers.origin; if (og && og !== protoOf(req) + '://' + hostOf(req)) return json(res, 403, { error: 'This request did not come from this page.' });
+    // Anything that names an issue or a picture must belong to this website.
+    const im = /^\/(?:api\/work\/issues|api\/retests|shot)\/(\d+)/.exec(p), fm = /^\/fixshot\/(\d+)$/.exec(p);
+    if (im && !(await q('SELECT 1 FROM issues WHERE id = $1 AND site_id = $2', [+im[1], siteId])).rows[0]) return json(res, 404, { error: 'Not found.' });
+    if (fm && !(await q('SELECT 1 FROM fix_shots f JOIN issues i ON i.id = f.issue_id WHERE f.id = $1 AND i.site_id = $2', [+fm[1], siteId])).rows[0]) return json(res, 404, { error: 'Not found.' });
+    return tool(req, res, u);
+  });
+}
+
 http.createServer(async (req, res) => {
   let u;
   try { u = new URL(req.url, 'http://x'); } catch { return send(res, 400, 'Bad request'); }
   try {
+    if (u.pathname === P + '/healthz') return send(res, 200, 'ok ' + protoOf(req) + ' ' + hostOf(req).slice(0, 80) + (HOSTS_ON ? ' hosts-on' : ''), { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' });
+    if (HOSTS_ON && u.pathname !== '/__deploy') {
+      const host = hostOf(req), sm = SITE_HOST_RE.exec(host);
+      if (sm) return await siteHostRequest(req, res, u, +sm[1], +sm[2]);
+      if (host !== APP_DOMAIN) { // any other address (the old Railway address, www) leads to the main one
+        if (req.method === 'GET' || req.method === 'HEAD') return send(res, 301, '', { location: protoOf(req) + '://' + APP_DOMAIN + req.url });
+        return json(res, 421, { error: 'Use ' + APP_DOMAIN + '.' });
+      }
+      // On the main address, a change must come from Spotfix's own pages, never from a tested website's address.
+      const og = req.headers.origin;
+      if (og && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && og !== protoOf(req) + '://' + APP_DOMAIN) return json(res, 403, { error: 'This request did not come from Spotfix.' });
+      if (!(u.pathname === P || u.pathname.startsWith(P + '/'))) { // tested pages are not served on the main address
+        if (req.method === 'GET' || req.method === 'HEAD') return send(res, 302, '', { location: P + '/go?to=' + encodeURIComponent(u.pathname + u.search) });
+        return json(res, 404, { error: 'Not found.' });
+      }
+    }
     const ctx = await ctxFor(req);
     await als.run(ctx, async () => {
       const xo = /^\/__review\/o\/(\d+)(\/.*)?$/.exec(u.pathname);
@@ -1941,8 +2035,11 @@ http.createServer(async (req, res) => {
 });
 // WebSocket connections from the site are passed through to the site under test.
 function wsUpgrade(req, socket, head) {
-  ctxFor(req).then(ctx => als.run(ctx, () => {
-    const me = ctx.user;
+  const sm = HOSTS_ON ? SITE_HOST_RE.exec(hostOf(req)) : null;
+  if (HOSTS_ON && !sm) { socket.end('HTTP/1.1 404 Not Found\r\n\r\n'); return; }
+  const ctxP = sm ? (ORGS.get(+sm[2]) && ORGS.get(+sm[2]).active ? inOrg(+sm[2], async () => ({ org: +sm[2], user: await sitePass(req, +sm[1]), site: ST().SITES.get(+sm[1]) })) : Promise.resolve({ org: 1, user: null, site: null })) : ctxFor(req);
+  ctxP.then(ctx => als.run(ctx, () => {
+    const me = ctx.user && ctx.site ? ctx.user : null;
     if (!me || req.url.startsWith(P)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
     if (guard.privateName(SITE().url.hostname) && !process.env.ALLOW_PRIVATE) { socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n'); return; }
     const secure = SITE().url.protocol === 'https:', port = +SITE().url.port || (secure ? 443 : 80);
@@ -1952,7 +2049,7 @@ function wsUpgrade(req, socket, head) {
       const k = req.rawHeaders[i], kl = k.toLowerCase(); let v = req.rawHeaders[i + 1];
       if (kl === 'host') continue;
       if (kl === 'origin') v = SITE().url.origin;
-      if (kl === 'cookie') { v = v.split(';').map(x => x.trim()).filter(x => x && !x.startsWith('__review_sid=')).join('; '); if (!v) continue; }
+      if (kl === 'cookie') { v = v.split(';').map(x => x.trim()).filter(x => x && !OWN_COOKIE.test(x)).join('; '); if (!v) continue; }
       lines.push(k + ': ' + v);
     }
     up.on(secure ? 'secureConnect' : 'connect', () => { up.write(lines.join('\r\n') + '\r\n\r\n'); if (head && head.length) up.write(head); up.pipe(socket); socket.pipe(up); });
