@@ -908,7 +908,7 @@ async function tool(req, res, u) {
       await client.query('BEGIN');
       const r = await client.query(`INSERT INTO issues (user_id, cycle, page_url, page_path, page_title, selector, element_tag, element_text, expected_text, comment, type, severity, rect, viewport, user_agent, page_lang, site_id, project_id, due_at)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, now() + ($19 || ' days')::interval) RETURNING id`,
-        [me.id, c.rows[0] ? c.rows[0].value : '', SITE().url.origin + str(b.path, 2000), str(b.path, 2000).split('?')[0].split('#')[0] || '/', str(b.title, 300), str(b.selector, 1000),
+        [me.id, c.rows[0] ? c.rows[0].value : '', SITE().url.origin + str(b.path, 2000), str(b.path, 2000).split('?')[0].split('#')[0] || '/', str(b.title, 300), str(b.selector, 2000),
          str(b.tag, 20), str(b.element_text, 4000), str(b.expected_text, 4000), comment, TYPES.includes(b.type) ? b.type : 'content', SEVERITIES.includes(b.severity) ? b.severity : 'medium',
          JSON.stringify(b.rect || null), JSON.stringify(b.viewport || null), str(req.headers['user-agent'], 400), str(b.page_lang, 10), SITE().id, projId, dueDays]);
       const id = r.rows[0].id;

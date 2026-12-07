@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Accuracy Lab</title><style>
+body{margin:0;font-family:Arial,sans-serif;color:#1d2433;background:#fff}header{position:sticky;top:0;background:#12324a;color:#fff;padding:10px 24px;display:flex;gap:18px;z-index:5}header a{color:#fff}
+main{padding:20px 24px;max-width:1100px}section{margin:0 0 26px}h2{font-size:17px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{border:1px solid #cbd3e1;border-radius:10px;padding:14px;background:#f7f9fc}
+.rot{display:inline-block;transform:rotate(-6deg) scale(1.1);background:#ffe9b0;padding:10px 16px;border-radius:8px;margin:18px 30px}
+.hs{display:flex;gap:10px;overflow-x:auto;width:420px;border:1px solid #cbd3e1;padding:8px}.hs div{flex:0 0 160px;height:50px;background:#e2e8f5;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.tiny{display:inline-block;width:10px;height:10px;background:#d92d20;border-radius:2px;margin:0 6px}
+.ov{position:relative;height:70px}.ov .under{position:absolute;left:0;top:10px;width:220px;height:50px;background:#cfe3ff}.ov .over{position:absolute;left:140px;top:0;width:160px;height:40px;background:#ffd1d1;opacity:.9}
+footer{position:fixed;right:16px;bottom:70px}footer button{padding:10px 14px}
+table{border-collapse:collapse}td,th{border:1px solid #cbd3e1;padding:6px 12px}
+.d{padding:1px}
+</style></head><body>
+<header><b data-lab="sticky-brand">Lab Co</b><a href="/trips" data-lab="nav-link">Trips</a><a href="/cards" data-lab="nav-link-2">Cards</a></header>
+<main>
+<section><h1 data-lab="h1">Accuracy lab heading</h1><p data-lab="p">A paragraph with a <strong data-lab="strong">bold phrase</strong> inside and a <a href="/trips" data-lab="inline-link">link to trips</a>.</p></section>
+<section><h2>Form</h2><button data-lab="button" type="button" onclick="this.textContent='Clicked'">Press me</button> <button data-lab="disabled-button" disabled>Disabled</button> <button type="button" data-lab="btn-outer"><span data-lab="btn-span">Icon text</span></button>
+ <p><input data-lab="input" placeholder="Your name"> <select data-lab="select"><option>One</option><option>Two</option></select> <label data-lab="label"><input type="checkbox" data-lab="checkbox"> Agree</label></p></section>
+<section><h2>Media</h2><img data-lab="img" alt="Sample" width="160" height="90" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='90'><rect width='160' height='90' fill='%2323527c'/><circle cx='80' cy='45' r='28' fill='%23ffd166'/></svg>">
+ <svg width="60" height="60" viewBox="0 0 60 60"><circle data-lab="svg-circle" cx="30" cy="30" r="24" fill="#2a9d8f"/><path data-lab="svg-path" d="M18 30l8 8 16-16" stroke="#fff" stroke-width="5" fill="none"/></svg> <span class="tiny" data-lab="tiny"></span> <canvas data-lab="canvas" width="120" height="60" style="background:#eee"></canvas></section>
+<section><h2>Table And List</h2><table><tr><th>Plan</th><th>Price</th><th>Seats</th></tr><tr><td>Basic</td><td>100</td><td>5</td></tr><tr><td>Plus</td><td data-lab="td">240</td><td>12</td></tr><tr><td>Max</td><td>980</td><td>40</td></tr></table>
+ <ul id="list"><li>Item</li><li>Item</li><li>Item</li><li>Item</li><li data-lab="li5">Item</li><li>Item</li><li>Item</li><li>Item</li></ul></section>
+<section><h2>Identifiers</h2><div id="a:b" data-lab="odd-id">Odd id element</div><div id="dup" data-lab="dup-1">Duplicate id one</div><div id="dup" data-lab="dup-2">Duplicate id two</div><div data-testid="checkout-total" data-lab="testid">Total 1,240</div><div class="css-1x9f2k3 sc-bdnxRM jss42" data-lab="hash-class">Generated class names</div></section>
+<section><h2>Layout</h2><div class="grid"><div class="card">One</div><div class="card" data-lab="grid-card">Two</div><div class="card">Three</div><div class="card">Four</div><div class="card" data-lab="grid-card-5">Five</div><div class="card">Six</div></div>
+ <div class="rot" data-lab="rotated">Rotated card</div><div class="hs"><div>A</div><div>B</div><div data-lab="hscroll">C</div><div>D</div><div>E</div></div>
+ <div class="ov"><div class="under" data-lab="under">Under</div><div class="over" data-lab="over">Over</div></div></section>
+<section><h2>Languages</h2><p dir="rtl" lang="ar" data-lab="rtl">هذا نص عربي لاختبار التحديد من اليمين إلى اليسار</p></section>
+<section><h2>Deep</h2><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><div class="d"><span data-lab="deep">Deeply nested text</span></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></section>
+<section><h2>Embedded</h2><iframe data-lab="iframe" srcdoc="<body style='margin:8px;font-family:Arial'><button id='inframe'>Inside frame</button></body>" width="260" height="60" style="border:1px solid #cbd3e1"></iframe> <lab-widget data-lab="shadow-host"></lab-widget></section>
+<div style="height:900px"></div><section><h2 data-lab="far">Far down section</h2><p data-lab="far-p">Text near the end of the page.</p></section><div style="height:300px"></div>
+</main><footer><button type="button" data-lab="fixed">Help</button></footer>
+<script>customElements.define('lab-widget',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML='<button id="inshadow" style="padding:8px 12px">Inside component</button>'}});
+window.labMutate=function(kind){if(kind==='banner'){var b=document.createElement('div');b.textContent='New banner';b.style.cssText='background:#fff3d6;padding:12px 24px';document.body.insertBefore(b,document.body.firstChild)}
+ if(kind==='list'){var l=document.getElementById('list');var li=document.createElement('li');li.textContent='New first item';l.insertBefore(li,l.firstChild)}
+ if(kind==='section'){var m=document.querySelector('main');var s=document.createElement('section');s.innerHTML='<h2>Inserted section</h2><p>Extra</p>';m.insertBefore(s,m.children[1])}
+ if(kind==='wrap'){var h=document.querySelector('[data-lab=h1]');var w=document.createElement('div');h.parentNode.insertBefore(w,h);w.appendChild(h)}
+ if(kind==='reorder'){var g=document.querySelector('.grid');g.appendChild(g.children[0])}};</script>
+</body></html>

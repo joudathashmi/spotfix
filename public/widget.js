@@ -66,6 +66,8 @@
     ".hint{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff;color:#0b1220;padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;border:1px solid rgba(26,60,255,.3);box-shadow:0 16px 40px rgba(11,18,32,.3);max-width:92vw;animation:drop .3s both}" +
     ".hint .pulse{width:9px;height:9px;border-radius:50%;background:#1a3cff;animation:none}.hint .ld i{display:inline-block;width:5px;height:5px;margin:0 2px;border-radius:50%;background:#1a3cff;animation:dots 1s infinite}.hint .ld i:nth-child(2){animation-delay:.15s}.hint .ld i:nth-child(3){animation-delay:.3s}" +
     ".hint .ok{width:22px;height:22px;border-radius:50%;background:#12b76a;color:#fff;display:grid;place-items:center;animation:pop .35s both}.hint .ok svg{width:14px;height:14px}" +
+    ".hint.pk{pointer-events:none;transition:opacity .15s}.hint.pk.thru{opacity:.3}.hint.pk .hx{pointer-events:auto}" +
+    ".hint .hx{border:1px solid #d5dbe8;background:#fff;color:#0b1220;border-radius:9px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer}.hint .hx:hover{background:#f1f4fa}" +
     ".box{position:fixed;border-radius:4px;pointer-events:none;transition:left .07s,top .07s,width .07s,height .07s;box-shadow:0 0 0 2.5px #1a3cff,0 0 0 9999px rgba(11,18,32,.5)}" +
     ".tag{position:fixed;pointer-events:none;background:#1a3cff;color:#fff;font:700 11.5px ui-monospace,Menlo,Consolas,monospace;padding:3px 8px;border-radius:6px;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     /* side panel */
@@ -138,7 +140,7 @@
     placePins(); }
   function placePins() { if (!pinLayer.firstChild) return; var show = state === "idle" || state === "issues" || state === "issue" || state === "done" || state === "list", used = {};
     Array.prototype.forEach.call(pinLayer.querySelectorAll(".pin"), function (b) { var i = b._issue, t = b._el;
-      if (!t || !t.isConnected) { try { t = b._el = document.querySelector(i.selector); } catch (e) { t = null; } }
+      if (!t || !t.isConnected) { t = b._el = findEl(i); }
       var r = t && show ? t.getBoundingClientRect() : null;
       if (!r || (!r.width && !r.height) || r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) { b.style.display = "none"; return; }
       var rtl = getComputedStyle(t).direction === "rtl", x = rtl ? r.left - 8 : r.right - 18, y = r.top - 12, key = Math.round(x / 8) + ":" + Math.round(y / 8), n = used[key] = (used[key] || 0) + 1;
@@ -174,16 +176,55 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Request failed"); e.status = r.status; throw e; } return j; }); });
   }
   function pagePath() { return location.pathname + location.search + location.hash; }
-  function selectorOf(n) {
-    if (n.id && /^[A-Za-z][\w-]*$/.test(n.id) && document.querySelectorAll("#" + n.id).length === 1) return "#" + n.id;
-    var parts = [];
-    while (n && n.nodeType === 1 && n !== document.body && parts.length < 14) {
-      var tag = n.tagName.toLowerCase(), i = 1, s = n;
-      while ((s = s.previousElementSibling)) if (s.tagName === n.tagName) i++;
-      parts.unshift(tag + ":nth-of-type(" + i + ")"); n = n.parentElement;
-    }
-    return "body > " + parts.join(" > ");
+  // A selector that survives ordinary page changes: it starts from the nearest stable anchor (an id, a test attribute, a field name)
+  // and only counts positions below that anchor, so content added elsewhere on the page does not shift it.
+  var TEST_ATTRS = ["data-testid", "data-test-id", "data-test", "data-cy", "data-qa"];
+  function cssEsc(v) { return window.CSS && CSS.escape ? CSS.escape(v) : String(v).replace(/[^\w-]/g, function (c) { return "\\" + c; }); }
+  function attrSel(tag, a, v) { return tag + "[" + a + '="' + String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"]'; }
+  function only(sel, n) { try { var m = document.querySelectorAll(sel); return m.length === 1 && m[0] === n; } catch (e) { return false; } }
+  function stableId(v) { return v && v.length <= 60 && !/\d{4,}|^[:_]|[a-f0-9]{8,}|^(ember|react|radix|mui|headlessui|svelte|ng)-?/i.test(v) && !/\s/.test(v); }
+  function anchorOf(n, leaf) {
+    var tag = n.tagName.toLowerCase(), c, i, v;
+    if (stableId(n.id) && only((c = "#" + cssEsc(n.id)), n)) return c;
+    for (i = 0; i < TEST_ATTRS.length; i++) { v = n.getAttribute(TEST_ATTRS[i]); if (v && v.length <= 80 && only((c = attrSel("", TEST_ATTRS[i], v)), n)) return c; }
+    if (!leaf) return "";
+    var tries = [["name", 80], ["aria-label", 80], ["alt", 80], ["placeholder", 80], ["href", 160], ["src", 160], ["for", 60]];
+    for (i = 0; i < tries.length; i++) { v = n.getAttribute(tries[i][0]); if (v && v !== "#" && v.length <= tries[i][1] && !/^(javascript|data|blob):/i.test(v) && only((c = attrSel(tag, tries[i][0], v)), n)) return c; }
+    return "";
   }
+  function fullPath(n) { var parts = []; while (n && n.nodeType === 1 && n !== document.body && n !== document.documentElement) { var i = 1, s = n; while ((s = s.previousElementSibling)) if (s.tagName === n.tagName) i++; parts.unshift(cssEsc(n.tagName.toLowerCase()) + ":nth-of-type(" + i + ")"); n = n.parentElement; } return "body > " + parts.join(" > "); }
+  function selectorOf(n) {
+    var parts = [], e = n, head = "";
+    while (e && e.nodeType === 1 && e !== document.body && e !== document.documentElement) {
+      head = anchorOf(e, e === n); if (head) break;
+      var i = 1, s = e; while ((s = s.previousElementSibling)) if (s.tagName === e.tagName) i++;
+      parts.unshift(cssEsc(e.tagName.toLowerCase()) + ":nth-of-type(" + i + ")"); e = e.parentElement;
+    }
+    var sel = [head || "body"].concat(parts).join(" > ");
+    if (sel.length > 1900 || !only(sel, n)) sel = fullPath(n);
+    return sel;
+  }
+  // Find the element of a saved issue again. The selector is tried first; when the page has changed, the saved tag and text are used to find where it went.
+  function norm(v) { return String(v || "").replace(/\s+/g, " ").trim(); }
+  function tail(sel) { return String(sel || "").split(" > ").reverse(); }
+  function findEl(i) {
+    if (!i || !i.selector) return null;
+    var tag = String(i.element_tag || "").toLowerCase(), want = norm(i.element_text).slice(0, 300), q = null;
+    try { q = document.querySelector(i.selector); } catch (e) {}
+    if (q && (q === host || (tag && q.tagName.toLowerCase() !== tag))) q = null;
+    if (!tag || !want) return q;
+    if (q && norm(textOf(q)).slice(0, 300) === want) return q;
+    var all; try { all = document.getElementsByTagName(tag); } catch (e) { return q; }
+    if (all.length > 4000) return q;
+    var hits = [], k; for (k = 0; k < all.length; k++) { if (host.contains(all[k])) continue; if (norm(textOf(all[k])).slice(0, 300) === want) { hits.push(all[k]); if (hits.length > 40) break; } }
+    if (!hits.length) return q;            // the text itself was changed (often the fix): stay with the position
+    if (hits.length === 1) return hits[0];
+    if (hits.length > 40) return q;
+    var mine = tail(i.selector), best = null, score = -1;
+    hits.forEach(function (h) { var t = tail(fullPath(h)), n = 0; while (n < t.length && n < mine.length && t[n] === mine[n]) n++; if (n > score) { score = n; best = h; } });
+    return score > 0 ? best : q;
+  }
+  window.__sfFind = findEl;
   function textOf(n) { var v = (n.tagName === "INPUT" || n.tagName === "TEXTAREA") ? (n.value || n.placeholder || "") : (n.innerText || n.textContent || ""); if (!v && n.tagName === "IMG") v = "[image] " + (n.alt || n.src); return v.replace(/\s+/g, " ").trim().slice(0, 4000); }
 
   function loadH2c() {
@@ -225,6 +266,7 @@
     }).then(function (c) {
       faces.forEach(function (e) { e.removeAttribute("data-sf-face"); e.removeAttribute("data-sf-flat"); }); faces = [];
       var g = c.getContext("2d"), k = c.width / vw;
+      g.setTransform(1, 0, 0, 1, 0, 0);   // the capture leaves the canvas shifted by the scroll position; without this the red box lands in the wrong place on a scrolled page
       g.lineWidth = 4 * k; g.strokeStyle = "#d92d20"; g.strokeRect(rect.x * k, rect.y * k, rect.w * k, rect.h * k);
       g.fillStyle = "rgba(217,45,32,.10)"; g.fillRect(rect.x * k, rect.y * k, rect.w * k, rect.h * k);
       var out = c;
@@ -261,24 +303,35 @@
   }
 
   // ----- pick mode -----
-  var box = null, tagEl = null;
-  function onMove(e) { var n = e.target; if (n === host || !(n instanceof Element)) return; var r = n.getBoundingClientRect(); box.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px";
+  var box = null, tagEl = null, pickHint = null;
+  // With frames letting the pointer through, the element reported is whatever sits behind the frame. Put the frame back when the pointer is inside one.
+  function frameAt(n, e) { if (!n.querySelector || typeof e.clientX !== "number") return n; var fs = n.matches("iframe,embed,object") ? [] : n.querySelectorAll("iframe,embed,object"), k, r;
+    for (k = 0; k < fs.length && k < 60; k++) { r = fs[k].getBoundingClientRect(); if (r.width && r.height && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return fs[k]; } return n; }
+  function onMove(e) { var n = e.target; if (n === host || !(n instanceof Element)) return; n = frameAt(n, e); var r = n.getBoundingClientRect();
+    if (pickHint) { var hr = pickHint.getBoundingClientRect(); pickHint.classList.toggle("thru", e.clientX >= hr.left && e.clientX <= hr.right && e.clientY >= hr.top && e.clientY <= hr.bottom); }
+    box.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px";
     if (tagEl) { var tx = textOf(n).slice(0, 34); tagEl.textContent = n.tagName.toLowerCase() + (tx ? "  " + tx : ""); tagEl.style.display = "block"; tagEl.style.left = Math.max(4, Math.min(window.innerWidth - 290, r.left)) + "px"; tagEl.style.top = (r.top > 30 ? r.top - 26 : Math.min(window.innerHeight - 26, r.bottom + 6)) + "px"; } }
   // Block the site's own handlers while picking. Touch events are not cancelled, so the phone still produces the click we listen for.
   function swallow(e) { if (e.target === host) return; if (e.type.indexOf("touch") !== 0) e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
-  function onClick(e) {
-    if (e.target === host) return; swallow(e);
-    var n = e.target; if (!(n instanceof Element)) return;
+  function onClick(e) { if (e.target === host) return; swallow(e); if (e.target instanceof Element) pickEl(frameAt(e.target, e)); }
+  // A disabled button or field never receives a click, so it is picked when the pointer is released over it.
+  function onUp(e) { var n = e.target; if (n === host || !(n instanceof Element) || !n.matches) return; if (n.matches("button:disabled,input:disabled,select:disabled,textarea:disabled,fieldset:disabled *")) pickEl(n); }
+  function pickEl(n) {
+    if (state !== "pick" || !(n instanceof Element) || n === document.documentElement) return;
     var r = n.getBoundingClientRect();
     picked = { selector: selectorOf(n), tag: n.tagName.toLowerCase(), text: textOf(n), rect: { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) },
       path: pagePath(), title: document.title, viewport: { w: window.innerWidth, h: window.innerHeight, scrollY: Math.round(window.scrollY), dpr: window.devicePixelRatio || 1 }, page_lang: document.documentElement.lang || "" };
     stopPick(); state = "capturing"; render();
     (stream ? captureExact(picked.rect).then(function (s) { return s || capture(picked.rect); }) : capture(picked.rect)).then(function (s) { shot = s; state = "form"; render(); });
   }
-  function onKey(e) { if (e.key === "Escape") { stopPick(); state = "idle"; render(); } }
+  function cancelPick() { stopPick(); state = "idle"; render(); }
+  function onKey(e) { if (e.key === "Escape") cancelPick(); }
   var EVTS = ["mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend", "dblclick", "contextmenu", "submit"];
-  function startPick() { if (tourStep >= 0) { tourStep = -1; store("__review_tour", "1"); } state = "pick"; render(); document.addEventListener("mousemove", onMove, true); document.addEventListener("click", onClick, true); document.addEventListener("keydown", onKey, true); EVTS.forEach(function (n) { document.addEventListener(n, swallow, true); }); document.documentElement.style.cursor = "crosshair"; }
-  function stopPick() { document.removeEventListener("mousemove", onMove, true); document.removeEventListener("click", onClick, true); document.removeEventListener("keydown", onKey, true); EVTS.forEach(function (n) { document.removeEventListener(n, swallow, true); }); document.documentElement.style.cursor = ""; }
+  function startPick() { if (tourStep >= 0) { tourStep = -1; store("__review_tour", "1"); } state = "pick"; render(); frameGuard(true); document.addEventListener("mousemove", onMove, true); document.addEventListener("pointerup", onUp, true); document.addEventListener("click", onClick, true); document.addEventListener("keydown", onKey, true); EVTS.forEach(function (n) { document.addEventListener(n, swallow, true); }); document.documentElement.style.cursor = "crosshair"; }
+  // While picking, embedded frames let the pointer through, so a frame can be picked as one element and cannot swallow the Esc key.
+  var guard = null;
+  function frameGuard(on) { if (on && !guard) { guard = document.createElement("style"); guard.textContent = "iframe,embed,object{pointer-events:none!important}"; (document.head || document.documentElement).appendChild(guard); } else if (!on && guard) { guard.remove(); guard = null; } }
+  function stopPick() { frameGuard(false); document.removeEventListener("pointerup", onUp, true); document.removeEventListener("mousemove", onMove, true); document.removeEventListener("click", onClick, true); document.removeEventListener("keydown", onKey, true); EVTS.forEach(function (n) { document.removeEventListener(n, swallow, true); }); document.documentElement.style.cursor = ""; }
 
   function field(label, control) { var w = el("div"); var l = el("label", { text: label }); w.appendChild(l); w.appendChild(control); return w; }
   function select(map, value, on) { var s = el("select"); Object.keys(map).forEach(function (k) { s.appendChild(el("option", { value: k, text: map[k] })); }); s.value = value; s.onchange = function () { on(s.value); }; return s; }
@@ -316,7 +369,7 @@
           el("button", { cls: "nx", text: last ? t("gotIt") : t("next"), onclick: function () { if (last) done(); else { tourStep++; render(); } } })])]));
       }
     } else if (state === "pick") {
-      box = el("div", { cls: "box" }); tagEl = el("div", { cls: "tag" }); tagEl.style.display = "none"; ui.appendChild(box); ui.appendChild(tagEl); ui.appendChild(el("div", { cls: "hint" }, [el("span", { cls: "pulse" }), el("span", { text: t("pick") })]));
+      box = el("div", { cls: "box" }); tagEl = el("div", { cls: "tag" }); tagEl.style.display = "none"; ui.appendChild(box); ui.appendChild(tagEl); pickHint = el("div", { cls: "hint pk" }, [el("span", { cls: "pulse" }), el("span", { text: t("pick") }), el("button", { cls: "hx", text: L2("Cancel", "إلغاء"), onclick: function (e) { e.stopPropagation(); cancelPick(); } })]); ui.appendChild(pickHint);
     } else if (state === "capturing") {
       var ld = el("span", { cls: "ld" }, [el("i"), el("i"), el("i")]); ui.appendChild(el("div", { cls: "hint" }, [ld, el("span", { text: t("capturing") })]));
     } else if (state === "form") {
@@ -417,7 +470,7 @@
         dbody.appendChild(el("div", { text: i.comment, dir: "auto", style: "font-weight:600;font-size:14px" }));
         dbody.appendChild(el("div", { cls: "kvs", dir: "auto", text: L2("Reported by ", "سجّلها ") + i.tester + " · " + (i.assignee ? L2("Owner: ", "المسؤول: ") + i.assignee : L2("No owner yet", "بلا مسؤول بعد")) + (i.due_at ? " · " + L2("Due ", "الاستحقاق ") + new Date(i.due_at).toLocaleDateString() : "") }));
         // where it is
-        var here = i.page_path === location.pathname, target = null; if (here && i.selector) { try { target = document.querySelector(i.selector); } catch (e) {} }
+        var here = i.page_path === location.pathname, target = null; if (here && i.selector) target = findEl(i);
         var show = el("button", { cls: "s", text: here ? L2("Show On Page", "أظهرها في الصفحة") : L2("Open Its Page", "افتح صفحتها"), onclick: function () {
           if (!here) { store("__review_open_issue", String(i.id)); location.href = i.page_path || "/"; return; }
           if (!target) { dmsg.textContent = L2("That part of the page is not here any more. It may have been changed or removed.", "هذا الجزء لم يعد موجوداً في الصفحة. ربما تم تغييره أو حذفه."); return; }
