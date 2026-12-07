@@ -273,7 +273,10 @@ function readBody(req, limit) {
 }
 async function readJson(req, limit) {
   if (!/application\/json/i.test(req.headers['content-type'] || '')) throw Object.assign(new Error('Send JSON.'), { code: 415 });
-  try { return JSON.parse((await readBody(req, limit || 1e6)).toString('utf8') || '{}'); } catch (e) { if (e.code) throw e; throw Object.assign(new Error('Bad JSON.'), { code: 400 }); }
+  // Zero bytes are dropped from every text value (the database cannot store them), and a body that is not an object
+  // (null, a list, bare text) is treated as empty, so no route has to guard against it.
+  try { const v = JSON.parse((await readBody(req, limit || 1e6)).toString('utf8') || '{}', (k, x) => typeof x === 'string' && x.indexOf('\u0000') >= 0 ? x.replace(/\u0000/g, '') : x);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { if (e.code) throw e; throw Object.assign(new Error('Bad JSON.'), { code: 400 }); }
 }
 function cookies(req) { const o = {}; (req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = p.slice(i + 1).trim(); }); return o; }
 async function resolveCtx(req) {
@@ -527,8 +530,14 @@ function parseImage(v) {
   return { mime: png ? 'image/png' : 'image/jpeg', data };
 }
 async function saveFixShot(issueId, userId, img, note) {
-  if ((await q('SELECT count(*)::int AS n FROM fix_shots WHERE issue_id = $1', [issueId])).rows[0].n >= 10) throw Object.assign(new Error('This issue already has 10 fix screenshots.'), { code: 400 });
-  return (await q('INSERT INTO fix_shots (issue_id, user_id, mime, data, note) VALUES ($1,$2,$3,$4,$5) RETURNING id', [issueId, userId, img.mime, img.data, note || ''])).rows[0].id;
+  // One upload at a time per issue, so the limit of 10 holds even when many arrive together.
+  const c = await poolNow().connect();
+  try {
+    await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(7341, $1)', [issueId]);
+    if ((await c.query('SELECT count(*)::int AS n FROM fix_shots WHERE issue_id = $1', [issueId])).rows[0].n >= 10) throw Object.assign(new Error('This issue already has 10 fix screenshots.'), { code: 400 });
+    const id = (await c.query('INSERT INTO fix_shots (issue_id, user_id, mime, data, note) VALUES ($1,$2,$3,$4,$5) RETURNING id', [issueId, userId, img.mime, img.data, note || ''])).rows[0].id;
+    await c.query('COMMIT'); return id;
+  } catch (e) { try { await c.query('ROLLBACK'); } catch {} throw e; } finally { c.release(); }
 }
 const fixList = async id => (await q("SELECT f.id, f.at, f.note, COALESCE(u.display_name, 'Someone') AS by FROM fix_shots f LEFT JOIN users u ON u.id = f.user_id WHERE f.issue_id = $1 ORDER BY f.id", [id])).rows;
 
@@ -599,7 +608,9 @@ async function applyRule(rule, issueId) {
 async function runRules(trigger, issueId) { let n = 0;
   for (const rule of (await q('SELECT * FROM rules WHERE active AND trigger = $1 ORDER BY position, id', [trigger])).rows) { try { if (await applyRule(rule, issueId)) n++; } catch (e) { console.error('rule failed', rule.id, e.message); } }
   return n; }
-const rulesSoon = (trigger, id) => setImmediate(() => runRules(trigger, id).catch(e => console.error('rules failed', e.message)));
+const ruleChains = new Map();
+const rulesSoon = (trigger, id) => { const org = orgNow(), prev = ruleChains.get(org) || Promise.resolve();
+  ruleChains.set(org, prev.then(() => inOrg(org, () => runRules(trigger, id))).catch(e => console.error('rules failed', e.message))); };
 // Overdue rules: each rule acts once on each overdue issue.
 async function overdueRules() { let n = 0;
   for (const rule of (await q("SELECT * FROM rules WHERE active AND trigger = 'overdue' ORDER BY position, id")).rows) {
@@ -811,9 +822,10 @@ async function tool(req, res, u) {
   if (p === '/api/login' && m === 'POST') {
     const b = await readJson(req), name = str(b.username, 80).trim().toLowerCase(), key = name + '|' + ipOf(req);
     if (throttled(key)) { audit(req, { username: name }, 'login_locked', name, 'Too many wrong passwords'); return json(res, 429, { error: 'Too many attempts. Wait five minutes and try again.' }); }
+    noteFail(key); // counted before the password is checked (and cleared on success), so many guesses sent at the same instant are limited too
     { const lo = ORGS.get(await orgOfName(name)); als.getStore().org = lo && lo.active ? lo.id : 1; }
     const r = await q('SELECT * FROM users WHERE username = $1 AND active', [name]);
-    if (!r.rows[0] || !checkPw(str(b.password, 200), r.rows[0].pw_hash)) { noteFail(key); audit(req, { username: name }, 'login_failed', name, r.rows[0] ? 'Wrong password' : 'Unknown or disabled user'); return json(res, 401, { error: 'Wrong user name or password.' }); }
+    if (!r.rows[0] || !checkPw(str(b.password, 200), r.rows[0].pw_hash)) { audit(req, { username: name }, 'login_failed', name, r.rows[0] ? 'Wrong password' : 'Unknown or disabled user'); return json(res, 401, { error: 'Wrong user name or password.' }); }
     fails.delete(key);
     const token = tok(32);
     await q(`INSERT INTO sessions (token, user_id, expires_at) VALUES ($1,$2, now() + interval '${SESSION_DAYS} days')`, [token, r.rows[0].id]);
@@ -1908,10 +1920,13 @@ http.createServer(async (req, res) => {
     await als.run(ctx, async () => {
       const xo = /^\/__review\/o\/(\d+)(\/.*)?$/.exec(u.pathname);
       if (xo && SITE() && SITE().extra[+xo[1]]) await gateway(req, res, u, SITE().extra[+xo[1]], (xo[2] || '/') + u.search, P + '/o/' + xo[1]);
+      else if ((u.pathname === P || u.pathname.startsWith(P + '/')) && /\/\d{10,}(?=\/|$)/.test(u.pathname)) json(res, 404, { error: 'Not found.' }); // no record has a number that long
       else if (u.pathname === P || u.pathname.startsWith(P + '/')) await tool(req, res, u);
       else await gateway(req, res, u);
     });
   } catch (e) {
+    // A value the database cannot accept (not a number, out of range, bad date, bad text encoding) is the sender's mistake, not a server fault.
+    if (['22P02', '22003', '22007', '22008', '22021', '22001', '22P05'].includes(e.code)) { if (!res.headersSent) json(res, 400, { error: 'One of the values sent is not valid.' }); else res.destroy(); return; }
     if (!e.code || typeof e.code !== 'number') console.error(new Date().toISOString(), req.method, u.pathname, e);
     if (!res.headersSent) json(res, typeof e.code === 'number' ? e.code : 500, { error: typeof e.code === 'number' ? e.message : 'Something went wrong on the server. The error was logged.' });
     else res.destroy();

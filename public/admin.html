@@ -913,7 +913,7 @@ $("out").onclick=function(){fetch(API+"/logout",{method:"POST"}).then(function()
 
 api("GET","/me").then(function(j){me=j.user;$("who").textContent=me.display_name;$("cycle").value=j.cycle||"";$("track").checked=!!j.track;
  if(me.role!=="admin"){document.body.textContent="";document.body.appendChild(el("div",{cls:"empty",text:"This page is for administrators. Open the site to log issues."}));return}
- var h=(location.hash||"").slice(1);return loadUsers().then(loadProjects).then(loadSitesL).then(function(){tab(VNAMES.indexOf(h)>=0?h:"dash")})}).catch(function(){});
+ return loadUsers().then(loadProjects).then(loadSitesL).then(function(){var h=(location.hash||"").slice(1);tab(VNAMES.indexOf(h)>=0?h:"dash")})}).catch(function(){});
 window.addEventListener("hashchange",function(){var h=location.hash.slice(1);if(h!==view&&VNAMES.indexOf(h)>=0)tab(h)});
 setInterval(function(){if(document.visibilityState!=="visible")return;if(view==="dash")loadDash();else if(view==="board"){if(!dragging)loadBoard()}else if(view==="issues")load();else if(view==="activity")loadActivity();else if(view==="coverage")loadCoverage()},20000);
 })();
