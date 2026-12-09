@@ -183,6 +183,7 @@ async function initDb() {
     CREATE INDEX IF NOT EXISTS issues_status_idx ON issues(status);
     CREATE INDEX IF NOT EXISTS issues_path_idx ON issues(page_path);
   `);
+  await WS.init();
   const n = await q('SELECT count(*)::int AS n FROM users');
   if (n.rows[0].n === 0 && orgNow() === 1) {
     if (process.env.ADMIN_PASSWORD) {
@@ -323,6 +324,8 @@ function audit(req, user, action, target, detail) {
     [user && user.id ? user.id : null, str(user && user.username, 80), action, str(target, 200), str(detail, 2000), ipOf(req)]).catch(e => console.error('audit write failed', e.message));
 }
 // ----- workflow helpers: projects, deadlines, comments, notifications -----
+// Workshop Mode (workshop.js): tables, figures, response cards, votes and the room screen.
+const WS = require('./workshop')({ q, json: (...a) => json(...a), send: (...a) => send(...a), readJson: (...a) => readJson(...a), str: (...a) => str(...a), audit, code, SITE });
 const defaultProject = async () => (await q('SELECT id FROM projects WHERE is_default')).rows[0].id;
 async function slaDays() { try { const v = JSON.parse(await setting('sla_days', '{}')); const o = {}; for (const k of SEVERITIES) o[k] = Number.isFinite(+v[k]) && +v[k] > 0 ? Math.min(+v[k], 365) : SLA_DEFAULT[k]; return o; } catch { return Object.assign({}, SLA_DEFAULT); } }
 // May this person see this project? Administrators see all; open projects are for everyone; closed ones are for their members.
@@ -722,7 +725,7 @@ async function fixesFor(fileId) {
 const csvCell = (v, d) => (v.includes('"') || v.includes(d) || /[\r\n]/.test(v)) ? '"' + v.replace(/"/g, '""') + '"' : v;
 const numLike = v => /^-?\d+(\.\d+)?$/.test(v.trim());
 
-const STATIC = { '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/favicon.ico': ['public/favicon.ico', 'image/x-icon'], '/favicon-32.png': ['public/favicon-32.png', 'image/png'], '/apple-touch-icon.png': ['public/apple-touch-icon.png', 'image/png'], '/icon-192.png': ['public/icon-192.png', 'image/png'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'],
+const STATIC = { '/workshops': ['public/workshops.html', 'text/html'], '/ws': ['public/ws.html', 'text/html'], '/room': ['public/room.html', 'text/html'], '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/favicon.ico': ['public/favicon.ico', 'image/x-icon'], '/favicon-32.png': ['public/favicon-32.png', 'image/png'], '/apple-touch-icon.png': ['public/apple-touch-icon.png', 'image/png'], '/icon-192.png': ['public/icon-192.png', 'image/png'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'],
   '/login': ['public/login.html', 'text/html'], '/guide': ['public/guide.html', 'text/html'], '/admin': ['public/admin.html', 'text/html'] };
 
 async function tool(req, res, u) {
@@ -832,7 +835,7 @@ async function tool(req, res, u) {
     return m === 'HEAD' ? res.end() : fs.createReadStream(file).pipe(res);
   }
   if (m === 'GET' && STATIC[p]) {
-    if (p === '/platform' || p === '/admin' || p === '/files' || p === '/home' || p === '/retest' || p === '/profile' || p === '/work' || p === '/tasks') { const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.profile_needed && p !== '/profile') return send(res, 302, '', { location: P + '/profile' }); }
+    if (p === '/platform' || p === '/admin' || p === '/files' || p === '/home' || p === '/retest' || p === '/profile' || p === '/work' || p === '/tasks' || p === '/workshops' || p === '/ws' || p === '/room') { const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.profile_needed && p !== '/profile') return send(res, 302, '', { location: P + '/profile' }); }
     return send(res, 200, fs.readFileSync(path.join(__dirname, STATIC[p][0])), { 'content-type': STATIC[p][1] + (/^image\/(png|x-icon)/.test(STATIC[p][1]) ? '' : '; charset=utf-8'), 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-cache' });
   }
   if (p === '/go' && m === 'GET' && HOSTS_ON && !(await currentUser(req))) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + '/go' + u.search) }); // sign in first, then continue to the website
@@ -872,6 +875,7 @@ async function tool(req, res, u) {
   }
   // A tester fills in who they are before doing anything else.
   if (me.profile_needed && p !== '/api/me') return json(res, 403, { error: 'Complete your profile first.', profile_needed: true });
+  if (p === '/api/ws' || p.startsWith('/api/ws/')) return WS.handle(req, res, u, p, m, me);
   if (p === '/api/me' && m === 'GET') {
     const cs = SITE();
     return json(res, 200, { user: me, org: { id: orgNow(), name: ST().name }, platform: orgNow() === 1 && me.role === 'admin', profile_needed: !!me.profile_needed, target: cs.url.origin, site: { id: cs.id, name: cs.name, origin: cs.url.origin }, cycle: await setting('cycle', ''), track: (await setting('track_visits', '1')) === '1' });
@@ -918,6 +922,7 @@ async function tool(req, res, u) {
       await client.query('COMMIT');
       audit(req, me, 'issue_created', code(id), str(b.path, 300) + (shot ? '' : ' (no screenshot)'));
       triageSoon(id); rulesSoon('created', id);
+      try { await WS.tagIssue(id, me, b.path); } catch (e) { console.error('workshop tag', e.message); }
       return json(res, 200, { id, code: code(id), screenshot_saved: !!shot });
     } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
   }

@@ -79,6 +79,7 @@ h2 em{font-style:normal;color:#1a3cff}
   <span id="who"></span>
   <a class="btn" href="/__review/tasks" id="tasksL"><span data-t="tasks">My Tasks</span><span id="tasksN" hidden style="margin-inline-start:6px;display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#b42318;color:#fff;font-size:11.5px;text-align:center"></span></a>
   <a class="btn" href="/__review/work" id="workL"><span data-t="work">My Work</span><span id="workN" hidden style="margin-inline-start:6px;display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#b42318;color:#fff;font-size:11.5px;text-align:center"></span></a>
+  <a class="btn" href="/__review/workshops" data-t="wsL">Workshops</a>
   <a class="btn" href="/__review/profile" data-t="mine">My Details</a>
   <button class="btn" id="lang">عربي</button>
   <button class="btn" id="out" data-t="out">Sign Out</button>
@@ -130,7 +131,7 @@ h2 em{font-style:normal;color:#1a3cff}
 </main>
 <script>
 (function(){var $=function(i){return document.getElementById(i)};
-var L={en:{welcome:"Welcome, ",pName:"Name",exists:"Already saved. Opening it.",cur:"Testing now",retest1:" issue is fixed and waiting for your retest",retestN:" issues are fixed and waiting for your retest"},ar:{welcome:"مرحباً، ",tasks:"مهامي",work:"عملي",mine:"بياناتي",chg:"تغيير الموقع",pSaved:"مواقعك",pAdd:"إضافة موقع آخر",pName:"الاسم",pGo:"إضافة وفتح",exists:"محفوظ من قبل. جارٍ فتحه.",cur:"قيد الاختبار الآن",retest1:" ملاحظة أُصلحت وتنتظر إعادة اختبارك",retestN:" ملاحظات أُصلحت وتنتظر إعادة اختبارك",out:"تسجيل الخروج",h1:"اعثر عليها. أشر إليها.",h2:"ودعها تُصلح.",lead:"هذه منصة الاختبار الخاصة بك. افتح الموقع وانقر على أي شيء يبدو خاطئاً، فيُسجَّل مع لقطة شاشة ليصلحه الفريق.",
+var L={en:{welcome:"Welcome, ",pName:"Name",exists:"Already saved. Opening it.",cur:"Testing now",retest1:" issue is fixed and waiting for your retest",retestN:" issues are fixed and waiting for your retest"},ar:{welcome:"مرحباً، ",wsL:"ورش العمل",tasks:"مهامي",work:"عملي",mine:"بياناتي",chg:"تغيير الموقع",pSaved:"مواقعك",pAdd:"إضافة موقع آخر",pName:"الاسم",pGo:"إضافة وفتح",exists:"محفوظ من قبل. جارٍ فتحه.",cur:"قيد الاختبار الآن",retest1:" ملاحظة أُصلحت وتنتظر إعادة اختبارك",retestN:" ملاحظات أُصلحت وتنتظر إعادة اختبارك",out:"تسجيل الخروج",h1:"اعثر عليها. أشر إليها.",h2:"ودعها تُصلح.",lead:"هذه منصة الاختبار الخاصة بك. افتح الموقع وانقر على أي شيء يبدو خاطئاً، فيُسجَّل مع لقطة شاشة ليصلحه الفريق.",
  sOpen:"ملاحظات مفتوحة",sNew:"جديدة بانتظار المراجعة",sUsers:"أشخاص لديهم صلاحية",sFiles:"ملفات قيد المراجعة",t1:"اختبار الموقع",d1:"يفتح الموقع مع شريط اختبار في الأعلى. اضغط تسجيل ملاحظة ثم انقر على الخطأ.",c1:"ابدأ الاختبار",
  t2:"مراجعة ملف",d2:"علّق على صورة أو صحح الأرقام في ملف Excel أو CSV أو نصي.",c2:"فتح الملفات",t4:"لوحة الإدارة",d4:"راجع الملاحظات وادمجها، واطلع على التغطية والنشاط، وصدّر التقارير، وأدر المستخدمين.",c4:"فتح لوحة الإدارة",
  t3:"كيف تعمل المنصة",d3:"دليل مصور في دقيقة واحدة.",c3:"فتح الدليل",f1:"افتح الموقع وتصفح كالمعتاد.",f2:"اضغط تسجيل ملاحظة وانقر على المشكلة.",f3:"اشرحها واحفظ. انتهى."}};

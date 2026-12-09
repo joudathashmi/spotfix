@@ -11,6 +11,7 @@ Spotfix is a web tool for testing, feedback and data collection. People open any
 - **Alerts:** in-app bell, email, and optional WhatsApp.
 - **Separate organizations:** each organization has its own people, websites, data and settings.
 - **Exports:** Word and Excel.
+- **Workshop Mode:** run a one-day testing workshop with people seated at tables. Each page goes through the same loop: everyone pins issues on the live page and checks every listed figure (correct, wrong, no source); each table leader builds one response card with a co-designed fix; everyone votes on the other tables' fixes; data owners confirm, correct or park each figure. A room screen shows it live, and the results download as Excel.
 
 ## Run It Locally (Demo Mode)
 
@@ -49,6 +50,7 @@ Spotfix then lives on the main address and each tested website is shown on its o
 | `assist.js` | Duplicate detection and optional AI suggestions |
 | `channels.js` | Email and WhatsApp sending |
 | `report.js` | Word and Excel exports |
+| `workshop.js` | Workshop Mode: tables, figures, response cards, votes, room screen and Excel results |
 | `public/` | Pages, shared styles and the testing toolbar (`widget.js`) |
 | `scripts/demo.js` | Demo mode with an embedded database |
 | `tests/` | API and browser (Playwright) test suites and their stand-in servers |
@@ -66,3 +68,16 @@ Suites run against demo mode on port 3300 with a fresh database each (`tests/fre
 - Email and WhatsApp sending are tested against stand-in servers only.
 
 See `docs/Spotfix-Low-Level-Design.docx` for the full design.
+
+## Workshop Mode
+
+Open **Workshops** from the home page (administrators set them up; everyone else sees the workshops they can join).
+
+1. **Create** a workshop: name, website, pages in order (title and path) and tables with an investor persona each.
+2. **List the figures** for each page, one per line: `Label | Value | Source` (pasting from a spreadsheet works).
+3. **Seat people**: pick their table and role (participant, leader, data owner). People can also seat themselves from the participant link.
+4. **Run it**: set the workshop to Live, choose the page and the phase (Brief, Review And Data, Co-Design, Present And Vote, Sign Off, Results). Phones follow along by themselves.
+5. **Room screen** (`/__review/room?w=<id>`): hot spots on the page, data check totals, table progress, live votes, then results by page.
+6. **Download the results** as Excel: summary, figures with sign-off, response cards and every issue logged during the workshop.
+
+Issues pinned with the normal toolbar during a live workshop are tagged with the workshop page and the person's table, so the leader sees them grouped by the part of the page they point at. Severity agreed on a published card is carried onto the issues behind it.
