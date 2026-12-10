@@ -1,0 +1,10 @@
+{
+  "name": "spotfix-agents",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spotfix Agents: autonomous website testing workers (layout, Arabic and content, links and SEO, accessibility and speed).",
+  "main": "worker.js",
+  "scripts": { "start": "node worker.js", "audit": "node cli.js" },
+  "dependencies": { "axe-core": "^4.10.0", "playwright": "1.63.0" },
+  "engines": { "node": ">=20" }
+}
