@@ -2,7 +2,8 @@
 // Spotfix Agents engine: opens a website in a real browser at several screen sizes and in each language,
 // runs the checks, and returns grouped findings with highlighted screenshots.
 const fs = require('fs'), crypto = require('crypto');
-const { chromium } = require('playwright');
+const playwright = require('playwright');
+const ENGINES = { chromium: 'Chrome', firefox: 'Firefox', webkit: 'Safari' };
 const { scan, highlight, clearHighlight } = require('./inpage');
 const { rule, LENSES, SEV } = require('./rules');
 const ai = require('./ai');
@@ -12,6 +13,15 @@ const menuAgent = require('./menu');
 const ALLOW = new Set(('giga gigaprojects fintech fintechs ecommerce startup startups edtech proptech healthtech agritech agrifood biotech medtech cleantech cybersecurity localisation localization localised localized onboarding dashboard dashboards login logout signup webinar webinars roadshow roadshows ecosystem ecosystems upskilling reskilling offtake downstream upstream midstream petrochemical petrochemicals desalination semiconductor semiconductors esg smes saudization saudisation nitaqat iqama zakat sukuk hajj umrah gcc mena misa cookies analytics microsite microsites chatbot chatbots metaverse blockchain hyperscale hyperscaler hyperscalers datacenter datacentres datacenters gigawatt gigawatts megawatt megawatts nearshoring reshoring greenfield brownfield brownfields offshore onshore incentivise incentivize incentivised incentivized licences licenses licence license mobilise mobilize programme programmes centre centres organisation organisations optimise optimize favour favourable colour honour labour behaviour judgement enrol enrolment fulfil fulfilment instalment whilst amongst towards transformative multimodal roadmap roadmaps sectoral subsector subsectors recaptcha investsaudi scalable stakeholder stakeholders workforce nationwide interoperability digitalization digitalisation digitization digitisation geospatial renewables decarbonization decarbonisation electrification gigaproject gigaprojects pharma opex capex headquartered upskill reskill omnichannel cloud saas paas iaas fintech insurtech regtech legaltech logtech foodtech traveltech gametech gaming esports netzero carbon biodiversity circularity recyclability').split(' '));
 function editDistance(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i].concat(Array(b.length).fill(0))); for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[a.length][b.length]; }
+// The 13 regions of Saudi Arabia, with the spellings in common use. Maps and region lists are checked against them.
+const KSA_REGIONS = [
+  { id: 'riyadh', en: ['Riyadh', 'Ar Riyad'], ar: ['الرياض', 'منطقة الرياض'] }, { id: 'makkah', en: ['Makkah', 'Mecca', 'Makkah Al-Mukarramah', 'Makkah Al Mukarramah'], ar: ['مكة', 'مكة المكرمة', 'منطقة مكة المكرمة'] },
+  { id: 'madinah', en: ['Madinah', 'Medina', 'Al-Madinah', 'Al Madinah', 'Al-Madinah Al-Munawwarah'], ar: ['المدينة', 'المدينة المنورة', 'منطقة المدينة المنورة'] }, { id: 'qassim', en: ['Qassim', 'Al-Qassim', 'Al Qassim', 'Al-Qasim'], ar: ['القصيم', 'منطقة القصيم'] },
+  { id: 'eastern', en: ['Eastern Province', 'Eastern Region', 'Sharqia', 'Sharqiya', 'Ash Sharqiyah', 'Eastern'], ar: ['الشرقية', 'المنطقة الشرقية'] }, { id: 'asir', en: ['Asir', 'Aseer', 'Assir'], ar: ['عسير', 'منطقة عسير'] },
+  { id: 'tabuk', en: ['Tabuk'], ar: ['تبوك', 'منطقة تبوك'] }, { id: 'hail', en: ['Hail', "Ha'il", 'Haʼil'], ar: ['حائل', 'منطقة حائل'] }, { id: 'northern', en: ['Northern Borders', 'Northern Border', 'Al-Hudud Ash-Shamaliyah'], ar: ['الحدود الشمالية', 'منطقة الحدود الشمالية'] },
+  { id: 'jazan', en: ['Jazan', 'Jizan', 'Gizan'], ar: ['جازان', 'جيزان', 'منطقة جازان'] }, { id: 'najran', en: ['Najran'], ar: ['نجران', 'منطقة نجران'] }, { id: 'baha', en: ['Al-Baha', 'Al Baha', 'Baha', 'Albaha'], ar: ['الباحة', 'منطقة الباحة'] },
+  { id: 'jouf', en: ['Al-Jouf', 'Al Jouf', 'Jouf', 'Al-Jawf', 'Al Jawf'], ar: ['الجوف', 'منطقة الجوف'] }];
+const ANALYTICS = [[/google-analytics\.com|analytics\.google\.com|googletagmanager\.com\/gtag/, 'Google Analytics'], [/googletagmanager\.com\/gtm/, 'Google Tag Manager'], [/clarity\.ms/, 'Microsoft Clarity'], [/hotjar/, 'Hotjar'], [/connect\.facebook\.net/, 'Meta Pixel'], [/omtrdc|demdex|adobedtm/, 'Adobe Analytics'], [/segment\.(io|com)/, 'Segment'], [/mixpanel/, 'Mixpanel'], [/snap\.licdn|linkedin\.com\/px/, 'LinkedIn Insight'], [/static\.ads-twitter|analytics\.twitter/, 'X Pixel'], [/tiktok\.com\/i18n\/pixel|analytics\.tiktok/, 'TikTok Pixel']];
 let speller = null;
 async function getSpeller() {
   if (speller !== null) return speller;
@@ -25,6 +35,9 @@ const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const VIEWPORTS = {
   desktop: { name: 'Desktop', width: 1440, height: 900 },
   laptop: { name: 'Laptop', width: 1366, height: 768 },
+  'laptop-s': { name: 'Small Laptop', width: 1280, height: 720 },
+  wide: { name: 'Large Screen', width: 1920, height: 1080 },
+  'phone-s': { name: 'Small Phone', width: 320, height: 640, hasTouch: true, isMobile: true },
   tablet: { name: 'Tablet', width: 768, height: 1024, hasTouch: true },
   mobile: { name: 'Phone', width: 390, height: 844, hasTouch: true, isMobile: true },
 };
@@ -122,7 +135,7 @@ async function clearOverlays(page) {
 async function runAudit(job, hooks = {}) {
   const t0 = Date.now();
   const cfg = Object.assign({ maxPages: 25, viewports: ['desktop', 'laptop', 'tablet', 'mobile'], languages: 'auto', lenses: ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf'], include: [], exclude: [], ignore: [],
-    ai: null, aiPages: 10, concurrency: 3, budgetMin: 45, sweepScreens: 10 }, job);
+    ai: null, aiPages: 10, concurrency: 3, budgetMin: 45, sweepScreens: 10, browsers: ['chromium'] }, job);
   const lens = l => cfg.lenses.includes(l);
   const start = normUrl(cfg.startUrl); if (!start) throw new Error('The start address is not valid.');
   const origin = new URL(start).origin, host = new URL(start).hostname;
@@ -192,12 +205,14 @@ async function runAudit(job, hooks = {}) {
   })().catch(e => log('site checks failed', e.message));
 
   // ----- browser -----
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--hide-scrollbars'] });
+  const browsers = {};
+  const browserFor = async eng => { if (!browsers[eng]) browsers[eng] = eng === 'chromium' ? playwright.chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--hide-scrollbars'] }) : playwright[eng].launch(); return browsers[eng]; };
+  const browser = await browserFor('chromium');
   const contexts = new Map();
-  const ctxFor = async (vp, lang) => {
-    const k = vp + '|' + lang; if (contexts.has(k)) return contexts.get(k);
-    const v = VIEWPORTS[vp];
-    const c = await browser.newContext({ viewport: { width: v.width, height: v.height }, isMobile: !!v.isMobile, hasTouch: !!v.hasTouch, deviceScaleFactor: 1, userAgent: v.isMobile ? MOBILE_UA : UA, locale: lang === 'ar' ? 'ar-SA' : 'en-US', ignoreHTTPSErrors: true, reducedMotion: 'no-preference' });
+  const ctxFor = async (vp, lang, eng = 'chromium') => {
+    const k = vp + '|' + lang + '|' + eng; if (contexts.has(k)) return contexts.get(k);
+    const v = VIEWPORTS[vp], br = await browserFor(eng);
+    const c = await br.newContext({ viewport: { width: v.width, height: v.height }, isMobile: eng === 'firefox' ? undefined : !!v.isMobile, hasTouch: !!v.hasTouch, deviceScaleFactor: 1, userAgent: v.isMobile ? MOBILE_UA : UA, locale: lang === 'ar' ? 'ar-SA' : 'en-US', ignoreHTTPSErrors: true, reducedMotion: 'no-preference' });
     await c.addInitScript(() => {
       window.__sf = { lcp: 0, cls: 0 };
       try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__sf.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
@@ -217,22 +232,29 @@ async function runAudit(job, hooks = {}) {
   const parity = {};            // page without /en or /ar -> { lang: counts }
   const design = { fonts: {}, sizes: new Set(), buttons: {} };
   let spellGroups = 0;
+  const inv = {};               // page -> lang -> screen -> { heads, media }
+  const descs = new Map();      // lang|description -> pages
+  const contacts = { tel: new Map(), mail: new Map(), social: new Map() };
+  const integrations = new Set(); const keyboard = {}; const formsSeen = { count: 0, pages: new Set() };
   const titles = new Map();    // lang|title -> [paths]
   const rawDone = new Set();
   let aiBudget = cfg.ai ? cfg.aiPages : 0;
 
   // One page at one screen size in one language.
-  async function render(entry, vp, lang, discover, slot = 0) {
+  async function render(entry, vp, lang, discover, slot = 0, eng = 'chromium') {
     const url = lang === (primary || 'default') ? entry.url : (entry.alts[lang] || swapLang(entry.url, lang));
     if (!url) return;
-    const isMain = vp === mainVp, isMobile = !!VIEWPORTS[vp].isMobile, vpName = VIEWPORTS[vp].name, L = lang === 'default' ? '' : lang;
+    const isMain = vp === mainVp && eng === 'chromium', isMobile = !!VIEWPORTS[vp].isMobile && vp === 'mobile' && eng === 'chromium', vpName = VIEWPORTS[vp].name + (eng !== 'chromium' ? ' (' + ENGINES[eng] + ')' : ''), L = lang === 'default' ? '' : lang;
     state.current = vpName + ' ' + (L ? L.toUpperCase() + ' ' : '') + pathOf(url); progress();
-    const c = await ctxFor(vp, lang), page = await c.ctx.newPage();
+    const c = await ctxFor(vp, lang, eng), page = await c.ctx.newPage();
+    const assets = [], hosts = new Set();
+    page.on('request', rq => { try { hosts.add(rq.url()); } catch {} });
+    page.on('response', r => { try { const t = r.request().resourceType(); if (['script', 'stylesheet', 'image', 'font', 'document'].includes(t) && assets.length < 400) { const h = r.headers(); assets.push({ url: r.url(), type: t, status: r.status(), cc: h['cache-control'] || '', enc: h['content-encoding'] || '', ct: h['content-type'] || '', len: +h['content-length'] || 0, cdn: !!(h['cf-ray'] || h['x-cache'] || h['x-amz-cf-id'] || h['x-served-by'] || h['akamai-grn'] || h['x-akamai-transformed'] || /cloudflare|akamai|cloudfront|fastly|varnish|edge|cdn/i.test((h.server || '') + ' ' + (h.via || ''))) }); } } catch {} });
     const consoleErrors = [], failed = [];
     page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 400)); });
     page.on('pageerror', e => consoleErrors.push(String(e.message || e).slice(0, 400)));
     page.on('response', r => { const s = r.status(); if (s >= 400 && r.request().resourceType() !== 'document') failed.push({ url: r.url().slice(0, 300), status: s, type: r.request().resourceType() }); });
-    page.on('requestfailed', r => { const t = r.failure() && r.failure().errorText || ''; if (!/ERR_ABORTED|NS_BINDING_ABORTED|ERR_BLOCKED_BY_CLIENT/.test(t)) failed.push({ url: r.url().slice(0, 300), status: t.slice(0, 60), type: r.resourceType() }); });
+    page.on('requestfailed', r => { const t = r.failure() && r.failure().errorText || ''; if (!/ERR_ABORTED|NS_BINDING_ABORTED|ERR_BLOCKED_BY_CLIENT|cancel/i.test(t)) failed.push({ url: r.url().slice(0, 300), status: t.slice(0, 60), type: r.resourceType() }); });
     const add = (f, boxes) => { const { group, isNew } = F.add(Object.assign({ url, vp: vpName, lang: L }, f)); if (isNew && boxes !== false) group._wantShot = boxes || (f.rect ? [Object.assign({ label: f.shotLabel || '' }, f.rect)] : []); return { group, isNew }; };
     const live = (action, extra) => frame(page, slot, Object.assign({ url: pathOf(url), vp: vpName, lang: L, action }, extra || {}));
     const shotFor = async (res, boxes) => { if (res && !res.group.ignored && !res.group.shot) { res.group.shot = await shoot(page, boxes || res.group._wantShot || []); if (res.group.shot) frame(page, slot, { url: pathOf(url), vp: vpName, lang: L, action: 'Found', title: res.group.title, severity: res.group.severity }, res.group.shot); } };
@@ -253,7 +275,8 @@ async function runAudit(job, hooks = {}) {
           const big = res.filter(r => r.initiatorType === 'img' && r.encodedBodySize > 400e3).map(r => ({ url: r.name.slice(0, 200), kb: Math.round(r.encodedBodySize / 1024) })).sort((a, b) => b.kb - a.kb).slice(0, 8);
           return { lcp: Math.round(window.__sf ? window.__sf.lcp : 0), cls: window.__sf ? Math.round(window.__sf.cls * 1000) / 1000 : 0, html: n.encodedBodySize || 0, htmlDecoded: n.decodedBodySize || 0, total: res.reduce((s, r) => s + (r.transferSize || r.encodedBodySize || 0), n.transferSize || 0), requests: res.length, big }; }).catch(() => null) : null;
       // redirects
-      if (isMain && lens('links') && resp) { let hops = 0, rq = resp.request(); while (rq.redirectedFrom()) { hops++; rq = rq.redirectedFrom(); } if (hops > 1) add({ rule: 'redirect-chain', scope: 'element', key: 'all', many: '{n} addresses redirect more than once', title: 'Address redirects ' + hops + ' times before the page opens', evidence: { from: rq.url(), to: page.url(), hops } }, false); }
+      if (isMain && lens('links') && resp) { let hops = 0, rq = resp.request(), temp = []; while (rq.redirectedFrom()) { hops++; rq = rq.redirectedFrom(); const rr = await rq.response().catch(() => null); if (rr && [302, 303, 307].includes(rr.status())) temp.push(rr.status() + ' ' + rq.url()); }
+        if (temp.length) add({ rule: 'redirect-temporary', scope: 'element', key: 'all', many: '{n} addresses use a temporary redirect (302 or 307) instead of 301', title: 'Temporary redirect (' + temp[0].split(' ')[0] + ') instead of 301 for ' + pathOf(temp[0].split(' ')[1]), evidence: { redirects: temp } }, false); if (hops > 1) add({ rule: 'redirect-chain', scope: 'element', key: 'all', many: '{n} addresses redirect more than once', title: 'Address redirects ' + hops + ' times before the page opens', evidence: { from: rq.url(), to: page.url(), hops } }, false); }
       // banners
       const ov = await clearOverlays(page);
       if (ov.found && !c.overlaySeen) { c.overlaySeen = true; if (ov.share >= 30 && lens('visual')) { const r = add({ rule: 'overlay-large', scope: 'element', key: 'cookie|' + vp, title: 'Cookie banner covers ' + ov.share + '% of the ' + vpName.toLowerCase() + ' screen on first visit', evidence: { share: ov.share, closedWith: ov.acted } }, []); if (r.isNew) { await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await sleep(1500); r.group.shot = await shoot(page, []); await clearOverlays(page); } } }
@@ -286,7 +309,7 @@ async function runAudit(job, hooks = {}) {
       }
       await scrollTo(page, Math.max(0, docH)); await sleep(900);
       // ----- whole page after everything loaded: empty areas, images, text, language, links, phone checks -----
-      const full = await page.evaluate(scan, { empty: lens('visual'), images: lens('visual'), content: isMain || isMobile, links: isMain && discover, mobile: isMobile && (lens('a11y') || lens('visual')) });
+      const full = await page.evaluate(scan, { empty: lens('visual'), images: lens('visual'), content: isMain || isMobile, links: isMain && discover, mobile: isMobile && (lens('a11y') || lens('visual')), inventory: eng === 'chromium', names: lens('content') ? KSA_REGIONS : null });
       const fullY = await page.evaluate(() => scrollY).catch(() => 0); live('Reading text, images and links');
       if (lens('visual')) {
         for (const e of full.empty.slice(0, 3)) {
@@ -312,6 +335,41 @@ async function runAudit(job, hooks = {}) {
           const id = /punctuation/.test(h.what) ? 'punctuation-spacing' : /Repeated/.test(h.what) ? 'repeated-word' : 'content-placeholder';
           const res = add({ rule: id, scope: 'element', key: h.key + '|' + h.text.slice(0, 40), selector: h.sel, title: h.what + ': "' + h.text.slice(0, 70) + '"', evidence: { text: h.text } });
           if (res.isNew) await shotFor(res, [Object.assign({ label: h.what }, await locate(page, h.sel) || h.rect)]);
+        }
+      }
+      // ----- what this screen size shows (compared across sizes at the end) -----
+      if (full.inventory) { const base = pathOf(url); ((inv[base] = inv[base] || {})[L || 'default'] = inv[base][L || 'default'] || {})[vp] = { heads: full.inventory.heads.map(h => h.t), media: full.inventory.media.map(m => m.k), url }; }
+      // ----- maps and lists of regions: all 13 present, names spelled correctly -----
+      if (full.names && full.names.length && lens('content')) for (const nm of full.names) {
+        if (nm.missing.length) { const miss = nm.missing.map(g => (L === 'ar' ? g.ar : g.en)); const res = add({ rule: 'reference-missing', scope: 'page', key: nm.kind + '|' + miss.join(','), selector: nm.sel, severity: 'high', title: 'The region ' + nm.kind + ' shows ' + nm.found + ' of ' + nm.total + ' regions; missing: ' + miss.join(', '), evidence: { found: nm.found, missing: nm.missing.map(g => g.en + ' / ' + g.ar) } }); if (res.isNew) await shotFor(res, [Object.assign({ label: nm.found + ' of ' + nm.total + ' regions' }, await locate(page, nm.sel) || nm.rect)]); }
+        for (const o of nm.odd) { const res = add({ rule: 'reference-wrong', scope: 'element', key: o.t, selector: nm.sel, title: 'Region name "' + o.t + '" is not a region of Saudi Arabia; did you mean "' + (L === 'ar' ? o.best.ar : o.best.en) + '"?', fix: 'Change "' + o.t + '" to "' + (L === 'ar' ? o.best.ar : o.best.en) + '" (' + o.best.en + ' / ' + o.best.ar + ').', evidence: { label: o.t, suggestion: o.best.en + ' / ' + o.best.ar } });
+          if (res.isNew) { const b = await page.getByText(o.t, { exact: true }).first().evaluate(el => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, null, { timeout: 2000 }).catch(() => null); await shotFor(res, b ? [Object.assign({ label: 'Wrong name' }, b)] : [Object.assign({ label: 'Region names' }, await locate(page, nm.sel) || nm.rect)]); } }
+      }
+      // ----- contact details, social links, legal pages, copyright year, forms, videos -----
+      if (isMain) {
+        const extra = await page.evaluate(() => {
+          const links = [...document.querySelectorAll('a[href]')].map(a => ({ href: a.getAttribute('href') || '', abs: a.href, text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 80) }));
+          const text = document.body.innerText || '';
+          const cy = /(?:©|copyright|حقوق)[^\n]{0,40}?((?:19|20)\d{2})(?:\s*[-–]\s*((?:19|20)\d{2}))?/i.exec(text);
+          const forms = [...document.forms].map(f => ({ fields: f.querySelectorAll('input:not([type=hidden]),select,textarea').length, emailWrong: [...f.querySelectorAll('input')].filter(i => /mail|بريد/i.test((i.name || '') + (i.placeholder || '') + (i.id || '')) && i.type !== 'email').length, action: f.getAttribute('action') || '' }));
+          const videos = [...document.querySelectorAll('video')].filter(v => v.error || v.networkState === 3).map(v => (v.currentSrc || v.getAttribute('src') || (v.querySelector('source') || {}).src || '').slice(0, 200));
+          return { links, copyright: cy ? (cy[2] || cy[1]) : null, forms, videos };
+        }).catch(() => null);
+        if (extra) {
+          for (const l of extra.links) {
+            if (/^tel:/i.test(l.href)) { const n = l.href.replace(/^tel:/i, '').replace(/[\s().-]/g, ''); if (!contacts.tel.has(n)) contacts.tel.set(n, new Set()); contacts.tel.get(n).add(pathOf(url)); }
+            else if (/^mailto:/i.test(l.href)) { const m = l.href.replace(/^mailto:/i, '').split('?')[0].toLowerCase(); if (!contacts.mail.has(m)) contacts.mail.set(m, new Set()); contacts.mail.get(m).add(pathOf(url)); }
+            else if (/(twitter|x|linkedin|instagram|facebook|youtube|tiktok|snapchat|whatsapp)\.com/i.test(l.abs || '')) { const k = (l.abs || '').split('?')[0].replace(/\/$/, ''); if (!contacts.social.has(k)) contacts.social.set(k, new Set()); contacts.social.get(k).add(pathOf(url)); }
+          }
+          if (entry.depth === 0 && lens('content')) {
+            const has = re => extra.links.some(l => re.test(l.text + ' ' + l.href));
+            const need = [['privacy policy', /privacy|خصوصي/i], ['terms of use', /terms|conditions|الشروط|الأحكام|شروط الاستخدام/i], ['cookie policy', /cookie|ملفات تعريف الارتباط|الكوكيز/i]].filter(([, re]) => !has(re)).map(x => x[0]);
+            if (need.length) add({ rule: 'legal-missing', scope: 'element', key: L, title: 'No link to the ' + need.join(', ') + ' on the ' + (L === 'ar' ? 'Arabic' : 'English') + ' home page', evidence: { missing: need } }, false);
+            const yr = new Date().getFullYear(); if (extra.copyright && +extra.copyright !== yr) add({ rule: 'copyright-year', scope: 'element', key: L, title: 'Copyright year shows ' + extra.copyright + ' instead of ' + yr, evidence: { found: extra.copyright } }, false);
+          }
+          if (extra.forms.length) { formsSeen.count += extra.forms.length; formsSeen.pages.add(pathOf(url)); }
+          const ew = extra.forms.reduce((a, f) => a + f.emailWrong, 0); if (ew && lens('a11y')) add({ rule: 'form-email-type', scope: 'element', key: 'all', many: 'Email fields on {n} pages are not set as email fields', title: plural(ew, 'email field') + ' not set as type="email" on ' + pathOf(url) }, false);
+          for (const v of extra.videos.slice(0, 3)) add({ rule: 'video-broken', scope: 'element', key: v, title: 'Video does not play: ' + (v.split('/').pop() || 'video'), evidence: { src: v } }, false);
         }
       }
       // ----- design signals, image quality, page structure for EN/AR comparison -----
@@ -397,8 +455,15 @@ async function runAudit(job, hooks = {}) {
           const ld = [...h.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map(m => { try { const j = JSON.parse(m[1]); return [].concat(j['@graph'] || j).map(x => x['@type']).flat(); } catch { return ['(invalid JSON)']; } }).flat();
           const text = h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
           if (!title) add({ rule: 'title-missing', scope: 'element', key: 'all', many: '{n} pages have no title', title: 'No page title in the HTML of ' + pathOf(url) }, false);
-          else if (title.length < 15 || title.length > 70) add({ rule: 'title-length', scope: 'element', key: 'all', many: '{n} pages have titles that are too short or too long', title: 'Page title is ' + title.length + ' characters: "' + title.slice(0, 80) + '"' }, false);
+          else if (title.length < 45 || title.length > 65) add({ rule: 'title-length', scope: 'element', key: 'all', many: '{n} pages have titles outside 50 to 60 characters', title: 'Page title is ' + title.length + ' characters: "' + title.slice(0, 80) + '"' }, false);
           if (!desc) add({ rule: 'description-missing', scope: 'element', key: 'all', many: '{n} pages have no meta description', title: 'No meta description on ' + pathOf(url) }, false);
+          else { if (desc.length < 110 || desc.length > 160) add({ rule: 'description-length', scope: 'element', key: 'all', many: '{n} pages have descriptions outside 120 to 155 characters', title: 'Meta description is ' + desc.length + ' characters on ' + pathOf(url), evidence: { description: desc } }, false);
+            const dk = L + '|' + desc.trim(); if (!descs.has(dk)) descs.set(dk, new Set()); descs.get(dk).add(pathOf(url)); }
+          const og = /property=["']og:title["']/i.test(h) && /property=["']og:image["']/i.test(h), tw = /name=["']twitter:card["']/i.test(h);
+          if (!og || !tw) add({ rule: 'social-tags-missing', scope: 'element', key: 'all', many: '{n} pages are missing Open Graph or Twitter Card tags', title: 'Missing ' + [!og ? 'Open Graph (og:title, og:image)' : '', !tw ? 'Twitter Card' : ''].filter(Boolean).join(' and ') + ' tags on ' + pathOf(url) }, false);
+          if (ld.includes('(invalid JSON)')) add({ rule: 'schema-invalid', scope: 'element', key: 'all', many: 'Structured data (JSON-LD) does not parse on {n} pages', title: 'Structured data (JSON-LD) does not parse on ' + pathOf(url) }, false);
+          const canHref = (/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']/i.exec(h) || /<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']/i.exec(h) || [])[1];
+          if (canHref) { const cu = normUrl(canHref, url); if (cu && cu !== normUrl(url) && cu !== normUrl(page.url())) add({ rule: 'canonical-mismatch', scope: 'element', key: 'all', many: 'The canonical address points to another page on {n} pages', title: 'Canonical address of ' + pathOf(url) + ' points to ' + pathOf(cu), evidence: { page: url, canonical: cu } }, false); }
           if (!canon) add({ rule: 'canonical-missing', scope: 'element', key: 'all', many: '{n} pages have no canonical address', title: 'No canonical address on ' + pathOf(url) }, false);
           if (!ld.length) add({ rule: 'schema-missing', scope: 'element', key: 'all', many: '{n} pages have no JSON-LD schema in their HTML', title: 'No JSON-LD schema in the HTML of ' + pathOf(url) }, false);
           if (/noindex/i.test(robotsMeta)) add({ rule: 'noindex', scope: 'element', key: 'all', many: '{n} pages are marked noindex', severity: devHost ? 'low' : 'high', title: 'Page is marked noindex: ' + pathOf(url) }, false);
@@ -409,10 +474,52 @@ async function runAudit(job, hooks = {}) {
       if (lens('links')) {
         const seenMsg = new Set();
         for (const m of consoleErrors) { const k = m.replace(/https?:\/\/\S+/g, 'URL').replace(/\d+/g, 'N').slice(0, 120); if (seenMsg.has(k)) continue; seenMsg.add(k);
-          if (/favicon|third-party cookie|Failed to load resource/i.test(m)) continue;
+          if (/favicon|third-party cookie|Failed to load resource|ResizeObserver loop/i.test(m)) continue;
           add({ rule: 'console-error', scope: 'element', key: k, title: 'JavaScript error: ' + m.split('\n')[0].slice(0, 110), evidence: { message: m } }, false); }
         const own = failed.filter(f => { try { return new URL(f.url).hostname.endsWith(host.split('.').slice(-2).join('.')); } catch { return false; } });
         for (const f of own.slice(0, 10)) add({ rule: 'failed-request', scope: 'element', key: f.url.split('?')[0], severity: /script|stylesheet|document|fetch|xhr/.test(f.type) ? 'high' : 'medium', title: 'File failed to load (' + f.status + '): ' + f.url.split('?')[0].slice(-90), evidence: f }, false);
+      }
+      // ----- delivery: caching, compression, CDN, image formats, minified files, analytics (start page) -----
+      if (isMain && entry.depth === 0 && L === (primary || '')) {
+        const own = assets.filter(a => { try { return new URL(a.url).hostname.endsWith(host.split('.').slice(-2).join('.')); } catch { return false; } });
+        const stat = own.filter(a => a.type !== 'document' && a.status === 200);
+        if (lens('perf') && stat.length >= 5) {
+          const noCache = stat.filter(a => !/max-age=([1-9]\d{4,}|[89]\d{3})|immutable/.test(a.cc)); if (noCache.length / stat.length > 0.3) add({ rule: 'cache-missing', scope: 'site', key: 'cache', url, title: noCache.length + ' of ' + stat.length + ' files on the home page are not cached by browsers for a day or more', evidence: { examples: noCache.slice(0, 10).map(a => (a.cc || 'no cache-control') + '  ' + a.url.slice(0, 120)) } }, false);
+          const text = stat.filter(a => /script|stylesheet/.test(a.type) || /javascript|css|svg/.test(a.ct)); const unz = text.filter(a => !/gzip|br|zstd|deflate/.test(a.enc)); if (unz.length && unz.length / Math.max(1, text.length) > 0.2) add({ rule: 'compression-missing', scope: 'site', key: 'gzip', url, title: unz.length + ' of ' + text.length + ' script and style files are sent without compression', evidence: { examples: unz.slice(0, 10).map(a => a.url.slice(0, 140)) } }, false);
+          if (!own.some(a => a.cdn)) add({ rule: 'cdn-missing', scope: 'site', key: 'cdn', url, title: 'No CDN detected for the site\'s pages and files', evidence: { checked: own.length } }, false);
+          const oldImg = stat.filter(a => a.type === 'image' && /jpe?g|png|gif/i.test(a.ct) && a.len > 80e3); if (oldImg.length) add({ rule: 'image-format', scope: 'site', key: 'fmt', url, title: plural(oldImg.length, 'large image') + ' served as JPEG or PNG instead of WebP or AVIF', evidence: { images: oldImg.slice(0, 10).map(a => ({ kb: Math.round(a.len / 1024), url: a.url.slice(0, 160) })) } }, false);
+          const big = stat.filter(a => /script|stylesheet/.test(a.type)).slice(0, 12), unmin = [];
+          for (const a of big) { const r = await get(a.url, { timeout: 15000 }); if (r.text && r.text.length > 30e3) { const lines = r.text.split('\n').length; if (lines > r.text.length / 400) unmin.push(Math.round(r.text.length / 1024) + ' KB, ' + lines + ' lines: ' + a.url.slice(0, 120)); } }
+          if (unmin.length) add({ rule: 'unminified', scope: 'site', key: 'min', url, title: plural(unmin.length, 'script or style file') + ' not minified', evidence: { files: unmin } }, false);
+        }
+        for (const u of hosts) for (const [re, nm] of ANALYTICS) if (re.test(u)) integrations.add(nm);
+        if (lens('links') && !integrations.size) add({ rule: 'analytics-missing', scope: 'site', key: 'analytics', url, title: 'No analytics tag was seen loading on the home page', detail: 'Checked for Google Analytics, Tag Manager, Microsoft Clarity, Adobe, Meta, LinkedIn and others, after declining non-essential cookies. Analytics that waits for cookie consent would not load in this test.' }, false);
+      }
+      // ----- keyboard: Tab through the start page, check the focus moves and can be seen -----
+      if (isMain && entry.depth === 0 && lens('a11y')) {
+        const kp = await c.ctx.newPage();
+        try {
+          await kp.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await kp.waitForLoadState('load', { timeout: 20000 }).catch(() => {}); await sleep(1200); await clearOverlays(kp); await sleep(400);
+          await kp.mouse.click(2, 2).catch(() => {}); await kp.evaluate(() => { if (document.activeElement) document.activeElement.blur(); }).catch(() => {});
+          const seen = [], invisible = []; let same = 0, last = '';
+          for (let i = 0; i < 40; i++) {
+            await kp.keyboard.press('Tab'); await sleep(90);
+            const f = await kp.evaluate(() => { const el = document.activeElement; if (!el || el === document.body) return null;
+              const pick = e => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.color, s.textDecorationLine, s.transform].join('|'); };
+              const on = pick(el); el.setAttribute('data-sf-f', '1'); el.blur(); const off = pick(el); el.focus({ preventScroll: true });
+              const r = el.getBoundingClientRect(); const label = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || el.tagName).trim().slice(0, 50);
+              return { id: el.tagName + '|' + label + '|' + Math.round(r.left) + ',' + Math.round(r.top), label, visible: on !== off, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), onScreen: r.bottom > 0 && r.top < innerHeight }; }).catch(() => null);
+            if (!f) { if (i > 3 && !seen.length) break; continue; }
+            same = f.id === last ? same + 1 : 0; last = f.id; if (same >= 4) break;
+            seen.push(f); if (!f.visible) invisible.push(f);
+          }
+          keyboard[L || 'default'] = { reached: seen.length, invisible: invisible.length, trapped: same >= 4, skipLink: !!(seen[0] && /skip|تخط/i.test(seen[0].label)) };
+          if (!seen.length) add({ rule: 'keyboard-none', scope: 'site', key: L, url, title: 'Pressing Tab does not move to any link or button on the ' + (L === 'ar' ? 'Arabic' : 'English') + ' home page' }, false);
+          else if (same >= 4) add({ rule: 'keyboard-trap', scope: 'site', key: L, url, title: 'Keyboard focus gets stuck on "' + last.split('|')[1] + '" (' + (L === 'ar' ? 'Arabic' : 'English') + ' home page)', evidence: { after: seen.length } }, false);
+          if (invisible.length >= 3 && invisible.length / seen.length > 0.25) { const iv = invisible.find(x => x.onScreen) || invisible[0]; await kp.evaluate(() => { const e = document.querySelector('[data-sf-f]'); }).catch(() => {});
+            const res = add({ rule: 'focus-invisible', scope: 'site', key: L, url, severity: invisible.length / seen.length > 0.5 ? 'high' : 'medium', title: invisible.length + ' of ' + seen.length + ' links and buttons show no visible focus when reached with Tab (' + (L === 'ar' ? 'Arabic' : 'English') + ')', evidence: { examples: invisible.slice(0, 10).map(x => x.label) } }, false);
+            if (res.isNew && iv.onScreen) res.group.shot = await shoot(kp, [{ x: iv.x, y: iv.y, w: iv.w, h: iv.h, label: 'Focus not visible' }]); }
+        } finally { await kp.close().catch(() => {}); }
       }
       // ----- menu and navigation agent: on the start page, once per language and screen type -----
       if (lens('nav') && entry.depth === 0 && (isMain || isMobile)) {
@@ -567,9 +674,12 @@ async function runAudit(job, hooks = {}) {
 
     state.phase = 'Checking every screen size and language'; state.total = pages.size * vps.length * langs.length; progress(true);
     const jobs = [];
-    for (const p of pages.values()) for (const lang of langs) for (const vp of vps) { if (vp === mainVp && lang === (primary || 'default')) continue; jobs.push([p, vp, lang]); }
+    for (const p of pages.values()) for (const lang of langs) for (const vp of vps) { if (vp === mainVp && lang === (primary || 'default')) continue; jobs.push([p, vp, lang, 'chromium']); }
+    // Other browser engines: the main desktop size and, for Safari, the phone.
+    for (const eng of (cfg.browsers || []).filter(b => b !== 'chromium' && ENGINES[b])) for (const p of pages.values()) for (const lang of langs) { jobs.push([p, mainVp, lang, eng]); if (eng === 'webkit' && vps.includes('mobile')) jobs.push([p, 'mobile', lang, eng]); }
+    state.total = state.done + jobs.length;
     let ji = 0;
-    await Promise.all(Array.from({ length: cfg.concurrency }, async (_, w) => { while (ji < jobs.length && !stop()) { const [p, vp, lang] = jobs[ji++]; await render(p, vp, lang, false, w).catch(e => log('render failed', p.url, vp, lang, e.message)); state.done++; progress(); } }));
+    await Promise.all(Array.from({ length: cfg.concurrency }, async (_, w) => { while (ji < jobs.length && !stop()) { const [p, vp, lang, eng] = jobs[ji++]; await render(p, vp, lang, false, w, eng).catch(e => log('render failed', p.url, vp, lang, e.message)); state.done++; progress(); } }));
 
     // ----- links found on every page -----
     if (lens('links') && !stop()) {
@@ -603,6 +713,28 @@ async function runAudit(job, hooks = {}) {
       if (en && ar) { const diffs = []; if (en.length !== ar.length) diffs.push('top-level items: English ' + en.length + ', Arabic ' + ar.length); en.forEach((n, i) => { const m = ar[i]; if (m && Math.abs(n.children.length - m.children.length) >= 2) diffs.push('"' + n.label + '": English ' + n.children.length + ' links, Arabic ' + m.children.length); });
         if (diffs.length) F.add({ rule: 'menu-parity', scope: 'site', key: 'en-ar', url: start, title: 'English and Arabic menus differ: ' + diffs[0], evidence: { differences: diffs } }); }
     }
+    // ----- the same page at different screen sizes must show the same content -----
+    if (lens('visual')) {
+      const DESK = ['wide', 'desktop', 'laptop', 'laptop-s'], SMALL = ['tablet', 'mobile', 'phone-s'];
+      for (const [base, byLang] of Object.entries(inv)) for (const [lg, bySize] of Object.entries(byLang)) {
+        const sizes = Object.keys(bySize); const desk = DESK.filter(v => sizes.includes(v)); if (desk.length < 2 && !SMALL.some(v => sizes.includes(v))) continue;
+        const ref = desk[0] || sizes[0], R0 = bySize[ref];
+        for (const v of sizes) { if (v === ref) continue; const cur = bySize[v], isDesk = DESK.includes(v);
+          const mh = R0.heads.filter(t => !cur.heads.includes(t)), mm = isDesk ? R0.media.filter(k => !cur.media.includes(k) && /map or chart|video|embedded/.test(k)) : [];
+          if ((isDesk && (mh.length || mm.length)) || (!isDesk && mh.length >= 2)) {
+            const what = mm.map(k => k.replace(/^map or chart/, 'the map or chart')).concat(mh.map(t => 'the heading "' + t.slice(0, 50) + '"'));
+            F.add({ rule: 'screen-parity', scope: 'page', key: v + '|' + lg, url: cur.url, vp: VIEWPORTS[v].name, lang: lg === 'default' ? '' : lg, severity: isDesk ? 'high' : 'medium',
+              title: 'At ' + VIEWPORTS[v].width + ' px (' + VIEWPORTS[v].name + ') ' + base + ' does not show ' + what.slice(0, 2).join(' and ') + (what.length > 2 ? ' and ' + (what.length - 2) + ' more' : '') + ', shown at ' + VIEWPORTS[ref].width + ' px',
+              evidence: { reference: VIEWPORTS[ref].name + ' ' + VIEWPORTS[ref].width + ' px', missingMedia: mm, missingHeadings: mh.slice(0, 20) } }); } }
+      }
+    }
+    if (lens('seo')) for (const [k, set] of descs) if (set.size > 1) F.add({ rule: 'description-duplicate', scope: 'element', key: k, url: origin + [...set][0], title: plural(set.size, 'page') + ' share the same meta description', evidence: { pages: [...set], description: k.split('|').slice(1).join('|').slice(0, 200) } });
+    if (lens('content')) {
+      const badTel = [...contacts.tel.keys()].filter(n => !/^\+?\d{7,15}$/.test(n)), badMail = [...contacts.mail.keys()].filter(m => !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m));
+      if (badTel.length || badMail.length) F.add({ rule: 'contact-invalid', scope: 'site', key: 'contact', url: start, title: 'Malformed contact details: ' + badTel.concat(badMail).slice(0, 3).join(', '), evidence: { phones: badTel, emails: badMail } });
+      const generic = [...contacts.social.keys()].filter(k => { try { const u = new URL(k); return u.pathname.replace(/\//g, '') === '' || /^(share|sharer|intent)/.test(u.pathname.slice(1)); } catch { return false; } }).filter(k => !/sharer|intent|share/.test(k));
+      if (generic.length) F.add({ rule: 'social-generic', scope: 'site', key: 'social', url: start, title: plural(generic.length, 'social media link') + ' open the network\'s home page instead of the organisation\'s profile', evidence: { links: generic } });
+    }
     if (lens('content')) for (const [base, v] of Object.entries(parity)) {
       if (!v.en || !v.ar) continue; const out = [];
       for (const [k, name, min] of [['sections', 'sections', 3], ['h2', 'headings', 3], ['img', 'images', 3], ['links', 'links', 10], ['forms', 'forms', 1]]) { const a = v.en[k], b = v.ar[k], hi = Math.max(a, b); if (Math.abs(a - b) >= min && Math.abs(a - b) / hi >= 0.3) out.push({ name, en: a, ar: b }); }
@@ -616,11 +748,11 @@ async function runAudit(job, hooks = {}) {
     }
     if (lens('seo')) for (const [k, set] of titles) if (set.size > 1) F.add({ rule: 'title-duplicate', scope: 'element', key: k, url: origin + [...set][0], title: plural(set.size, 'page') + ' share the title "' + k.split('|').slice(1).join('|').slice(0, 60) + '"', evidence: { pages: [...set] } });
     if (overTime()) notes.push('Stopped at the time limit of ' + cfg.budgetMin + ' minutes; results cover the pages checked so far.');
-  } finally { await browser.close().catch(() => {}); }
+  } finally { for (const b of Object.values(browsers)) await (await b).close().catch(() => {}); }
 
   const list = F.list().map(f => { delete f._wantShot; return f; });
   const counts = {}; for (const s of SEV) counts[s] = list.filter(f => f.severity === s && !f.ignored).length;
-  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), menu: menuData, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
+  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), menu: menuData, integrations: [...integrations], keyboard, forms: { count: formsSeen.count, pages: [...formsSeen.pages] }, contacts: { phones: [...contacts.tel.keys()].slice(0, 20), emails: [...contacts.mail.keys()].slice(0, 20), social: [...contacts.social.keys()].slice(0, 20) }, browsers: cfg.browsers, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
 

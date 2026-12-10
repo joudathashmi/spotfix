@@ -8,7 +8,7 @@ const crypto = require('crypto');
 module.exports = function setupAgents(d) {
   const { q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard, addSite } = d;
   const LENSES = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf'];
-  const VIEWPORTS = ['desktop', 'laptop', 'tablet', 'mobile'];
+  const VIEWPORTS = ['wide', 'desktop', 'laptop', 'laptop-s', 'tablet', 'mobile', 'phone-s'];
   const SEV = ['critical', 'high', 'medium', 'low'], sevOk = (s, min) => SEV.indexOf(s) >= 0 && SEV.indexOf(s) <= SEV.indexOf(min);
   const TYPE_OF = { nav: 'functional', visual: 'design', content: 'content', links: 'functional', seo: 'functional', a11y: 'design', perf: 'functional' };
   let lastPoll = 0, lastWorker = '';
@@ -43,7 +43,8 @@ module.exports = function setupAgents(d) {
     const arr = (v, all) => Array.isArray(v) ? [...new Set(v.filter(x => all.includes(x)))] : null;
     const c = {
       maxPages: Math.max(1, Math.min(200, parseInt(b.max_pages, 10) || 25)),
-      viewports: arr(b.viewports, VIEWPORTS) || VIEWPORTS.slice(),
+      viewports: arr(b.viewports, VIEWPORTS) || ['desktop', 'laptop', 'laptop-s', 'tablet', 'mobile'],
+      browsers: ['chromium'].concat(arr(b.browsers, ['firefox', 'webkit']) || []),
       lenses: arr(b.lenses, LENSES) || LENSES.slice(),
       languages: 'auto',
       ai: b.ai === true,
@@ -271,7 +272,8 @@ module.exports = function setupAgents(d) {
     if ((mt = /^\/agents\/runs\/(\d+)$/.exec(ap)) && m === 'GET') {
       const run = (await q(`SELECT ${RUN_COLS} FROM agent_runs r WHERE r.id = $1`, [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
       const findings = (await q(`SELECT ${F_COLS} FROM agent_findings f WHERE f.run_id = $1 ORDER BY array_position(ARRAY['critical','high','medium','low'], f.severity), jsonb_array_length(f.pages) DESC, f.id`, [run.id])).rows;
-      return json(res, 200, { run, findings: findings.map(f => Object.assign(f, { issue_code: f.issue_id ? code(f.issue_id) : null })) });
+      let checklist = null; try { checklist = require('./agents/checklist').evaluate(findings, ((run.summary || {}).lenses) || (run.config || {}).lenses); } catch {}
+      return json(res, 200, { run, checklist, findings: findings.map(f => Object.assign(f, { issue_code: f.issue_id ? code(f.issue_id) : null })) });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/live$/.exec(ap)) && m === 'GET') {
       const id = +mt[1], run = (await q('SELECT status, progress, started_at FROM agent_runs WHERE id = $1', [id])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });

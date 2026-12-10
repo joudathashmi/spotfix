@@ -333,6 +333,52 @@ function scan(opts) {
       out.links.push({ href: h, text: label(a).slice(0, 60), nav: !!a.closest('header,nav,footer,[role=navigation]') });
     }
   }
+  // ----- 11. What the page shows at this width: headings and large media, to compare screen sizes -----
+  if (opts.inventory) {
+    const heads = [], media = [];
+    const ctxHead = el => { let e = el; for (let i = 0; e && i < 8; i++, e = e.parentElement) { const h = e.querySelector && e.querySelector('h1,h2,h3'); if (h && (h.innerText || '').trim()) return (h.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 60); } return ''; };
+    for (const h of document.querySelectorAll('h1,h2,h3')) { if (!fullyVisible(h)) continue; const r = h.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; const t = (h.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 80); if (t) heads.push({ t, sel: sel(h), top: Math.round(r.top + scrollY) }); }
+    for (const m of document.querySelectorAll('svg,canvas,iframe,video,img,picture')) {
+      if (m.closest('header,nav,footer,button,a')) continue; if (m.tagName === 'IMG' && m.closest('picture')) continue;
+      const r = m.getBoundingClientRect(); if (r.width < 220 || r.height < 140 || !fullyVisible(m)) continue;
+      const kind = m.tagName === 'svg' ? (m.querySelectorAll('path').length > 8 ? 'map or chart' : 'graphic') : m.tagName === 'CANVAS' ? 'map or chart' : m.tagName === 'IFRAME' ? 'embedded frame' : m.tagName === 'VIDEO' ? 'video' : 'image';
+      const name = (m.getAttribute('aria-label') || m.getAttribute('alt') || m.getAttribute('title') || '').trim().slice(0, 50);
+      media.push({ k: kind + (name ? ' "' + name + '"' : '') + ' in "' + ctxHead(m) + '"', kind, sel: sel(m), top: Math.round(r.top + scrollY) });
+    }
+    out.inventory = { heads, media };
+  }
+  // ----- 12. Reference names: regions of Saudi Arabia shown on maps and lists -----
+  if (opts.names) {
+    const norm = t => String(t).toLowerCase().normalize('NFKC').replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const strip = t => norm(t).replace(/^(al |al-|el |ال)/, '').replace(/^(the )/, '').replace(/ (region|province|منطقه)$/, '').replace(/^(منطقه )/, '').trim();
+    const ref = opts.names.map(g => ({ id: g.id, en: g.en[0], ar: g.ar[0], all: new Set(g.en.concat(g.ar).map(strip)) }));
+    const labels = [];
+    for (const el of document.querySelectorAll('body *')) {
+      let t = ''; for (const c of el.childNodes) if (c.nodeType === 3) t += c.nodeValue; t = t.trim();
+      if (!t && /^(path|g|polygon|a|button)$/i.test(el.tagName)) t = (el.getAttribute('aria-label') || el.getAttribute('data-name') || el.getAttribute('title') || '').trim();
+      if (!t || t.length > 32 || /\d{3,}/.test(t)) continue;
+      const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect(); if (r.width < 1 && r.height < 1) continue;
+      const k = strip(t), hit = ref.find(g => g.all.has(k));
+      labels.push({ el, t, k, id: hit ? hit.id : null });
+    }
+    // Containers that list several regions (a map or a list): the smallest element holding five or more.
+    const hits = labels.filter(l => l.id);
+    const groups = new Map();
+    for (const h of hits) { let e = h.el.parentElement; for (let i = 0; e && i < 10; i++, e = e.parentElement) { const n = new Set(hits.filter(x => e.contains(x.el)).map(x => x.id)).size; if (n >= 5) { if (!groups.has(e)) groups.set(e, n); break; } } }
+    const tops = [...groups.keys()].filter(e => ![...groups.keys()].some(o => o !== e && e.contains(o)));
+    out.names = [];
+    for (const box of tops.slice(0, 4)) {
+      const inBox = labels.filter(l => box.contains(l.el)), found = new Set(inBox.filter(l => l.id).map(l => l.id));
+      const missing = ref.filter(g => !found.has(g.id)).map(g => ({ en: g.en, ar: g.ar }));
+      // A short label among region names that matches none of them is probably a misspelled or wrong region.
+      const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+      const GENERIC = /^(region|regions|city|cities|map|all|المنطقه|المناطق|المدينه|المدن|الكل|منطقه|مدينه|خريطه|zoom|in|out)$/;
+      const odd = inBox.filter(l => !l.id && l.k.length >= 3 && !GENERIC.test(l.k) && /^[\p{L} ]+$/u.test(l.k)).map(l => { let best = null, bd = 9; for (const g of ref) { if (found.has(g.id)) continue; for (const v of g.all) { if (v[0] !== l.k[0] || v[v.length - 1] !== l.k[l.k.length - 1] || Math.abs(v.length - l.k.length) > 1) continue; const dd = dist(l.k, v); if (dd < bd) { bd = dd; best = g; } } } return { t: l.t, best: best && bd <= 2 && l.k.length >= 4 ? { en: best.en, ar: best.ar, d: bd } : null }; }).filter(x => x.best);
+      const r = box.getBoundingClientRect();
+      out.names.push({ found: found.size, total: ref.length, missing, odd: odd.slice(0, 6), sel: sel(box), rect: R(r), absTop: Math.round(r.top + scrollY), kind: box.querySelector('svg path') ? 'map' : 'list' });
+    }
+  }
   return out;
 }
 

@@ -167,6 +167,9 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 .menuv{margin:6px 0 14px}.mlang{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin:8px 0 6px}
 .mtree{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}.mcol{flex:0 0 180px;border:1px solid var(--line);border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:3px;background:#fafbfd}
 .mcol b{font-size:13px}.mcol small{color:var(--muted);font-size:11px;margin-bottom:4px}.mcol span{font-size:12px;color:#344054;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mcol span.nolink{color:var(--red)}
+.ckl{margin:6px 0 14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff}.ckl h4{margin:12px 0 6px;font-size:13px}.ckc{font-weight:600;margin-inline-start:10px}.ckc b{margin-inline-end:8px;font-size:12px}
+.ckt{width:100%;border-collapse:collapse}.ckt td{padding:6px 8px;border-top:1px solid var(--line);font-size:13px;vertical-align:top}.ckt td:first-child{width:170px}.ckn{color:var(--muted);font-size:12px;margin-top:2px}
+.cks{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:800}.cks.ok,.ckc .ok{color:#17643a}.cks.ok{background:#dcf2e3}.cks.bad,.ckc .bad{color:#9b1c12}.cks.bad{background:#fde0dd}.cks.part,.ckc .part{color:#7a4d00}.cks.part{background:#fbeccb}.cks.man,.ckc .man{color:#3c4a5c}.cks.man{background:#eceff4}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
@@ -189,8 +192,15 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
         <div class="full"><span class="l">Screens</span><div class="opts" id="vps">
           <label class="opt"><input type="checkbox" value="desktop" checked>Desktop <small>1440</small></label>
           <label class="opt"><input type="checkbox" value="laptop" checked>Laptop <small>1366</small></label>
+          <label class="opt"><input type="checkbox" value="laptop-s" checked>Small Laptop <small>1280</small></label>
+          <label class="opt"><input type="checkbox" value="wide">Large Screen <small>1920</small></label>
           <label class="opt"><input type="checkbox" value="tablet" checked>Tablet <small>768</small></label>
-          <label class="opt"><input type="checkbox" value="mobile" checked>Phone <small>390</small></label></div></div>
+          <label class="opt"><input type="checkbox" value="mobile" checked>Phone <small>390</small></label>
+          <label class="opt"><input type="checkbox" value="phone-s">Small Phone <small>320</small></label></div></div>
+        <div class="full"><span class="l">Browsers</span><div class="opts" id="brs">
+          <label class="opt"><input type="checkbox" checked disabled>Chrome And Edge</label>
+          <label class="opt"><input type="checkbox" value="firefox">Firefox</label>
+          <label class="opt"><input type="checkbox" value="webkit">Safari <small>engine, desktop and phone</small></label></div></div>
         <div class="full"><span class="l">Agents</span><div class="opts" id="lenses">
           <label class="opt"><input type="checkbox" value="nav" checked>Menu And Navigation</label>
           <label class="opt"><input type="checkbox" value="visual" checked>Visual And Responsive</label>
@@ -260,7 +270,7 @@ function hint(){var v=$("start").value.trim(),o="";try{o=new URL(/^https?:\/\//i
 $("start").oninput=hint;
 $("launch").onclick=function(){
   var vals=function(id){return Array.prototype.filter.call($(id).querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})};
-  var body={site_id:+$("site").value,start_url:$("start").value,max_pages:+$("pages").value,viewports:vals("vps"),lenses:vals("lenses"),ai:$("ai").checked,auto_file:$("auto").value,repeat:$("repeat").value,include:$("inc").value,exclude:$("exc").value,budget_min:+$("budget").value||60,ai_pages:+$("aiPages").value||10};
+  var body={browsers:vals("brs").filter(Boolean),site_id:+$("site").value,start_url:$("start").value,max_pages:+$("pages").value,viewports:vals("vps"),lenses:vals("lenses"),ai:$("ai").checked,auto_file:$("auto").value,repeat:$("repeat").value,include:$("inc").value,exclude:$("exc").value,budget_min:+$("budget").value||60,ai_pages:+$("aiPages").value||10};
   if(!body.viewports.length||!body.lenses.length){$("lmsg").textContent="Choose at least one screen and one agent.";return}
   $("launch").disabled=true;$("lmsg").className="msg";$("lmsg").textContent="";
   api("/runs",{method:"POST",body:body}).then(function(j){$("lmsg").className="msg ok";$("lmsg").textContent="Run #"+j.id+" is queued"+(j.schedule?" and will repeat.":".")+(j.site_added?" "+j.site_name+" was added as a new website.":"");location.hash="run="+j.id;var keep=$("start").value;state.sites=[];load().then(function(){$("start").value=keep;hint()})}).catch(function(e){$("lmsg").textContent=e.message}).then(function(){$("launch").disabled=false});
@@ -304,7 +314,7 @@ function curId(){var m=/run=(\d+)/.exec(location.hash);return m?+m[1]:null}
 function openRun(){
   var id=curId();clearTimeout(detailTimer);if(!id){$("detail").hidden=true;liveStop();return}
   api("/runs/"+id).then(function(j){
-    var changed=!state.cur||state.cur.id!==j.run.id;state.cur=j.run;state.findings=j.findings;
+    var changed=!state.cur||state.cur.id!==j.run.id;state.cur=j.run;state.findings=j.findings;state.checklist=j.checklist;
     if(changed){state.filter={lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:""}}
     paintDetail(changed);paintRuns();
     if(j.run.status==="running"||j.run.status==="queued"){liveStart(j.run);detailTimer=setTimeout(openRun,8000)}else if(live.id===j.run.id||live.id)liveStop();
@@ -336,6 +346,9 @@ function paintDetail(scroll){
     +'<select id="fvp" aria-label="Screen"><option value="">All screens</option>'+vps.map(function(x){return '<option'+(state.filter.vp===x?" selected":"")+'>'+esc(x)+'</option>'}).join("")+'</select>'
     +'<select id="flang" aria-label="Language"><option value="">All languages</option>'+langs.map(function(x){return '<option value="'+esc(x)+'"'+(state.filter.lang===x?" selected":"")+'>'+esc(x.toUpperCase())+'</option>'}).join("")+'</select>'
     +'<input id="fq" type="search" placeholder="Search findings, pages, elements" value="'+esc(state.filter.q)+'" aria-label="Search"></div><div class="list" id="flist"></div>';
+  if(state.checklist&&r.status==="done"){var tot={Passed:0,Failed:0,"Partly checked":0,"Needs a person":0,"Not checked":0};state.checklist.forEach(function(g){g.items.forEach(function(i){tot[i.status]++})});
+    h+='<details class="ckl"><summary class="l" style="cursor:pointer">Launch Readiness Checklist <span class="ckc"><b class="ok">'+tot.Passed+' passed</b> <b class="bad">'+tot.Failed+' failed</b> <b class="part">'+tot["Partly checked"]+' partly checked</b> <b class="man">'+tot["Needs a person"]+' need a person</b></span></summary>'
+      +state.checklist.map(function(g){return '<h4>'+esc(g.category)+'</h4><table class="ckt"><tbody>'+g.items.map(function(i){var cls={Passed:"ok",Failed:"bad","Partly checked":"part","Needs a person":"man","Not checked":"man"}[i.status];return '<tr><td><span class="cks '+cls+'">'+esc(i.status)+(i.count?" ("+i.count+")":"")+'</span></td><td>'+esc(i.text)+(i.note?'<div class="ckn">'+esc(i.note)+'</div>':'')+(i.findings.length?'<div class="ckn">'+i.findings.slice(0,3).map(esc).join(" · ")+'</div>':'')+'</td></tr>'}).join("")+'</tbody></table>'}).join("")+'</details>'}
   if(c&&c.fixed.length)h+='<details class="fixed"><summary class="l" style="cursor:pointer">Fixed Since Run #'+c.prevRun+' ('+c.fixed.length+')</summary><ul>'+c.fixed.map(function(x){return '<li><span class="sev '+x.severity+'">'+x.severity+'</span> '+esc(x.title)+(x.issue_id?' · ISS-'+String(x.issue_id).padStart(4,"0")+(x.verified?" closed after retest":""):"")+'</li>'}).join("")+'</ul></details>';
   d.innerHTML=h;paintList();
   Array.prototype.forEach.call(d.querySelectorAll(".sc"),function(b){b.onclick=function(){state.filter.lens=b.getAttribute("data-lens");paintDetail()}});

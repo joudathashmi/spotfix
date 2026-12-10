@@ -6,6 +6,9 @@ const PptxGenJS = require('pptxgenjs');
 const ExcelJS = require('exceljs');
 
 const SEV = ['critical', 'high', 'medium', 'low'];
+let CK = null; try { CK = require('./agents/checklist'); } catch {}
+const checklistOf = (run, findings) => CK ? CK.evaluate(findings, ((run.summary || {}).lenses) || (run.config || {}).lenses) : [];
+const CK_HEX = { 'Passed': '17643A', 'Failed': 'B42318', 'Partly checked': 'A16207', 'Needs a person': '475467', 'Not checked': '475467' };
 const AREA = { nav: 'Menu And Navigation', visual: 'Visual And Responsive', content: 'Arabic, RTL And Content', links: 'Links And Errors', seo: 'Search And AI Discoverability', a11y: 'Accessibility', perf: 'Speed' };
 const SEV_HEX = { critical: 'B42318', high: 'C2410C', medium: 'A16207', low: '475467' };
 const cap = s => String(s || '').replace(/\b\w/g, c => c.toUpperCase());
@@ -52,6 +55,9 @@ async function toDocx(run, findings) {
     P('Scores fall with the number and severity of findings in each area. They compare runs of the same website; they are not an industry benchmark.', { run: { italics: true, size: 18 } }));
   const top = list.filter(f => f.severity === 'critical' || f.severity === 'high').slice(0, 12);
   if (top.length) { c.push(S('Issues To Fix First')); top.forEach((f, i) => c.push(P((i + 1) + '. [' + f.severity.toUpperCase() + '] ' + f.title + ' (' + where(f) + ')'))); }
+  const ck = checklistOf(run, findings);
+  if (ck.length) { c.push(new Paragraph({ children: [new PageBreak()] }), S('Launch Readiness Checklist'), P('Each item is marked from this run: Failed (the agents found problems), Passed (checked, nothing found), Partly checked (only part can be automated) or Needs a person. Assign an owner and a date to every item that is not Passed.'));
+    for (const g of ck) { c.push(H2(g.category), T([1900, 7126], ['Status', 'Item'], g.items.map(i => [[i.status + (i.count ? ' (' + i.count + ')' : ''), CK_HEX[i.status]], i.text + (i.note ? '. ' + i.note : '') + (i.findings.length ? ' Found: ' + i.findings.slice(0, 3).join('; ') : '')]))); } }
   const menu = s.menu || {};
   if (Object.keys(menu).length) {
     c.push(S('Menu Structure'));
@@ -118,6 +124,13 @@ async function toPptx(run, findings) {
       sl.addText(String(i + 1), { x: 0.8, y, w: 0.5, h: 0.6, fontFace: FONT, fontSize: 16, bold: true, color: INK, valign: 'middle' });
       sl.addText([{ text: clean(f.title).slice(0, 120), options: { bold: true, color: INK, fontSize: 13 } }, { text: '   ' + where(f), options: { color: MUTED, fontSize: 10.5 } }], { x: 1.3, y, w: 9.6, h: 0.6, fontFace: FONT, valign: 'middle' });
       sl.addText(cap(f.severity), { x: 11.0, y: y + 0.13, w: 1.5, h: 0.34, fontFace: FONT, fontSize: 10.5, bold: true, color: 'FFFFFF', align: 'center', fill: { color: SEV_HEX[f.severity] } }); }); }
+  // launch readiness checklist: one slide per two categories
+  const ck = checklistOf(run, findings);
+  for (let gi = 0; gi < ck.length; gi += 2) { sl = pptx.addSlide(); frame(sl, 'Launch Readiness Checklist');
+    ck.slice(gi, gi + 2).forEach((g, k) => { const x = 0.6 + k * 6.15; sl.addText(g.category, { x, y: 1.15, w: 5.95, h: 0.4, fontFace: FONT, fontSize: 14, bold: true, color: INK });
+      g.items.forEach((it, j) => { const y = 1.6 + j * 0.52; sl.addShape(pptx.ShapeType.rect, { x, y, w: 5.95, h: 0.46, fill: { color: 'F7F8FB' }, line: { color: LINE, width: 0.5 } });
+        sl.addText(it.status + (it.count ? ' (' + it.count + ')' : ''), { x: x + 0.08, y: y + 0.08, w: 1.55, h: 0.3, fontFace: FONT, fontSize: 9, bold: true, color: 'FFFFFF', align: 'center', fill: { color: CK_HEX[it.status] } });
+        sl.addText(clean(it.text).slice(0, 95), { x: x + 1.72, y, w: 4.18, h: 0.46, fontFace: FONT, fontSize: 9.5, color: INK, valign: 'middle' }); }); }); }
   // menu
   const tree = (s.menu || {}).en || (s.menu || {}).default || (s.menu || {}).ar;
   if (tree && tree.length) { sl = pptx.addSlide(); frame(sl, 'Menu Structure');
@@ -169,6 +182,10 @@ async function toXlsx(run, findings) {
   list.forEach((f, i) => ws.addRow([i + 1, cap(f.severity), AREA[f.lens] || f.lens, clean(f.title), clean(f.detail), clean(f.why), clean(f.fix), (f.pages || []).length, (f.pages || []).join(', '), (f.viewports || []).join(', '), (f.langs || []).join(', ').toUpperCase(), f.selector || '', f.rule, f.state || '', f.issue_code || '', f.trend || '', examples(f).join(' | ')]));
   ws.getRow(1).font = { bold: true }; ws.autoFilter = { from: 'A1', to: 'Q1' };
   ws.eachRow((r, n) => { if (n > 1) { r.alignment = { vertical: 'top', wrapText: true }; const c = r.getCell(2); const col = SEV_HEX[String(c.value).toLowerCase()]; if (col) c.font = { bold: true, color: { argb: 'FF' + col } }; } });
+  const ck = checklistOf(run, findings);
+  if (ck.length) { const cs = wb.addWorksheet('Launch Checklist'); cs.columns = [{ header: 'Category', width: 28 }, { header: 'Item', width: 60 }, { header: 'Status', width: 16 }, { header: 'Findings', width: 10 }, { header: 'Note', width: 50 }, { header: 'Owner', width: 18 }, { header: 'Target Date', width: 14 }];
+    ck.forEach(g => g.items.forEach(i => cs.addRow([g.category, i.text, i.status, i.count, i.note + (i.findings.length ? ' Found: ' + i.findings.slice(0, 3).join('; ') : ''), '', '']))); cs.getRow(1).font = { bold: true };
+    cs.eachRow((r, n) => { if (n > 1) { r.alignment = { vertical: 'top', wrapText: true }; const c = r.getCell(3), col = CK_HEX[c.value]; if (col) c.font = { bold: true, color: { argb: 'FF' + col } }; } }); }
   const menu = s.menu || {};
   if (Object.keys(menu).length) { const ms = wb.addWorksheet('Menu'); ms.columns = [{ header: 'Language', width: 10 }, { header: 'Menu Item', width: 30 }, { header: 'Link', width: 40 }, { header: 'Address', width: 60 }];
     for (const [lg, tree] of Object.entries(menu)) { if (lg.startsWith('mobile:')) { (tree.links || []).forEach(l => ms.addRow([lg, 'Phone menu', l.label, l.href])); continue; } tree.forEach(nd => { ms.addRow([lg.toUpperCase(), nd.label, '', nd.href]); nd.children.forEach(ch => ms.addRow([lg.toUpperCase(), nd.label, ch.label, ch.href])); }); }
