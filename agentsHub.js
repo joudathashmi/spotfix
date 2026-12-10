@@ -7,10 +7,10 @@ const crypto = require('crypto');
 
 module.exports = function setupAgents(d) {
   const { q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard, addSite } = d;
-  const LENSES = ['visual', 'content', 'links', 'seo', 'a11y', 'perf'];
+  const LENSES = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf'];
   const VIEWPORTS = ['desktop', 'laptop', 'tablet', 'mobile'];
   const SEV = ['critical', 'high', 'medium', 'low'], sevOk = (s, min) => SEV.indexOf(s) >= 0 && SEV.indexOf(s) <= SEV.indexOf(min);
-  const TYPE_OF = { visual: 'design', content: 'content', links: 'functional', seo: 'functional', a11y: 'design', perf: 'functional' };
+  const TYPE_OF = { nav: 'functional', visual: 'design', content: 'content', links: 'functional', seo: 'functional', a11y: 'design', perf: 'functional' };
   let lastPoll = 0, lastWorker = '';
   // Live view, kept in memory only: the latest frame from each agent's browser and the findings as they appear.
   const LIVE = new Map(); // 'org:run' -> { slots: {n: {frame, meta, at}}, events: [], viewedAt, n }
@@ -285,6 +285,20 @@ module.exports = function setupAgents(d) {
       const buf = mt[2] === 'frame' ? (L.slots[k] || {}).frame : (L.events.find(e => e.n === k) || {}).shot;
       if (!buf) return json(res, 404, { error: 'Not available.' });
       return send(res, 200, buf, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
+    }
+    // Word report, PowerPoint deck or Excel list of a run, to share with developers without filing issues.
+    if ((mt = /^\/agents\/runs\/(\d+)\/export\/(docx|pptx|xlsx)$/.exec(ap)) && m === 'GET') {
+      const run = (await q('SELECT * FROM agent_runs WHERE id = $1', [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
+      if (run.status !== 'done') return json(res, 400, { error: 'The report is ready when the run has finished.' });
+      const all = u.searchParams.get('all') === '1';
+      const fs_ = (await q(`SELECT f.*, CASE WHEN f.issue_id IS NOT NULL THEN 'ISS-' || lpad(f.issue_id::text, 4, '0') END AS issue_code FROM agent_findings f WHERE f.run_id = $1 ${all ? '' : "AND f.state <> 'ignored'"} ORDER BY f.id`, [run.id])).rows;
+      const R = require('./agentsReport'), kind = mt[2];
+      const buf = kind === 'docx' ? await R.toDocx(run, fs_) : kind === 'pptx' ? await R.toPptx(run, fs_) : await R.toXlsx(run, fs_);
+      let h = 'site'; try { h = new URL(run.start_url).host.replace(/[^a-z0-9.-]/gi, ''); } catch {}
+      const name = 'Spotfix Test Report ' + h + ' Run ' + run.id + '.' + kind;
+      const types = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+      audit(req, me, 'agents_export', 'Run #' + run.id, kind + ', ' + fs_.length + ' findings');
+      return send(res, 200, Buffer.from(buf), { 'content-type': types[kind], 'content-disposition': 'attachment; filename="' + name + '"', 'cache-control': 'no-store' });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/cancel$/.exec(ap)) && m === 'POST') {
       await q("UPDATE agent_runs SET cancel = TRUE WHERE id = $1", [+mt[1]]);

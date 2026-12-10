@@ -6,6 +6,20 @@ const { chromium } = require('playwright');
 const { scan, highlight, clearHighlight } = require('./inpage');
 const { rule, LENSES, SEV } = require('./rules');
 const ai = require('./ai');
+const menuAgent = require('./menu');
+// Spelling: US and UK English dictionaries plus common investment and web terms. Names and brands are not checked
+// (only lower-case words are), and a word a person marks as ignored is remembered for the website.
+const ALLOW = new Set(('giga gigaprojects fintech fintechs ecommerce startup startups edtech proptech healthtech agritech agrifood biotech medtech cleantech cybersecurity localisation localization localised localized onboarding dashboard dashboards login logout signup webinar webinars roadshow roadshows ecosystem ecosystems upskilling reskilling offtake downstream upstream midstream petrochemical petrochemicals desalination semiconductor semiconductors esg smes saudization saudisation nitaqat iqama zakat sukuk hajj umrah gcc mena misa cookies analytics microsite microsites chatbot chatbots metaverse blockchain hyperscale hyperscaler hyperscalers datacenter datacentres datacenters gigawatt gigawatts megawatt megawatts nearshoring reshoring greenfield brownfield brownfields offshore onshore incentivise incentivize incentivised incentivized licences licenses licence license mobilise mobilize programme programmes centre centres organisation organisations optimise optimize favour favourable colour honour labour behaviour judgement enrol enrolment fulfil fulfilment instalment whilst amongst towards transformative multimodal roadmap roadmaps sectoral subsector subsectors recaptcha investsaudi scalable stakeholder stakeholders workforce nationwide interoperability digitalization digitalisation digitization digitisation geospatial renewables decarbonization decarbonisation electrification gigaproject gigaprojects pharma opex capex headquartered upskill reskill omnichannel cloud saas paas iaas fintech insurtech regtech legaltech logtech foodtech traveltech gametech gaming esports netzero carbon biodiversity circularity recyclability').split(' '));
+function editDistance(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i].concat(Array(b.length).fill(0))); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[a.length][b.length]; }
+let speller = null;
+async function getSpeller() {
+  if (speller !== null) return speller;
+  try { const nspell = require('nspell'); const us = nspell((await import('dictionary-en')).default), uk = nspell((await import('dictionary-en-gb')).default);
+    speller = { ok: w => ALLOW.has(w) || us.correct(w) || uk.correct(w) || (w.endsWith("'s") && (us.correct(w.slice(0, -2)) || uk.correct(w.slice(0, -2)))), suggest: w => us.suggest(w).slice(0, 3) };
+  } catch (e) { speller = false; }
+  return speller;
+}
 
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const VIEWPORTS = {
@@ -107,7 +121,7 @@ async function clearOverlays(page) {
 // ---------- the run ----------
 async function runAudit(job, hooks = {}) {
   const t0 = Date.now();
-  const cfg = Object.assign({ maxPages: 25, viewports: ['desktop', 'laptop', 'tablet', 'mobile'], languages: 'auto', lenses: ['visual', 'content', 'links', 'seo', 'a11y', 'perf'], include: [], exclude: [], ignore: [],
+  const cfg = Object.assign({ maxPages: 25, viewports: ['desktop', 'laptop', 'tablet', 'mobile'], languages: 'auto', lenses: ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf'], include: [], exclude: [], ignore: [],
     ai: null, aiPages: 10, concurrency: 3, budgetMin: 45, sweepScreens: 10 }, job);
   const lens = l => cfg.lenses.includes(l);
   const start = normUrl(cfg.startUrl); if (!start) throw new Error('The start address is not valid.');
@@ -183,7 +197,7 @@ async function runAudit(job, hooks = {}) {
   const ctxFor = async (vp, lang) => {
     const k = vp + '|' + lang; if (contexts.has(k)) return contexts.get(k);
     const v = VIEWPORTS[vp];
-    const c = await browser.newContext({ viewport: { width: v.width, height: v.height }, isMobile: !!v.isMobile, hasTouch: !!v.hasTouch, deviceScaleFactor: 1, userAgent: v.isMobile ? MOBILE_UA : UA, locale: lang === 'ar' ? 'ar-SA' : 'en-US', ignoreHTTPSErrors: true, reducedMotion: 'reduce' });
+    const c = await browser.newContext({ viewport: { width: v.width, height: v.height }, isMobile: !!v.isMobile, hasTouch: !!v.hasTouch, deviceScaleFactor: 1, userAgent: v.isMobile ? MOBILE_UA : UA, locale: lang === 'ar' ? 'ar-SA' : 'en-US', ignoreHTTPSErrors: true, reducedMotion: 'no-preference' });
     await c.addInitScript(() => {
       window.__sf = { lcp: 0, cls: 0 };
       try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__sf.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
@@ -197,6 +211,12 @@ async function runAudit(job, hooks = {}) {
   const addPage = (u, depth) => { u = normUrl(u); if (!u || !allowed(u) || pages.has(u) || pages.size >= cfg.maxPages) return; pages.set(u, { url: u, alts: {}, depth }); };
   addPage(start, 0);
   const linkIndex = new Map(); // href -> { text, from:Set }
+  const menuHrefs = new Map();  // href -> 'Sectors > Mining', for links found in the main menu
+  const menuData = {};          // language -> menu tree, and 'mobile:<lang>' -> phone menu
+  const navSigs = {};           // language -> { signature -> [pages] }
+  const parity = {};            // page without /en or /ar -> { lang: counts }
+  const design = { fonts: {}, sizes: new Set(), buttons: {} };
+  let spellGroups = 0;
   const titles = new Map();    // lang|title -> [paths]
   const rawDone = new Set();
   let aiBudget = cfg.ai ? cfg.aiPages : 0;
@@ -294,6 +314,32 @@ async function runAudit(job, hooks = {}) {
           if (res.isNew) await shotFor(res, [Object.assign({ label: h.what }, await locate(page, h.sel) || h.rect)]);
         }
       }
+      // ----- design signals, image quality, page structure for EN/AR comparison -----
+      if (isMain && full.design) {
+        for (const [f, n] of Object.entries(full.design.fonts)) design.fonts[f] = (design.fonts[f] || 0) + n;
+        full.design.sizes.forEach(x => design.sizes.add(x));
+        for (const [k, b] of Object.entries(full.design.buttons)) { if (!design.buttons[k]) design.buttons[k] = Object.assign({ pages: new Set() }, b); design.buttons[k].pages.add(pathOf(url)); }
+        if (full.counts) { const base = pathOf(url).replace(LANG_RE, '') || '/'; (parity[base] = parity[base] || {})[L || 'default'] = Object.assign({ url }, full.counts); }
+        if (full.navSig != null) { const g = (navSigs[L] = navSigs[L] || {}); (g[full.navSig] = g[full.navSig] || []).push(pathOf(url)); }
+      }
+      if (lens('visual')) {
+        for (const im of (full.stretched || []).slice(0, 4)) { const res = add({ rule: 'image-stretched', scope: 'element', key: im.src.split('?')[0], selector: im.sel, title: 'Image is stretched (file ' + im.nat + ':1, shown ' + im.shown + ':1)', evidence: im }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Stretched' }, await locate(page, im.sel) || im.rect)]); }
+        for (const im of (full.blurry || []).slice(0, 4)) { const res = add({ rule: 'image-blurry', scope: 'element', key: im.src.split('?')[0], selector: im.sel, title: 'Image looks blurry: file is ' + im.file + ' px, shown ' + im.shownW + ' px wide', evidence: im }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Low resolution' }, await locate(page, im.sel) || im.rect)]); }
+      }
+      // ----- spelling (English pages) -----
+      if (isMain && lens('content') && full.words && Object.keys(full.words).length && spellGroups < 120) {
+        const sp = await getSpeller();
+        if (sp) {
+          // A word is reported only when the dictionary knows a word one typo away (two for long words): that is what real typos look like.
+          const bad = Object.entries(full.words).filter(([w]) => !sp.ok(w)).sort((a, b) => b[1].n - a[1].n).slice(0, 40)
+            .map(([w, info]) => [w, info, sp.suggest(w).filter(x => { const dd = editDistance(w, x.toLowerCase()); return dd === 1 || (dd === 2 && w.length >= 9); })]).filter(x => x[2].length).slice(0, 15);
+          for (const [w, info, sug] of bad) {
+            spellGroups++;
+            const res = add({ rule: 'spelling', scope: 'element', key: w, selector: info.sel, title: 'Possible spelling mistake: "' + w + '"' + (sug.length ? ' (did you mean "' + sug[0] + '"?)' : ''), fix: sug.length ? 'Change "' + w + '" to "' + sug[0] + '".' : '', evidence: { word: w, suggestions: sug, sentence: info.text } });
+            if (res.isNew) { const b = await page.getByText(w, { exact: false }).first().evaluate(el => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, null, { timeout: 2000 }).catch(() => null); await shotFor(res, b ? [Object.assign({ label: 'Spelling: ' + w }, b)] : []); }
+          }
+        }
+      }
       if (full.meta && isMain) {
         const m = full.meta;
         if (lens('seo')) {
@@ -368,6 +414,75 @@ async function runAudit(job, hooks = {}) {
         const own = failed.filter(f => { try { return new URL(f.url).hostname.endsWith(host.split('.').slice(-2).join('.')); } catch { return false; } });
         for (const f of own.slice(0, 10)) add({ rule: 'failed-request', scope: 'element', key: f.url.split('?')[0], severity: /script|stylesheet|document|fetch|xhr/.test(f.type) ? 'high' : 'medium', title: 'File failed to load (' + f.status + '): ' + f.url.split('?')[0].slice(-90), evidence: f }, false);
       }
+      // ----- menu and navigation agent: on the start page, once per language and screen type -----
+      if (lens('nav') && entry.depth === 0 && (isMain || isMobile)) {
+        live(isMobile ? 'Opening the phone menu' : 'Opening every menu and dropdown');
+        // A fresh tab at the top of the page, so the header is in its normal state and nothing is left open.
+        const mp = await c.ctx.newPage();
+        await mp.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await mp.waitForLoadState('load', { timeout: 20000 }).catch(() => {}); await sleep(1500);
+        await clearOverlays(mp); await sleep(600);
+        const shootM = async boxes => shoot(mp, boxes);
+        try {
+        if (isMain) {
+          const mr = await menuAgent.exploreDesktop(mp, shootM).catch(e => { log('menu agent', e.message); return null; });
+          if (mr) {
+            menuData[L || 'default'] = mr.tree.map(n => ({ label: n.label, href: n.href, opens: n.opens, children: n.children.map(c => ({ label: c.label, text: c.text, href: c.href })) }));
+            for (const n of mr.tree) { if (n.href) menuHrefs.set(n.href.split('#')[0], n.label); for (const c of n.children) if (c.href && /^https?:/.test(c.href)) { const h = c.href.split('#')[0]; menuHrefs.set(h, n.label + ' > ' + c.label); if (!linkIndex.has(h)) linkIndex.set(h, { text: c.label, from: new Set() }); linkIndex.get(h).from.add(pathOf(url)); } }
+            const where = (L === 'ar' ? 'Arabic' : 'English') + ' menu';
+            for (const pr of mr.problems) {
+              const ev = Object.assign({}, pr); delete ev.shot; let res = null;
+              if (pr.kind === 'no-menu') res = add({ rule: 'menu-missing', scope: 'site', key: L, title: 'No main menu found on the ' + vpName.toLowerCase() + ' (' + where + ')' }, false);
+              if (pr.kind === 'dead-item') res = add({ rule: 'menu-dead-item', scope: 'element', key: L + '|' + pr.item, title: where + ': "' + pr.item + '" does nothing when hovered or clicked', evidence: ev }, false);
+              if (pr.kind === 'dropdown-broken') res = add({ rule: 'menu-dropdown-broken', scope: 'element', key: L + '|' + pr.item, title: where + ': the "' + pr.item + '" dropdown does not open', evidence: ev }, false);
+              if (pr.kind === 'dead-child') res = add({ rule: 'menu-dead-child', scope: 'element', key: L + '|' + pr.item, title: where + ': ' + plural(pr.labels.length, 'link') + ' under "' + pr.item + '" have no real address, e.g. "' + pr.labels[0].slice(0, 50) + '"', evidence: ev }, false);
+              if (pr.kind === 'offscreen') res = add({ rule: 'menu-offscreen', scope: 'element', key: L + '|' + pr.item, title: where + ': the "' + pr.item + '" dropdown runs ' + pr.by + ' px off the screen', evidence: ev }, false);
+              if (pr.kind === 'duplicate') res = add({ rule: 'menu-duplicate', scope: 'element', key: L + '|' + pr.item, title: where + ': "' + pr.item + '" lists the same link twice: ' + pr.labels.join(', '), evidence: ev }, false);
+              if (pr.kind === 'empty-label') res = add({ rule: 'menu-empty-label', scope: 'element', key: L + '|' + pr.item, title: where + ': ' + plural(pr.count, 'link') + ' under "' + pr.item + '" have no text', evidence: ev }, false);
+              if (pr.kind === 'too-many') res = add({ rule: 'menu-too-many', scope: 'element', key: L, title: where + ' has ' + pr.count + ' top-level items', evidence: ev }, false);
+              if (pr.kind === 'label-clash') res = add({ rule: 'menu-label-clash', scope: 'element', key: L, title: where + ': ' + plural(pr.items.length, 'label') + ' lead to different pages, e.g. "' + pr.items[0].label + '"', evidence: ev }, false);
+              if (res && pr.shot && !res.group.shot) res.group.shot = pr.shot;
+            }
+            // English text inside the Arabic menu (dropdowns are hidden until opened, so the page scan misses them).
+            if (L === 'ar') { const eng = mr.tree.flatMap(n => [{ label: n.label, text: n.label, parent: '' }].concat(n.children.map(c => ({ label: c.label, text: c.text || c.label, parent: n.label })))).filter(x => /[A-Za-z]{3,}.*[A-Za-z]{3,}/.test(x.text) && !/[\u0600-\u06FF]/.test(x.label) || /[A-Za-z]{4,}\s+[A-Za-z]{4,}\s+[A-Za-z]{3,}/.test(x.text));
+              if (eng.length) { const n0 = mr.tree.find(n => n.children.some(c => eng.includes(c))); add({ rule: 'menu-untranslated', scope: 'element', key: 'ar', title: 'Arabic menu: ' + plural(eng.length, 'item') + ' show English text, e.g. "' + eng[0].text.replace(/[\u0600-\u06FF]+/g, '').trim().slice(0, 60) + '"', evidence: { samples: eng.slice(0, 12).map(x => (x.parent ? x.parent + ' > ' : '') + x.text.slice(0, 140)) } }, false).group.shot = (n0 && n0.shot) || null; } }
+          }
+        } else {
+          const mm = await menuAgent.exploreMobile(mp, shootM).catch(e => { log('phone menu agent', e.message); return null; });
+          if (mm) {
+            menuData['mobile:' + (L || 'default')] = { found: mm.found, links: mm.links || [] };
+            const where = (L === 'ar' ? 'Arabic' : 'English') + ' phone menu';
+            for (const pr of mm.problems) {
+              let res = null;
+              if (pr.kind === 'no-burger') res = add({ rule: 'menu-mobile-missing', scope: 'site', key: L, title: 'No menu button on phones (' + (L === 'ar' ? 'Arabic' : 'English') + ')' }, []);
+              if (pr.kind === 'burger-broken') res = add({ rule: 'menu-mobile-broken', scope: 'site', key: L, title: where + ' opens only ' + plural(pr.count, 'link'), evidence: { opened: pr.count } }, false);
+              if (pr.kind === 'burger-small') res = add({ rule: 'menu-mobile-small', scope: 'site', key: L, title: where + ': ' + plural(pr.count, 'link') + ' under 24 px tall, e.g. ' + pr.sample[0], evidence: pr }, false);
+              if (res && pr.shot && !res.group.shot) res.group.shot = pr.shot;
+              if (res && pr.kind === 'no-burger' && res.isNew) res.group.shot = await shoot(mp, []);
+            }
+          }
+        }
+          // Reduce motion: many visitors turn it on (iPhone and Windows settings). Content must still appear without animation.
+          if (lens('a11y')) {
+            const visibleText = () => { let n = 0; for (const el of document.body.querySelectorAll('*')) { let t = ''; for (const c of el.childNodes) if (c.nodeType === 3) t += c.nodeValue; t = t.trim(); if (!t) continue;
+              let ok = true; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) < 0.1) { ok = false; break; } } const r = el.getBoundingClientRect(); if (ok && r.width > 1 && r.height > 1 && r.right > 0 && r.left < innerWidth) n += t.length; } return n; };
+            const normal = await mp.evaluate(visibleText).catch(() => 0);
+            const rp = await c.ctx.newPage(); await rp.emulateMedia({ reducedMotion: 'reduce' });
+            try {
+              await rp.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await rp.waitForLoadState('load', { timeout: 20000 }).catch(() => {}); await sleep(1800); await clearOverlays(rp); await sleep(500);
+              const reduced = await rp.evaluate(visibleText).catch(() => 0), wide = await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 0);
+              let menuOk = true; if (isMobile) { const m2 = await menuAgent.exploreMobile(rp, async () => null).catch(() => null); const mNorm = menuData['mobile:' + (L || 'default')]; menuOk = !(m2 && m2.problems.some(p2 => p2.kind === 'burger-broken') && mNorm && (mNorm.links || []).length >= 3); }
+              const lost = normal > 400 ? 1 - reduced / normal : 0;
+              if (lost > 0.3 || !menuOk || wide > 40) {
+                const parts = []; if (lost > 0.3) parts.push(Math.round(lost * 100) + '% of the text does not appear'); if (!menuOk) parts.push('the menu does not open'); if (wide > 40) parts.push('the page is ' + wide + ' px wider than the screen');
+                await rp.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await sleep(1800); await clearOverlays(rp); await scrollTo(rp, 0);
+                const res = add({ rule: 'reduced-motion', scope: 'element', key: vp + '|' + L, severity: (!menuOk || lost > 0.5) ? 'critical' : 'high', title: 'With "reduce motion" turned on, ' + parts.join(' and ') + ' (' + vpName + (L ? ' ' + L.toUpperCase() : '') + ')',
+                  detail: 'Visible text with normal motion: ' + normal + ' characters; with reduce motion: ' + reduced + '. Content that only appears through an animation stays hidden for these visitors.', evidence: { normal, reduced, lostShare: Math.round(lost * 100), menuOpens: menuOk, extraWidth: wide } }, false);
+                if (res.isNew) res.group.shot = await rp.screenshot({ type: 'jpeg', quality: 62 }).catch(() => null);
+              }
+            } finally { await rp.close().catch(() => {}); }
+          }
+        } finally { await mp.close().catch(() => {}); }
+      }
       // ----- vision and language agents (only when an AI service is set up) -----
       if (cfg.ai && aiBudget > 0 && (isMain || isMobile)) {
         aiBudget -= isMain ? 1 : 0.5; await scrollTo(page, 0); await sleep(400);
@@ -404,8 +519,9 @@ async function runAudit(job, hooks = {}) {
         if (scrolled && !o.coverFixed) continue; // a section scrolling over pinned content is usually intended
         const fab = o.coverFixed && !o.sameBar && o.coverRect.w * o.coverRect.h < 130 * 130;
         const strong = o.coverFixed && !fab && (o.interactive || o.maxFrac >= 0.4);
-        const id = 'covered';
-        const res = add({ rule: id, scope: 'element', key: o.coverKey + '|' + o.targetKey, selector: o.targetSel, severity: fab ? 'low' : strong ? 'high' : 'medium',
+        // While scrolling, a bar over content of a pinned section is a layering problem, not a bar collision.
+        const id = scrolled && !o.targetBar && !o.sameBar ? 'covered-scroll' : 'covered';
+        const res = add({ rule: id, scope: 'element', key: o.coverKey + '|' + o.targetKey, selector: o.targetSel, severity: fab ? 'low' : id === 'covered-scroll' ? 'medium' : strong ? 'high' : 'medium',
           title: (fab ? 'Floating button' : o.coverName) + ' covers ' + (o.count > 1 ? plural(o.count, 'item') + ' in the ' + o.targetName.toLowerCase() : '"' + (o.samples[0] || o.targetName).slice(0, 50) + '"') + where,
           detail: 'Covered: ' + o.samples.slice(0, 5).map(s => '"' + s.slice(0, 40) + '"').join(', ') + '. Covering element: ' + o.coverSel + (o.z && o.z !== 'auto' ? ' (z-index ' + o.z + ')' : '') + '.', evidence: Object.assign({ scrollY: y || 0 }, o) });
         await shotFor(res, [Object.assign({ label: 'Covered' }, o.rect), Object.assign({ label: o.coverName }, o.coverRect)].slice(0, o.coverRect.h < 400 ? 2 : 1));
@@ -469,6 +585,8 @@ async function runAudit(job, hooks = {}) {
         if (r.status === 0 || r.status >= 500) { await sleep(4000); r = await get(href, { body: false, timeout: 30000 }); } // a busy server gets a second chance
         const verifyBlocked = ext && [401, 403, 405, 429, 999].includes(r.status), slow = r.status === 0 && /timeout|abort/i.test(r.error || '');
         if ((r.status >= 400 && !verifyBlocked) || (r.status === 0 && !ext)) {
+          const inMenu = menuHrefs.get(href) || menuHrefs.get(href.replace(/\/$/, ''));
+          if (inMenu && !slow) F.add({ rule: 'menu-link-broken', scope: 'element', key: href, url: origin + [...info.from][0], title: 'Menu link is broken (' + (r.status || r.error) + '): ' + inMenu + ' → ' + pathOf(href).slice(0, 80), evidence: { href, status: r.status || r.error, menu: inMenu, foundOn: [...info.from].slice(0, 15) } });
           F.add({ rule: ext ? 'broken-link-external' : 'broken-link', scope: 'element', key: href, url: origin + [...info.from][0], severity: slow ? 'medium' : undefined,
             title: slow ? 'Link did not respond within 30 s: "' + (info.text || href).slice(0, 50) + '" → ' + pathOf(href).slice(0, 80) : 'Broken link (' + (r.status || r.error) + '): "' + (info.text || href).slice(0, 50) + '" → ' + pathOf(href).slice(0, 80),
             evidence: { href, status: r.status || r.error, linkText: info.text, foundOn: [...info.from].slice(0, 15) } });
@@ -477,13 +595,32 @@ async function runAudit(job, hooks = {}) {
       };
       await pool(internal, 4, x => stop() ? null : check(x, false)); await pool(external, 6, x => stop() ? null : check(x, true)); // gentle on the site under test
     }
+    // ----- after every page: menu consistency and parity, EN/AR content parity, design consistency -----
+    if (lens('nav')) {
+      for (const [lg, groups] of Object.entries(navSigs)) { const list = Object.entries(groups).sort((a, b) => b[1].length - a[1].length); if (list.length > 1 && list[0][0]) { const odd = list.slice(1).flatMap(x => x[1]);
+        if (odd.length) F.add({ rule: 'menu-inconsistent', scope: 'element', key: lg, url: origin + odd[0], title: 'The ' + (lg === 'ar' ? 'Arabic' : 'English') + ' menu is different on ' + plural(odd.length, 'page'), evidence: { usual: list[0][0], different: list.slice(1, 4).map(x => ({ menu: x[0], pages: x[1].slice(0, 8) })) } }); } }
+      const en = menuData.en, ar = menuData.ar;
+      if (en && ar) { const diffs = []; if (en.length !== ar.length) diffs.push('top-level items: English ' + en.length + ', Arabic ' + ar.length); en.forEach((n, i) => { const m = ar[i]; if (m && Math.abs(n.children.length - m.children.length) >= 2) diffs.push('"' + n.label + '": English ' + n.children.length + ' links, Arabic ' + m.children.length); });
+        if (diffs.length) F.add({ rule: 'menu-parity', scope: 'site', key: 'en-ar', url: start, title: 'English and Arabic menus differ: ' + diffs[0], evidence: { differences: diffs } }); }
+    }
+    if (lens('content')) for (const [base, v] of Object.entries(parity)) {
+      if (!v.en || !v.ar) continue; const out = [];
+      for (const [k, name, min] of [['sections', 'sections', 3], ['h2', 'headings', 3], ['img', 'images', 3], ['links', 'links', 10], ['forms', 'forms', 1]]) { const a = v.en[k], b = v.ar[k], hi = Math.max(a, b); if (Math.abs(a - b) >= min && Math.abs(a - b) / hi >= 0.3) out.push({ name, en: a, ar: b }); }
+      if (out.length) { const fewer = out[0].ar < out[0].en ? 'Arabic' : 'English'; F.add({ rule: 'lang-parity', scope: 'page', url: v[fewer === 'Arabic' ? 'ar' : 'en'].url, title: fewer + ' version of ' + base + ' has fewer ' + out.map(o => o.name + ' (' + (fewer === 'Arabic' ? o.ar + ' vs ' + o.en : o.en + ' vs ' + o.ar) + ')').join(', '), evidence: { english: v.en, arabic: v.ar } }); }
+    }
+    if (lens('visual')) {
+      const fonts = Object.entries(design.fonts).sort((a, b) => b[1] - a[1]);
+      if (fonts.length > 3) F.add({ rule: 'design-fonts', scope: 'site', key: 'fonts', url: start, title: fonts.length + ' different fonts in use: ' + fonts.slice(0, 5).map(f => f[0]).join(', '), evidence: { fonts: fonts.slice(0, 12).map(f => f[0] + ' (' + f[1] + ' text elements)') } });
+      if (design.sizes.size > 14) F.add({ rule: 'design-sizes', scope: 'site', key: 'sizes', url: start, title: design.sizes.size + ' different text sizes in use', evidence: { sizes: [...design.sizes].sort((a, b) => a - b).map(x => x + ' px') } });
+      const btns = Object.values(design.buttons); if (btns.length > 6) F.add({ rule: 'design-buttons', scope: 'site', key: 'buttons', url: start, title: btns.length + ' different button styles in use', evidence: { examples: btns.sort((a, b) => b.n - a.n).slice(0, 12).map(b => '"' + (b.label || '').slice(0, 30) + '" on ' + b.pages.size + ' page(s)') } });
+    }
     if (lens('seo')) for (const [k, set] of titles) if (set.size > 1) F.add({ rule: 'title-duplicate', scope: 'element', key: k, url: origin + [...set][0], title: plural(set.size, 'page') + ' share the title "' + k.split('|').slice(1).join('|').slice(0, 60) + '"', evidence: { pages: [...set] } });
     if (overTime()) notes.push('Stopped at the time limit of ' + cfg.budgetMin + ' minutes; results cover the pages checked so far.');
   } finally { await browser.close().catch(() => {}); }
 
   const list = F.list().map(f => { delete f._wantShot; return f; });
   const counts = {}; for (const s of SEV) counts[s] = list.filter(f => f.severity === s && !f.ignored).length;
-  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
+  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), menu: menuData, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
 

@@ -110,8 +110,8 @@ function scan(opts) {
       // Lowest shared container of the covered elements, to name what is being covered.
       let box = g.targets[0].el; while (box && !g.targets.every(t => box.contains(t.el))) box = box.parentElement;
       const crr = g.cover.getBoundingClientRect();
-      const pc = positioned(g.cover), sameBar = !!pc && pc === positioned(g.targets[0].el);
-      out.occluded.push({ coverName: name(g.cover), coverSel: sel(g.cover), coverKey: key(g.cover), coverFixed, overlay, sameBar, coverRect: R(crr), z: cs.zIndex,
+      const pc = positioned(g.cover), pt = positioned(g.targets[0].el), sameBar = !!pc && pc === pt, targetBar = !!pt && pt.getBoundingClientRect().height < H * 0.45;
+      out.occluded.push({ coverName: name(g.cover), coverSel: sel(g.cover), coverKey: key(g.cover), coverFixed, overlay, sameBar, targetBar, coverRect: R(crr), z: cs.zIndex,
         targetName: box ? name(box) : 'content', targetKey: box ? key(box) : '', targetSel: box ? sel(box) : '', count: g.targets.length,
         samples: g.targets.slice(0, 6).map(t => label(t.el)).filter(Boolean), maxFrac: Math.max(...g.targets.map(t => t.frac)), interactive: g.targets.some(t => t.inter),
         rect: R({ left: u.left, top: u.top, width: u.right - u.left, height: u.bottom - u.top }) });
@@ -258,8 +258,16 @@ function scan(opts) {
     out.smallText = [...st.values()].slice(0, 30);
   }
 
-  // ----- 8. Broken images -----
+  // ----- 8. Broken, stretched and blurry images -----
   if (opts.images) {
+    out.stretched = []; out.blurry = [];
+    for (const img of document.images) {
+      if (!img.complete || !img.naturalWidth || !visible(img) || /\.svg(\?|$)/i.test(img.currentSrc || img.src)) continue;
+      const r = img.getBoundingClientRect(), s2 = css(img); if (r.width < 80 || r.height < 60) continue;
+      const nat = img.naturalWidth / img.naturalHeight, shown = r.width / r.height;
+      if (/fill|none/.test(s2.objectFit) && s2.objectFit !== 'none' && Math.abs(nat - shown) / nat > 0.18 && out.stretched.length < 10) out.stretched.push({ src: (img.currentSrc || img.src).slice(0, 300), sel: sel(img), key: key(img), nat: Math.round(nat * 100) / 100, shown: Math.round(shown * 100) / 100, rect: R(r), absTop: Math.round(r.top + scrollY) });
+      if (img.naturalWidth < r.width * 0.7 && r.width > 200 && out.blurry.length < 10) out.blurry.push({ src: (img.currentSrc || img.src).slice(0, 300), sel: sel(img), key: key(img), file: img.naturalWidth + '×' + img.naturalHeight, shownW: Math.round(r.width), rect: R(r), absTop: Math.round(r.top + scrollY) });
+    }
     for (const img of document.images) { if (!img.complete || img.naturalWidth > 0) continue; const s = css(img); if (!visible(img, s)) continue; const src = img.currentSrc || img.src; if (!src) continue;
       const r = img.getBoundingClientRect(); out.brokenImages.push({ src: src.slice(0, 300), sel: sel(img), key: key(img), alt: img.alt || '', rect: R(r), absTop: Math.round(r.top + scrollY) }); if (out.brokenImages.length > 20) break; }
   }
@@ -290,6 +298,23 @@ function scan(opts) {
       if (lang.startsWith('en') && AR.test(t) && latin < 3 && t.length > 3) wrongScript.push({ text: t.slice(0, 100), sel: sel(c.el), key: key(c.el), rect: R(c.r), absTop: Math.round(c.r.top + scrollY) });
     }
     out.language = { lang, dir, untranslated: untranslated.slice(0, 40), untranslatedCount: untranslated.length, wrongScript: wrongScript.slice(0, 20), wrongScriptCount: wrongScript.length };
+    // Words for the spelling check (English pages): lower-case words only, so names and brands are left alone.
+    const words = {};
+    if (lang.startsWith('en')) for (const c of cands) {
+      if (!c.t || c.el.closest('script,style,code,pre,[translate=no],[class*="lang" i]')) continue;
+      for (const w of c.t.replace(/https?:\/\/\S+|\S+@\S+/g, ' ').match(/(?:^|[\s(“"'])([a-z][a-z]{3,}(?:'[a-z]+)?)(?=[\s.,;:!?)”"']|$)/g) || []) {
+        const word = w.trim().replace(/^[(“"']/, ''); if (!words[word]) words[word] = { n: 0, sel: sel(c.el), text: c.t.slice(0, 120) }; words[word].n++;
+        if (Object.keys(words).length > 4000) break;
+      }
+    }
+    // Design signals: fonts, text sizes and button styles in use.
+    const fonts = {}, sizes = {}, buttons = {};
+    for (const c of cands) { if (!c.t) continue; const f = (c.s.fontFamily || '').split(',')[0].replace(/["']/g, '').trim().toLowerCase(); if (f && !/icon|awesome|material|glyph|symbol/.test(f)) fonts[f] = (fonts[f] || 0) + 1; sizes[Math.round(parseFloat(c.s.fontSize))] = 1; }
+    for (const b of document.querySelectorAll('button,a[class*="btn" i],a[class*="button" i],[role=button]')) { if (!visible(b)) continue; const s2 = css(b); if (alpha(s2.backgroundColor) < 0.2 && parseFloat(s2.borderTopWidth) < 1) continue; const k = s2.backgroundColor + '|' + Math.round(parseFloat(s2.borderTopLeftRadius)) + '|' + Math.round(b.getBoundingClientRect().height / 4) * 4; if (!buttons[k]) buttons[k] = { label: label(b), sel: sel(b), n: 0 }; buttons[k].n++; }
+    const navEl = document.querySelector('header nav, [role=banner] nav, nav');
+    const navSig = navEl ? [...navEl.querySelectorAll('a,button')].filter(x => { const r = x.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.top < 260; }).map(x => ((x.innerText || '').trim().split('\n')[0] || '').trim()).filter(t => t.length > 1).slice(0, 16).join(' | ') : '';
+    const counts = { h2: document.querySelectorAll('h2').length, h3: document.querySelectorAll('h3').length, img: [...document.images].filter(i => visible(i)).length, links: document.querySelectorAll('main a[href], a[href]').length, sections: document.querySelectorAll('section,article').length, buttons: document.querySelectorAll('button').length, forms: document.forms.length };
+    out.words = words; out.design = { fonts, sizes: Object.keys(sizes).map(Number), buttons }; out.navSig = navSig; out.counts = counts;
     const h1 = [...document.querySelectorAll('h1')].filter(h => visible(h));
     out.meta = { title: document.title, h1: h1.length, h1Text: h1.map(h => h.innerText.trim().slice(0, 100)), textLength: (document.body.innerText || '').length, domSize: all.length,
       alternates: [...document.querySelectorAll('link[rel=alternate][hreflang]')].map(l => ({ lang: l.hreflang, href: l.href })) };

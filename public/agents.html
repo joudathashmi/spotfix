@@ -164,6 +164,9 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 .live.fs .lvsev{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);margin:12px 0}
 .lvs.sp{display:none}.live.fs .lvs.sp{display:block}
 .live.fs .lvtitle{font-size:20px;letter-spacing:-.01em}
+.menuv{margin:6px 0 14px}.mlang{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin:8px 0 6px}
+.mtree{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}.mcol{flex:0 0 180px;border:1px solid var(--line);border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:3px;background:#fafbfd}
+.mcol b{font-size:13px}.mcol small{color:var(--muted);font-size:11px;margin-bottom:4px}.mcol span{font-size:12px;color:#344054;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mcol span.nolink{color:var(--red)}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
@@ -189,6 +192,7 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
           <label class="opt"><input type="checkbox" value="tablet" checked>Tablet <small>768</small></label>
           <label class="opt"><input type="checkbox" value="mobile" checked>Phone <small>390</small></label></div></div>
         <div class="full"><span class="l">Agents</span><div class="opts" id="lenses">
+          <label class="opt"><input type="checkbox" value="nav" checked>Menu And Navigation</label>
           <label class="opt"><input type="checkbox" value="visual" checked>Visual And Responsive</label>
           <label class="opt"><input type="checkbox" value="content" checked>Arabic, RTL And Content</label>
           <label class="opt"><input type="checkbox" value="links" checked>Links And Errors</label>
@@ -210,8 +214,9 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
       <h2 id="sh">The Agents</h2>
       <div class="status"><span class="dot" id="wdot"></span><span id="wtext">Checking the agents…</span></div>
       <div class="agents">
+        <div class="ag"><b>Menu</b>Opens every menu and dropdown, maps the structure, finds broken menu links, dropdowns that do not open, English in the Arabic menu, phone menu problems</div>
         <div class="ag"><b>Visual</b>Covered elements, header and sub-menu overlap, stray lines, text cut off, sideways scroll, empty areas, broken images</div>
-        <div class="ag"><b>Arabic And Content</b>English left on Arabic pages, RTL direction, missing translations, test text, typos in spacing</div>
+        <div class="ag"><b>Arabic And Content</b>Spelling, English left on Arabic pages, English and Arabic pages that differ, RTL direction, missing translations, test text</div>
         <div class="ag"><b>Links</b>Pages that do not open, broken links, links to nowhere, JavaScript errors, failed files</div>
         <div class="ag"><b>Search And AI</b>robots.txt, sitemap, llms.txt, titles, descriptions, schema and hreflang in the raw HTML</div>
         <div class="ag"><b>Accessibility</b>WCAG 2.2 AA checks with axe-core, small text on phones</div>
@@ -237,7 +242,7 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)}, A="/__review/api/admin/agents";
-var LENS={visual:"Visual",content:"Arabic And Content",links:"Links",seo:"Search And AI",a11y:"Accessibility",perf:"Speed"};
+var LENS={nav:"Menu",visual:"Visual",content:"Arabic And Content",links:"Links",seo:"Search And AI",a11y:"Accessibility",perf:"Speed"};
 var SEV=["critical","high","medium","low"], state={runs:[],sites:[],cur:null,findings:[],filter:{lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:""}}, timer=null, detailTimer=null;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function api(path,opt){opt=opt||{};return fetch(A+path,{method:opt.method||"GET",headers:opt.body?{"content-type":"application/json"}:{},body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("Error "+r.status));return j})})}
@@ -312,6 +317,7 @@ function paintDetail(scroll){
   var h='<div class="dhead"><div><h2>Run #'+r.id+' <span class="pill '+r.status+'">'+r.status+'</span></h2><div class="meta">'+esc(r.site_name||"")+' · '+esc(r.start_url)+' · started by '+esc(r.by_name||"a schedule")+' '+ago(r.created_at)
     +(s.pages?' · '+s.pages+' pages · '+(s.viewports||[]).join(", ")+' · '+(s.languages||[]).join(", ").toUpperCase()+' · '+dur(s.durationMs):'')+(s.ai?' · with AI review':'')+'</div></div><div class="sp">'
     +(r.status==="running"||r.status==="queued"?'<button class="btn d" id="cancel">Stop</button>':'')
+    +(r.status==="done"?'<a class="btn" href="'+A+'/runs/'+r.id+'/export/pptx" download>⬇ PowerPoint</a><a class="btn" href="'+A+'/runs/'+r.id+'/export/docx" download>⬇ Word Report</a><a class="btn" href="'+A+'/runs/'+r.id+'/export/xlsx" download>⬇ Excel</a>':'')
     +(hi?'<button class="btn p" id="fileHi">File '+hi+' High And Critical</button>':'')
     +(r.status!=="running"?'<button class="btn d" id="del">Delete Run</button>':'')+'</div></div>';
   if(r.status==="running"||r.status==="queued"){var p=r.progress||{},pct=p.total?Math.round(100*p.done/p.total):0;h+='<div style="margin:14px 0"><div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase" style="margin-top:6px">'+esc(r.status==="queued"?"Waiting for an agent to pick this up":(p.phase||"")+" · "+(p.current||"")+" · "+(p.findings||0)+" found so far")+'</div></div>'}
@@ -321,6 +327,9 @@ function paintDetail(scroll){
   if(c){h+='<div class="cmp">'+(c.prevRun?'<span class="phase" style="align-self:center">Compared with run #'+c.prevRun+':</span>':'<span class="phase" style="align-self:center">First run for this address, so everything is new.</span>')
     +'<button class="chip newc" data-trend="new" aria-pressed="'+(state.filter.trend==="new")+'"><b>'+c.new+'</b>New</button><button class="chip" data-trend="recurring" aria-pressed="'+(state.filter.trend==="recurring")+'"><b>'+c.recurring+'</b>Still There</button><span class="chip fixc" style="cursor:default"><b>'+c.fixed.length+'</b>Fixed</span></div>'}
   if(s.notes&&s.notes.length)h+='<p class="phase">'+s.notes.map(esc).join(" ")+'</p>';
+  var mn=s.menu||{},mk=Object.keys(mn).filter(function(k){return k.indexOf("mobile:")<0});
+  if(mk.length){h+='<details class="menuv"><summary class="l" style="cursor:pointer;margin-bottom:8px">Menu Structure The Agents Found</summary>'+mk.map(function(k){return '<div class="mlang">'+esc(k.toUpperCase())+'</div><div class="mtree">'+mn[k].filter(function(n){return n.label}).map(function(n){return '<div class="mcol"><b dir="auto">'+esc(n.label)+'</b><small>'+(n.opens==="none"?(n.href?"Direct link":"Nothing opens"):"Opens on "+esc(n.opens)+" · "+n.children.length+" links")+'</small>'+n.children.slice(0,16).map(function(c){return '<span dir="auto" class="'+(c.href?"":"nolink")+'" title="'+esc(c.href||"No address")+'">'+esc(c.label)+'</span>'}).join("")+(n.children.length>16?'<span>+'+(n.children.length-16)+' more</span>':'')+'</div>'}).join("")+'</div>'}).join("")
+    +Object.keys(mn).filter(function(k){return k.indexOf("mobile:")===0}).map(function(k){var m=mn[k];return '<p class="phase">Phone menu ('+esc(k.split(":")[1].toUpperCase())+'): '+(m.found?m.links.length+" items open from the menu button":"no menu button found")+'</p>'}).join("")+'</details>'}
   var vps=[],langs=[];F.forEach(function(f){(f.viewports||[]).forEach(function(v){if(vps.indexOf(v)<0)vps.push(v)});(f.langs||[]).forEach(function(v){if(v&&langs.indexOf(v)<0)langs.push(v)})});
   h+='<div class="filters"><select id="fsev" aria-label="Severity"><option value="">All severities</option>'+SEV.map(function(x){return '<option value="'+x+'"'+(state.filter.sev===x?" selected":"")+'>'+x[0].toUpperCase()+x.slice(1)+'</option>'}).join("")+'</select>'
     +'<select id="fstate" aria-label="State"><option value="open"'+(state.filter.state==="open"?" selected":"")+'>To review</option><option value="filed"'+(state.filter.state==="filed"?" selected":"")+'>Filed to the board</option><option value="ignored"'+(state.filter.state==="ignored"?" selected":"")+'>Ignored</option><option value="all"'+(state.filter.state==="all"?" selected":"")+'>Everything</option></select>'

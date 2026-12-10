@@ -3,6 +3,31 @@
 // a11y (accessibility), perf (speed). Severity: critical, high, medium, low.
 const R = (lens, severity, why, fix, ref) => ({ lens, severity, why, fix, ref: ref || '' });
 const RULES = {
+  // ----- menu and navigation -----
+  'menu-missing': R('nav', 'high', 'No main menu was found at the top of the page, so visitors cannot find their way around.', 'Add a visible main menu in the header, marked up as <nav>.'),
+  'menu-dead-item': R('nav', 'high', 'A main menu item does nothing when hovered or clicked.', 'Give the item a destination, or make it open its dropdown.'),
+  'menu-dropdown-broken': R('nav', 'critical', 'A menu item shows a dropdown arrow but nothing opens on hover or click.', 'Fix the dropdown script or styles so the submenu opens on hover and on click (and on keyboard Enter).'),
+  'menu-dead-child': R('nav', 'medium', 'Links in a dropdown have no real address. Search engines cannot follow them and visitors cannot open them in a new tab.', 'Use real <a href> addresses for every menu link instead of click handlers.'),
+  'menu-link-broken': R('nav', 'critical', 'A link in the main menu leads to a page that does not open. Menu links are the most used links on the site.', 'Point the menu link to the right page, or publish the page.'),
+  'menu-offscreen': R('nav', 'high', 'A dropdown opens partly outside the screen, so some of its links cannot be seen or clicked.', 'Align the dropdown to the screen edge, or limit its width.'),
+  'menu-duplicate': R('nav', 'low', 'The same label appears more than once in one dropdown.', 'Remove or rename the duplicate links.'),
+  'menu-empty-label': R('nav', 'medium', 'Menu links without any text or label.', 'Give each link visible text or an aria-label.'),
+  'menu-too-many': R('nav', 'low', 'The main menu has many top-level items, which makes choosing harder.', 'Group items so the main menu has about 5 to 8 entries.'),
+  'menu-label-clash': R('nav', 'medium', 'The same menu label leads to different pages in different places, which confuses visitors.', 'Use one destination per label, or rename one of them.'),
+  'menu-parity': R('nav', 'medium', 'The English and Arabic menus do not have the same structure.', 'Make both menus carry the same items in the same groups.'),
+  'menu-untranslated': R('nav', 'high', 'The Arabic menu shows English text.', 'Translate the listed menu items and descriptions.'),
+  'menu-inconsistent': R('nav', 'medium', 'The main menu is not the same on every page.', 'Use one shared header component on every page.'),
+  'menu-mobile-missing': R('nav', 'critical', 'On a phone there is no menu button, so visitors cannot reach the other pages.', 'Add a menu button (hamburger) that opens the full menu on phones.'),
+  'menu-mobile-broken': R('nav', 'critical', 'The phone menu button does not open a usable menu.', 'Fix the phone menu so it opens and lists every main section.'),
+  'menu-mobile-small': R('nav', 'medium', 'Links in the phone menu are too small to tap reliably.', 'Make each phone menu link at least 44 pixels tall.'),
+  // ----- more content and design checks -----
+  'spelling': R('content', 'medium', 'A word on the page looks misspelled.', 'Correct the spelling. If the word is a correct name or term, mark the finding as ignored and it will not come back.'),
+  'lang-parity': R('content', 'medium', 'The English and Arabic versions of this page have clearly different content (sections, images or links), so one language is missing content.', 'Compare both versions and add what is missing.'),
+  'image-stretched': R('visual', 'medium', 'An image is shown with different proportions than the file, so it looks stretched or squashed.', 'Use object-fit: cover or keep the original proportions.'),
+  'image-blurry': R('visual', 'low', 'An image file is much smaller than the space it fills, so it looks blurry, especially on sharp screens.', 'Upload an image at least as wide as it is shown, ideally twice for sharp screens.'),
+  'design-fonts': R('visual', 'low', 'Many different fonts are used across the site, which looks inconsistent.', 'Limit the site to one or two font families from the design system.'),
+  'design-sizes': R('visual', 'low', 'Many different text sizes are used, which suggests styles are not coming from the design system.', 'Use the type scale from the design system.'),
+  'design-buttons': R('visual', 'low', 'Buttons come in many different styles across the site.', 'Use the button styles from the design system only.'),
   // ----- visual -----
   'covered': R('visual', 'high', 'Visitors cannot read or press something that another element is drawn on top of.', 'Fix the stacking order (z-index) or the spacing so nothing sits on top of the covered text or control. Check again while scrolling.'),
   'covered-scroll': R('visual', 'medium', 'Content layers overlap while the page scrolls, so text is partly hidden at some scroll positions.', 'Check the sticky and pinned sections at this scroll position; give the next section a solid background or adjust the pin end point.'),
@@ -55,6 +80,7 @@ const RULES = {
   'llms-test-content': R('seo', 'medium', 'The llms.txt file lists test pages, which AI assistants may learn from.', 'Remove test pages from llms.txt and from the content system.'),
   // ----- accessibility -----
   'tap-target': R('a11y', 'medium', 'Buttons and links are too small to tap reliably on a phone (under 24 by 24 pixels).', 'Make each tap area at least 24 by 24 pixels, ideally 44 by 44.', 'WCAG 2.2 SC 2.5.8'),
+  'reduced-motion': R('a11y', 'high', 'Many visitors turn on "reduce motion" in their phone or computer settings. For them, content that only appears through an animation stays hidden, and menus that rely on a sliding animation may not open.', 'Show content by default and only add the animation when motion is allowed, using @media (prefers-reduced-motion: no-preference). Test with the setting on.', 'WCAG 2.2 SC 2.3.3 and 1.3.1'),
   'small-text': R('a11y', 'low', 'Text is smaller than 12 pixels on a phone and hard to read.', 'Use at least 12 pixels, ideally 14 or more, for body text on phones.'),
   'axe': R('a11y', 'medium', 'The page fails an accessibility rule, which makes it hard or impossible to use for some visitors.', 'Follow the fix in the evidence for each listed element.'),
   // ----- speed -----
@@ -65,7 +91,7 @@ const RULES = {
   'big-image': R('perf', 'low', 'Images are much larger in file size than needed.', 'Resize to the displayed size and compress (WebP or AVIF).'),
   'slow-response': R('perf', 'medium', 'The server takes long to send the first byte of the page.', 'Check server caching and the CDN for this page.'),
 };
-const LENSES = { visual: 'Visual and responsive', content: 'Arabic, RTL and content', links: 'Links and errors', seo: 'Search and AI discoverability', a11y: 'Accessibility', perf: 'Speed' };
+const LENSES = { nav: 'Menu and navigation', visual: 'Visual and responsive', content: 'Arabic, RTL and content', links: 'Links and errors', seo: 'Search and AI discoverability', a11y: 'Accessibility', perf: 'Speed' };
 const SEV = ['critical', 'high', 'medium', 'low'];
 const rule = id => RULES[id] || (id.startsWith('axe-') ? RULES.axe : { lens: 'visual', severity: 'medium', why: '', fix: '' });
 module.exports = { RULES, LENSES, SEV, rule };
