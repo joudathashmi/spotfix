@@ -752,7 +752,7 @@ async function agentAddSite(origin, me, req) {
   await loadSites();
   return [...ST().SITES.values()].find(x => x.url.origin === origin);
 }
-const agents = require('./agentsHub')({ q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard, addSite: agentAddSite });
+const agents = require('./agentsHub')({ q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard, addSite: agentAddSite, orgNow });
 
 async function tool(req, res, u) {
   const p = u.pathname.slice(P.length) || '/', m = req.method;

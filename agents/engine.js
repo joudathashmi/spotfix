@@ -32,7 +32,7 @@ function swapLang(u, to) { const x = new URL(u); if (!LANG_RE.test(x.pathname)) 
 
 // ---------- findings store: the same problem on many pages and screen sizes becomes one finding ----------
 class Findings {
-  constructor(ignore) { this.map = new Map(); this.ignore = new Set(ignore || []); }
+  constructor(ignore, onNew) { this.map = new Map(); this.ignore = new Set(ignore || []); this.onNew = onNew; }
   // scope: 'element' groups across pages by key; 'page' keeps one per page; 'site' is one for the whole site.
   add(f) {
     const r = rule(f.rule), scopeKey = f.scope === 'page' ? pathOf(f.url) + '|' : f.scope === 'site' ? 'site|' : '';
@@ -44,6 +44,7 @@ class Findings {
         url: f.url, path: f.url ? pathOf(f.url) : '', viewport: f.vp || '', lang: f.lang || '', selector: f.selector || '', rect: f.rect || null, evidence: f.evidence || {},
         pages: new Set(), viewports: new Set(), langs: new Set(), occurrences: 0, shot: null, source: f.source || 'rules', confidence: f.confidence == null ? null : f.confidence, ignored: this.ignore.has(fp) };
       this.map.set(fp, g);
+      if (this.onNew && !g.ignored) setTimeout(() => { try { this.onNew(g); } catch {} }, 1500);
     }
     if (sevRank(f.severity || r.severity) < sevRank(g.severity)) { g.severity = f.severity || r.severity; if (f.title && f.metric == null) g.title = f.title; }
     if (f.metric != null && (g.metric == null || f.metric > g.metric)) { g.metric = f.metric; g.title = f.title; g.evidence = Object.assign({}, f.evidence, { worstPage: f.url ? pathOf(f.url) : '' }); g.url = f.url; g.path = f.url ? pathOf(f.url) : g.path; }
@@ -111,7 +112,15 @@ async function runAudit(job, hooks = {}) {
   const lens = l => cfg.lenses.includes(l);
   const start = normUrl(cfg.startUrl); if (!start) throw new Error('The start address is not valid.');
   const origin = new URL(start).origin, host = new URL(start).hostname;
-  const F = new Findings(cfg.ignore), notes = [];
+  const F = new Findings(cfg.ignore, g => hooks.onFinding && hooks.onFinding(g)), notes = [];
+  // Live view: a frame from each agent's browser now and then, only while someone is watching.
+  const lastFrame = {};
+  async function frame(page, slot, meta, buf) {
+    if (!hooks.onFrame || (hooks.wantFrames && !hooks.wantFrames())) return;
+    const now = Date.now(); if (!buf && now - (lastFrame[slot] || 0) < 2200) return; lastFrame[slot] = now;
+    if (!buf) buf = await page.screenshot({ type: 'jpeg', quality: 45, timeout: 5000 }).catch(() => null);
+    if (buf) hooks.onFrame(buf, Object.assign({ slot }, meta));
+  }
   const budget = cfg.budgetMin * 60e3, overTime = () => Date.now() - t0 > budget;
   const stop = () => (hooks.shouldStop && hooks.shouldStop()) || overTime();
   let lastProg = 0; const state = { phase: 'Starting', done: 0, total: 1, pages: 0, renders: 0, current: '', aiCalls: 0 };
@@ -193,7 +202,7 @@ async function runAudit(job, hooks = {}) {
   let aiBudget = cfg.ai ? cfg.aiPages : 0;
 
   // One page at one screen size in one language.
-  async function render(entry, vp, lang, discover) {
+  async function render(entry, vp, lang, discover, slot = 0) {
     const url = lang === (primary || 'default') ? entry.url : (entry.alts[lang] || swapLang(entry.url, lang));
     if (!url) return;
     const isMain = vp === mainVp, isMobile = !!VIEWPORTS[vp].isMobile, vpName = VIEWPORTS[vp].name, L = lang === 'default' ? '' : lang;
@@ -205,7 +214,8 @@ async function runAudit(job, hooks = {}) {
     page.on('response', r => { const s = r.status(); if (s >= 400 && r.request().resourceType() !== 'document') failed.push({ url: r.url().slice(0, 300), status: s, type: r.request().resourceType() }); });
     page.on('requestfailed', r => { const t = r.failure() && r.failure().errorText || ''; if (!/ERR_ABORTED|NS_BINDING_ABORTED|ERR_BLOCKED_BY_CLIENT/.test(t)) failed.push({ url: r.url().slice(0, 300), status: t.slice(0, 60), type: r.resourceType() }); });
     const add = (f, boxes) => { const { group, isNew } = F.add(Object.assign({ url, vp: vpName, lang: L }, f)); if (isNew && boxes !== false) group._wantShot = boxes || (f.rect ? [Object.assign({ label: f.shotLabel || '' }, f.rect)] : []); return { group, isNew }; };
-    const shotFor = async (res, boxes) => { if (res && !res.group.ignored && !res.group.shot) res.group.shot = await shoot(page, boxes || res.group._wantShot || []); };
+    const live = (action, extra) => frame(page, slot, Object.assign({ url: pathOf(url), vp: vpName, lang: L, action }, extra || {}));
+    const shotFor = async (res, boxes) => { if (res && !res.group.ignored && !res.group.shot) { res.group.shot = await shoot(page, boxes || res.group._wantShot || []); if (res.group.shot) frame(page, slot, { url: pathOf(url), vp: vpName, lang: L, action: 'Found', title: res.group.title, severity: res.group.severity }, res.group.shot); } };
     try {
       const t1 = Date.now();
       let resp = null;
@@ -218,6 +228,7 @@ async function runAudit(job, hooks = {}) {
       }
       await page.waitForLoadState('load', { timeout: 20000 }).catch(() => {});
       await sleep(1300);
+      live('Opened the page');
       const perfNow = lens('perf') && (isMain || isMobile) ? await page.evaluate(() => { const n = performance.getEntriesByType('navigation')[0] || {}; const res = performance.getEntriesByType('resource');
           const big = res.filter(r => r.initiatorType === 'img' && r.encodedBodySize > 400e3).map(r => ({ url: r.name.slice(0, 200), kb: Math.round(r.encodedBodySize / 1024) })).sort((a, b) => b.kb - a.kb).slice(0, 8);
           return { lcp: Math.round(window.__sf ? window.__sf.lcp : 0), cls: window.__sf ? Math.round(window.__sf.cls * 1000) / 1000 : 0, html: n.encodedBodySize || 0, htmlDecoded: n.decodedBodySize || 0, total: res.reduce((s, r) => s + (r.transferSize || r.encodedBodySize || 0), n.transferSize || 0), requests: res.length, big }; }).catch(() => null) : null;
@@ -242,7 +253,7 @@ async function runAudit(job, hooks = {}) {
       const maxY = Math.min(docH - vh, vh * cfg.sweepScreens), checkAt = new Set([0.7, 1.6, 3, 5, 8].map(f => Math.round(f * vh)).filter(y => y <= maxY));
       for (let y = Math.round(vh * 0.7); y <= maxY + 1; y += Math.round(vh * 0.7)) {
         if (stop()) break;
-        await scrollTo(page, y); await sleep(220);
+        await scrollTo(page, y); await sleep(220); live('Scrolling and checking the layout');
         const near = [...checkAt].find(cy => Math.abs(cy - y) < vh * 0.36);
         if (near != null && lens('visual')) {
           checkAt.delete(near); await sleep(350);
@@ -256,7 +267,7 @@ async function runAudit(job, hooks = {}) {
       await scrollTo(page, Math.max(0, docH)); await sleep(900);
       // ----- whole page after everything loaded: empty areas, images, text, language, links, phone checks -----
       const full = await page.evaluate(scan, { empty: lens('visual'), images: lens('visual'), content: isMain || isMobile, links: isMain && discover, mobile: isMobile && (lens('a11y') || lens('visual')) });
-      const fullY = await page.evaluate(() => scrollY).catch(() => 0);
+      const fullY = await page.evaluate(() => scrollY).catch(() => 0); live('Reading text, images and links');
       if (lens('visual')) {
         for (const e of full.empty.slice(0, 3)) {
           // Content that fades in when scrolled into view is not empty: look again with the area on screen.
@@ -303,7 +314,7 @@ async function runAudit(job, hooks = {}) {
 
       // ----- accessibility (axe-core, WCAG 2.2 AA) on desktop and phone -----
       if (lens('a11y') && (isMain || isMobile)) {
-        await scrollTo(page, 0);
+        await scrollTo(page, 0); live('Running accessibility checks');
         const res = await page.evaluate(async src => { if (!window.axe) { const s = document.createElement('script'); s.textContent = src; document.head.appendChild(s); }
           const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'] });
           return r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, url: v.helpUrl, tags: v.tags.filter(t => /^wcag\d/.test(t)), nodes: v.nodes.slice(0, 12).map(n => ({ target: n.target.join(' '), summary: (n.failureSummary || '').slice(0, 300), html: n.html.slice(0, 160) })), count: v.nodes.length })); }, AXE).catch(e => { log('axe failed', e.message); return []; });
@@ -430,19 +441,19 @@ async function runAudit(job, hooks = {}) {
       if (!batch.length) break;
       batch.forEach(p => crawled.add(p.url));
       state.total = Math.max(state.total, pages.size * vps.length * langs.length);
-      await Promise.all(batch.map(p => render(p, mainVp, primary || 'default', true).catch(e => log('render failed', p.url, e.message)).then(() => { state.done++; state.pages = crawled.size; progress(); })));
+      await Promise.all(batch.map((p, i) => render(p, mainVp, primary || 'default', true, i).catch(e => log('render failed', p.url, e.message)).then(() => { state.done++; state.pages = crawled.size; progress(); })));
     }
     await siteChecks;
     // Pages listed in the sitemap but not linked from the pages crawled count too, up to the limit.
     for (const u of sitemapUrls) { if (pages.size >= cfg.maxPages) break; addPage(u, 9); }
     const late = [...pages.values()].filter(p => !crawled.has(p.url));
-    for (let i = 0; i < late.length && !stop(); i += cfg.concurrency) await Promise.all(late.slice(i, i + cfg.concurrency).map(p => { crawled.add(p.url); return render(p, mainVp, primary || 'default', false).catch(e => log('render failed', e.message)).then(() => { state.done++; state.pages = crawled.size; progress(); }); }));
+    for (let i = 0; i < late.length && !stop(); i += cfg.concurrency) await Promise.all(late.slice(i, i + cfg.concurrency).map((p, k) => { crawled.add(p.url); return render(p, mainVp, primary || 'default', false, k).catch(e => log('render failed', e.message)).then(() => { state.done++; state.pages = crawled.size; progress(); }); }));
 
     state.phase = 'Checking every screen size and language'; state.total = pages.size * vps.length * langs.length; progress(true);
     const jobs = [];
     for (const p of pages.values()) for (const lang of langs) for (const vp of vps) { if (vp === mainVp && lang === (primary || 'default')) continue; jobs.push([p, vp, lang]); }
     let ji = 0;
-    await Promise.all(Array.from({ length: cfg.concurrency }, async () => { while (ji < jobs.length && !stop()) { const [p, vp, lang] = jobs[ji++]; await render(p, vp, lang, false).catch(e => log('render failed', p.url, vp, lang, e.message)); state.done++; progress(); } }));
+    await Promise.all(Array.from({ length: cfg.concurrency }, async (_, w) => { while (ji < jobs.length && !stop()) { const [p, vp, lang] = jobs[ji++]; await render(p, vp, lang, false, w).catch(e => log('render failed', p.url, vp, lang, e.message)); state.done++; progress(); } }));
 
     // ----- links found on every page -----
     if (lens('links') && !stop()) {

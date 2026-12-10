@@ -31,7 +31,14 @@ async function runJob(job) {
     shouldStop: () => cancel,
     onProgress: p => { sending = sending.then(() => api(base + '/progress', { progress: p }, 2).then(r => { if (r && r.cancel) cancel = true; }).catch(e => log('progress', e.message))); },
     log: m => log(job.id, m),
+    // Live view: frames from each browser and findings as they appear. Frames are sent only while someone watches.
+    wantFrames: () => watching,
+    onFrame: (buf, meta) => { if (busy[meta.slot]) return; busy[meta.slot] = true;
+      api(base + '/frame', { frame: buf.toString('base64'), meta }, 1).then(r => { watching = !!(r && r.watch); }).catch(() => {}).then(() => { busy[meta.slot] = false; }); },
+    onFinding: g => { api(base + '/event', { finding: { fp: g.fp, title: g.title, severity: g.severity, lens: g.lens, rule: g.rule, viewport: g.viewport, lang: g.lang, path: g.path, source: g.source, shot: g.shot ? g.shot.toString('base64') : null } }, 1)
+      .then(r => { watching = !!(r && r.watch); }).catch(() => {}); },
   };
+  let watching = true; const busy = {};
   // Keep the heartbeat going even during long single steps.
   const beat = setInterval(() => hooks.onProgress({ phase: 'Working', heartbeat: true }), 60000);
   try {

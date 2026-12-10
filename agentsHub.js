@@ -12,6 +12,10 @@ module.exports = function setupAgents(d) {
   const SEV = ['critical', 'high', 'medium', 'low'], sevOk = (s, min) => SEV.indexOf(s) >= 0 && SEV.indexOf(s) <= SEV.indexOf(min);
   const TYPE_OF = { visual: 'design', content: 'content', links: 'functional', seo: 'functional', a11y: 'design', perf: 'functional' };
   let lastPoll = 0, lastWorker = '';
+  // Live view, kept in memory only: the latest frame from each agent's browser and the findings as they appear.
+  const LIVE = new Map(); // 'org:run' -> { slots: {n: {frame, meta, at}}, events: [], viewedAt, n }
+  const liveOf = (org, id) => { const k = org + ':' + id; if (!LIVE.has(k)) LIVE.set(k, { slots: {}, events: [], viewedAt: 0, n: 0, made: Date.now() }); return LIVE.get(k); };
+  setInterval(() => { for (const [k, v] of LIVE) if (Date.now() - v.made > 6 * 3600e3) LIVE.delete(k); }, 600e3).unref();
 
   async function initDb() {
     await q(`
@@ -189,11 +193,17 @@ module.exports = function setupAgents(d) {
       }
       return json(res, 200, { job: null });
     }
-    const m = /^\/runs\/(\d+)\/(\d+)\/(progress|findings|finish)$/.exec(p); if (!m) return json(res, 404, { error: 'Not found.' });
+    const m = /^\/runs\/(\d+)\/(\d+)\/(progress|findings|finish|frame|event)$/.exec(p); if (!m) return json(res, 404, { error: 'Not found.' });
     const org = ORGS.get(+m[1]); if (!org) return json(res, 404, { error: 'Not found.' });
     return inOrg(org.id, async () => {
       const id = +m[2], run = (await q('SELECT id, status, cancel FROM agent_runs WHERE id = $1', [id])).rows[0];
       if (!run) return json(res, 404, { error: 'Not found.' });
+      if (m[3] === 'frame' || m[3] === 'event') {
+        const L = liveOf(org.id, id), watch = Date.now() - L.viewedAt < 25000;
+        if (m[3] === 'frame') { const slot = Math.max(0, Math.min(7, parseInt(b.meta && b.meta.slot, 10) || 0)); if (typeof b.frame === 'string' && b.frame.length < 3e6) L.slots[slot] = { frame: Buffer.from(b.frame, 'base64'), meta: b.meta || {}, at: Date.now() }; }
+        else { const f = b.finding || {}; L.events.unshift({ n: ++L.n, at: Date.now(), title: str(f.title, 300), severity: SEV.includes(f.severity) ? f.severity : 'medium', lens: str(f.lens, 20), rule: str(f.rule, 60), viewport: str(f.viewport, 20), lang: str(f.lang, 5), path: str(f.path, 300), source: f.source === 'ai' ? 'ai' : 'rules', shot: typeof f.shot === 'string' && f.shot.length < 3e6 ? Buffer.from(f.shot, 'base64') : null }); L.events.length = Math.min(L.events.length, 120); }
+        return json(res, 200, { ok: true, watch });
+      }
       if (m[3] === 'progress') { lastPoll = Date.now();
         if (b.progress && b.progress.heartbeat) await q("UPDATE agent_runs SET heartbeat = now() WHERE id = $1 AND status = 'running'", [id]);
         else await q("UPDATE agent_runs SET heartbeat = now(), progress = $1 WHERE id = $2 AND status = 'running'", [JSON.stringify(b.progress || {}), id]); return json(res, 200, { cancel: run.cancel || run.status !== 'running' }); }
@@ -262,6 +272,19 @@ module.exports = function setupAgents(d) {
       const run = (await q(`SELECT ${RUN_COLS} FROM agent_runs r WHERE r.id = $1`, [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
       const findings = (await q(`SELECT ${F_COLS} FROM agent_findings f WHERE f.run_id = $1 ORDER BY array_position(ARRAY['critical','high','medium','low'], f.severity), jsonb_array_length(f.pages) DESC, f.id`, [run.id])).rows;
       return json(res, 200, { run, findings: findings.map(f => Object.assign(f, { issue_code: f.issue_id ? code(f.issue_id) : null })) });
+    }
+    if ((mt = /^\/agents\/runs\/(\d+)\/live$/.exec(ap)) && m === 'GET') {
+      const id = +mt[1], run = (await q('SELECT status, progress, started_at FROM agent_runs WHERE id = $1', [id])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
+      const L = liveOf(d.orgNow ? d.orgNow() : 1, id); L.viewedAt = Date.now();
+      return json(res, 200, { status: run.status, progress: run.progress, started_at: run.started_at, worker: { online: Date.now() - lastPoll < 90e3, name: lastWorker },
+        slots: Object.entries(L.slots).map(([k, v]) => ({ slot: +k, at: v.at, meta: v.meta })).sort((a, b) => a.slot - b.slot),
+        events: L.events.slice(0, 60).map(e => ({ n: e.n, at: e.at, title: e.title, severity: e.severity, lens: e.lens, rule: e.rule, viewport: e.viewport, lang: e.lang, path: e.path, source: e.source, has_shot: !!e.shot })) });
+    }
+    if ((mt = /^\/agents\/runs\/(\d+)\/live\/(frame|shot)\/(\d+)$/.exec(ap)) && m === 'GET') {
+      const L = liveOf(d.orgNow ? d.orgNow() : 1, +mt[1]), k = +mt[3];
+      const buf = mt[2] === 'frame' ? (L.slots[k] || {}).frame : (L.events.find(e => e.n === k) || {}).shot;
+      if (!buf) return json(res, 404, { error: 'Not available.' });
+      return send(res, 200, buf, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/cancel$/.exec(ap)) && m === 'POST') {
       await q("UPDATE agent_runs SET cancel = TRUE WHERE id = $1", [+mt[1]]);
