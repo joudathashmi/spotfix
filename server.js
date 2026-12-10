@@ -938,7 +938,8 @@ async function tool(req, res, u) {
       await client.query('COMMIT');
       audit(req, me, 'issue_created', code(id), str(b.path, 300) + (shot ? '' : ' (no screenshot)'));
       triageSoon(id); rulesSoon('created', id);
-      try { await WS.tagIssue(id, me, b.path); } catch (e) { console.error('workshop tag', e.message); }
+      // Uses the connection this request already holds: asking the pool for a second one here can deadlock under load.
+      try { await WS.tagIssue(id, me, b.path, (t, v) => client.query(t, v)); } catch (e) { console.error('workshop tag', e.message); }
       return json(res, 200, { id, code: code(id), screenshot_saved: !!shot });
     } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
   }

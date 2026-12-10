@@ -54,17 +54,19 @@ module.exports = function workshops(d) {
   const figureOf = async (wid, fid) => (await q('SELECT f.* FROM ws_figures f JOIN ws_pages p ON p.id = f.page_id WHERE f.id = $1 AND p.workshop_id = $2', [fid, wid])).rows[0];
 
   // An issue logged through the toolbar by someone at a live workshop on the same website is tagged with the page and table.
-  async function tagIssue(issueId, me, pagePath) {
+  // run: the caller's own database connection, so this never waits for a second one from the pool.
+  async function tagIssue(issueId, me, pagePath, run) {
+    run = run || q;
     const site = SITE(); if (!site) return;
-    const w = (await q(`SELECT w.id, w.current_page_id, m.table_id FROM ws_workshops w JOIN ws_members m ON m.workshop_id = w.id AND m.user_id = $1
+    const w = (await run(`SELECT w.id, w.current_page_id, m.table_id FROM ws_workshops w JOIN ws_members m ON m.workshop_id = w.id AND m.user_id = $1
       WHERE w.status = 'live' AND w.site_id = $2 ORDER BY w.id DESC LIMIT 1`, [me.id, site.id])).rows[0];
     if (!w) return;
     const pp = normPath(pagePath);
-    const pages = (await q('SELECT id, path FROM ws_pages WHERE workshop_id = $1', [w.id])).rows;
+    const pages = (await run('SELECT id, path FROM ws_pages WHERE workshop_id = $1', [w.id])).rows;
     const match = pages.find(x => normPath(x.path) === pp);
     const pid = match ? match.id : w.current_page_id;
     if (!pid) return;
-    await q('UPDATE issues SET ws_page_id = $1, ws_table_id = $2 WHERE id = $3', [pid, w.table_id, issueId]);
+    await run('UPDATE issues SET ws_page_id = $1, ws_table_id = $2 WHERE id = $3', [pid, w.table_id, issueId]);
   }
 
   // Pins for one page, grouped by the element they point at, so a leader sees "4 people flagged this" rather than a long list.
