@@ -187,7 +187,9 @@ module.exports = function setupAgents(d) {
     return inOrg(org.id, async () => {
       const id = +m[2], run = (await q('SELECT id, status, cancel FROM agent_runs WHERE id = $1', [id])).rows[0];
       if (!run) return json(res, 404, { error: 'Not found.' });
-      if (m[3] === 'progress') { lastPoll = Date.now(); await q("UPDATE agent_runs SET heartbeat = now(), progress = $1 WHERE id = $2 AND status = 'running'", [JSON.stringify(b.progress || {}), id]); return json(res, 200, { cancel: run.cancel || run.status !== 'running' }); }
+      if (m[3] === 'progress') { lastPoll = Date.now();
+        if (b.progress && b.progress.heartbeat) await q("UPDATE agent_runs SET heartbeat = now() WHERE id = $1 AND status = 'running'", [id]);
+        else await q("UPDATE agent_runs SET heartbeat = now(), progress = $1 WHERE id = $2 AND status = 'running'", [JSON.stringify(b.progress || {}), id]); return json(res, 200, { cancel: run.cancel || run.status !== 'running' }); }
       if (m[3] === 'findings') {
         const list = Array.isArray(b.findings) ? b.findings.slice(0, 50) : [];
         for (const f of list) {

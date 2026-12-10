@@ -447,17 +447,19 @@ async function runAudit(job, hooks = {}) {
     // ----- links found on every page -----
     if (lens('links') && !stop()) {
       state.phase = 'Checking links'; progress(true);
-      const all = [...linkIndex.entries()], internal = all.filter(([h]) => h.startsWith(origin)), external = all.filter(([h]) => !h.startsWith(origin)).slice(0, 150);
+      const all = [...linkIndex.entries()], internal = all.filter(([h]) => h.startsWith(origin)).slice(0, 500), external = all.filter(([h]) => !h.startsWith(origin)).slice(0, 150);
+      let checked = 0; state.total = internal.length + external.length; state.done = 0;
       const testedOk = new Set([...pages.keys()]);
       const check = async ([href, info], ext) => {
+        state.done = ++checked; progress();
         if (testedOk.has(normUrl(href))) return;
         // Only the status line is needed: the body is not downloaded.
         let r = await get(href, { body: false, timeout: 25000 });
-        if (r.status === 0 || r.status >= 500) r = await get(href, { body: false, timeout: 40000 });
+        if (r.status === 0 || r.status >= 500) r = await get(href, { body: false, timeout: 30000 });
         const verifyBlocked = ext && [401, 403, 405, 429, 999].includes(r.status), slow = r.status === 0 && /timeout|abort/i.test(r.error || '');
         if ((r.status >= 400 && !verifyBlocked) || (r.status === 0 && !ext)) {
           F.add({ rule: ext ? 'broken-link-external' : 'broken-link', scope: 'element', key: href, url: origin + [...info.from][0], severity: slow ? 'medium' : undefined,
-            title: slow ? 'Link did not respond within 40 s: "' + (info.text || href).slice(0, 50) + '" → ' + pathOf(href).slice(0, 80) : 'Broken link (' + (r.status || r.error) + '): "' + (info.text || href).slice(0, 50) + '" → ' + pathOf(href).slice(0, 80),
+            title: slow ? 'Link did not respond within 30 s: "' + (info.text || href).slice(0, 50) + '" → ' + pathOf(href).slice(0, 80) : 'Broken link (' + (r.status || r.error) + '): "' + (info.text || href).slice(0, 50) + '" → ' + pathOf(href).slice(0, 80),
             evidence: { href, status: r.status || r.error, linkText: info.text, foundOn: [...info.from].slice(0, 15) } });
           const g = F.map.get(sha((ext ? 'broken-link-external' : 'broken-link') + '|' + href)); if (g) info.from.forEach(p => g.pages.add(p));
         }

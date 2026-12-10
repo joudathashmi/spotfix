@@ -93,7 +93,7 @@ function scan(opts) {
         // Walk up from what is on top until the shared ancestor; anything opaque on the way covers the element.
         let coverer = null, root = top;
         for (let e = top; e && e.nodeType === 1 && !e.contains(c.el); e = e.parentElement) { if (!coverer && opaque(e)) coverer = e; root = e; }
-        if (coverer) { hit++; cover = cover || root; }
+        if (coverer) { hit++; if (!cover) { let cv = coverer; for (let e = coverer; e && e !== root.parentElement; e = e.parentElement) { const ps = css(e).position; if (ps === 'fixed' || ps === 'sticky' || ps === 'absolute') cv = e; } cover = (cv.getBoundingClientRect().width > 0 ? cv : coverer); } }
       }
       if (!hit) continue;
       const frac = hit / pts.length;
@@ -121,18 +121,18 @@ function scan(opts) {
   // Fixed and sticky bars on screen now (headers, menus, sub-menus). A bar's visible box is the painted part:
   // a transparent full-width wrapper around a floating header is measured by the header inside it.
   const paintedBox = el => {
-    const s = css(el); if (alpha(s.backgroundColor) > 0.35 || (s.backgroundImage && s.backgroundImage !== 'none') || (s.backdropFilter && s.backdropFilter !== 'none')) return el.getBoundingClientRect();
+    const s = css(el); if (alpha(s.backgroundColor) > 0.35 || (s.backgroundImage && s.backgroundImage !== 'none' && /url\(/.test(s.backgroundImage))) return el.getBoundingClientRect();
     let best = null, area = 0;
-    for (const d of [...el.querySelectorAll('*')].slice(0, 300)) { const ds = css(d); if (!(alpha(ds.backgroundColor) > 0.35 || (ds.backdropFilter && ds.backdropFilter !== 'none'))) continue; if (!visible(d, ds)) continue; const r = d.getBoundingClientRect(); const a = r.width * r.height; if (a > area) { area = a; best = r; } }
+    for (const d of [...el.querySelectorAll('*')].slice(0, 300)) { const ds = css(d); if (!(alpha(ds.backgroundColor) > 0.35) || ds.pointerEvents === 'none') continue; if (!visible(d, ds)) continue; const r = d.getBoundingClientRect(); const a = r.width * r.height; if (a > area) { area = a; best = r; } }
     return best && area > 0.25 * el.getBoundingClientRect().width * el.getBoundingClientRect().height ? best : el.getBoundingClientRect();
   };
-  const bars = all.filter(el => { const s = css(el); if (s.position !== 'fixed' && s.position !== 'sticky') return false; if (!visible(el, s)) return false; const r = el.getBoundingClientRect(); return r.width > W * 0.3 && r.height < H * 0.45 && r.bottom > 0 && r.top < H && !/cookie|consent/i.test((el.innerText || '').slice(0, 400)); })
+  const bars = all.filter(el => { const s = css(el); if (s.position !== 'fixed' && s.position !== 'sticky') return false; if (!visible(el, s)) return false; const r = el.getBoundingClientRect(); return r.width > W * 0.5 && r.width > r.height * 4 && r.height < H * 0.45 && r.bottom > 0 && r.top < H && s.pointerEvents !== 'none' && !/cookie|consent/i.test((el.innerText || '').slice(0, 400)); })
     .filter((el, i, arr) => !arr.some(o => o !== el && o.contains(el)));
   const barBox = new Map(bars.map(el => [el, paintedBox(el)]));
 
   // ----- 2. Stacked bars: a header and a sub-menu that overlap or do not line up -----
   if (opts.stacked) {
-    const solid = el => { for (const e of [el, ...el.querySelectorAll('*')].slice(0, 60)) { if (alpha(css(e).backgroundColor) > 0.35 || (css(e).backgroundImage !== 'none')) return true; } return false; };
+    const solid = el => { for (const e of [el, ...el.querySelectorAll('*')].slice(0, 60)) { const es = css(e); if (es.pointerEvents !== 'none' && alpha(es.backgroundColor) > 0.35) return true; } return false; };
     const rs = bars.map(el => ({ el, r: barBox.get(el) })).sort((a, b) => a.r.top - b.r.top);
     for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
       const a = rs[i], b = rs[j]; if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
