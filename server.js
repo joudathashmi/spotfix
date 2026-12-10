@@ -126,6 +126,9 @@ async function initDb() {
     ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS site_id INT;
     ALTER TABLE files ADD COLUMN IF NOT EXISTS title TEXT;
     ALTER TABLE files ADD COLUMN IF NOT EXISTS hash TEXT;
+    ALTER TABLE files DROP CONSTRAINT IF EXISTS files_kind_check;
+    ALTER TABLE files ADD CONSTRAINT files_kind_check CHECK (kind IN ('image','table','text','pdf','video'));
+    ALTER TABLE files ALTER COLUMN data SET STORAGE EXTERNAL;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS invite_token TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS invite_expires TIMESTAMPTZ;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '';
@@ -672,7 +675,11 @@ const ISSUE_FROM = 'FROM issues i JOIN users u ON u.id = i.user_id LEFT JOIN scr
 
 // ---------- tool routes (/__review/...) ----------
 // ---------- uploaded files: images to comment on, tables and text to correct ----------
-const MAX_FILE = 15e6, MAX_CELLS = 150000;
+const MAX_FILE = 15e6, MAX_CELLS = 150000, MAX_PDF = 40e6, MAX_VIDEO = 100e6;
+// The size limit depends on the kind of file, judged by its extension before anything is read.
+const VIDEO = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/mp4', webm: 'video/webm' };
+const maxFor = name => { const ext = (String(name).split('.').pop() || '').toLowerCase(); return ext === 'pdf' ? MAX_PDF : VIDEO[ext] ? MAX_VIDEO : MAX_FILE; };
+const mb = n => Math.round(n / 1e6) + ' MB';
 const colName = n => { let x = ''; n++; while (n > 0) { const m = (n - 1) % 26; x = String.fromCharCode(65 + m) + x; n = (n - m - 1) / 26; } return x; };
 function parseCsv(text) {
   text = text.replace(/^\uFEFF/, '');
@@ -693,6 +700,15 @@ function parseCsv(text) {
 const IMG = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 async function parseUpload(name, buf) {
   const ext = (name.split('.').pop() || '').toLowerCase(), bad = msg => Object.assign(new Error(msg), { code: 400 });
+  if (ext === 'pdf') {
+    if (buf.subarray(0, 1024).toString('latin1').indexOf('%PDF-') < 0) throw bad('That file is not a valid PDF.');
+    return { kind: 'pdf', mime: 'application/pdf', ext, content: null };
+  }
+  if (VIDEO[ext]) {
+    const isMp4 = buf.subarray(4, 8).toString('latin1') === 'ftyp', isWebm = buf.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+    if (ext === 'webm' ? !isWebm : !isMp4) throw bad('That file is not a valid video. Upload MP4, MOV or WebM.');
+    return { kind: 'video', mime: VIDEO[ext], ext, content: null };
+  }
   if (IMG[ext]) {
     const sig = buf.subarray(0, 12).toString('latin1');
     if (!(sig.startsWith('\x89PNG') || sig.startsWith('\xff\xd8') || sig.startsWith('GIF8') || (sig.startsWith('RIFF') && sig.slice(8, 12) === 'WEBP'))) throw bad('That file is not a valid image.');
@@ -710,7 +726,7 @@ async function parseUpload(name, buf) {
     });
   } else if (ext === 'csv' || ext === 'tsv') { const r = parseCsv(buf.toString('utf8')); sheets = [{ name: name, rows: r.rows }]; mime = 'text/csv'; delimiter = r.delimiter; }
   else if (ext === 'txt') { kind = 'text'; mime = 'text/plain'; sheets = [{ name: name, rows: buf.toString('utf8').replace(/^\uFEFF/, '').split(/\r?\n/).map(l => [l]) }]; }
-  else throw bad('This file type is not supported. Upload an image (PNG, JPG, GIF, WebP), an Excel file (.xlsx), a CSV file or a text file (.txt).');
+  else throw bad('This file type is not supported. Upload an image (PNG, JPG, GIF, WebP), a PDF, a video (MP4, MOV, WebM), an Excel file (.xlsx), a CSV file or a text file (.txt).');
   const cells = sheets.reduce((n, sh) => n + sh.rows.reduce((m, r) => m + r.length, 0), 0);
   if (!cells) throw bad('That file is empty.');
   if (cells > MAX_CELLS) throw bad('That file is too large to edit here: ' + cells + ' cells, and the limit is ' + MAX_CELLS + '. Split it and upload the parts.');
@@ -725,7 +741,7 @@ async function fixesFor(fileId) {
 const csvCell = (v, d) => (v.includes('"') || v.includes(d) || /[\r\n]/.test(v)) ? '"' + v.replace(/"/g, '""') + '"' : v;
 const numLike = v => /^-?\d+(\.\d+)?$/.test(v.trim());
 
-const STATIC = { '/workshops': ['public/workshops.html', 'text/html'], '/ws': ['public/ws.html', 'text/html'], '/room': ['public/room.html', 'text/html'], '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/favicon.ico': ['public/favicon.ico', 'image/x-icon'], '/favicon-32.png': ['public/favicon-32.png', 'image/png'], '/apple-touch-icon.png': ['public/apple-touch-icon.png', 'image/png'], '/icon-192.png': ['public/icon-192.png', 'image/png'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'],
+const STATIC = { '/workshops': ['public/workshops.html', 'text/html'], '/ws': ['public/ws.html', 'text/html'], '/room': ['public/room.html', 'text/html'], '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/favicon.ico': ['public/favicon.ico', 'image/x-icon'], '/favicon-32.png': ['public/favicon-32.png', 'image/png'], '/apple-touch-icon.png': ['public/apple-touch-icon.png', 'image/png'], '/icon-192.png': ['public/icon-192.png', 'image/png'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/pdf.min.mjs': ['public/vendor/pdf.min.mjs', 'text/javascript'], '/vendor/pdf.worker.min.mjs': ['public/vendor/pdf.worker.min.mjs', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'],
   '/login': ['public/login.html', 'text/html'], '/guide': ['public/guide.html', 'text/html'], '/admin': ['public/admin.html', 'text/html'] };
 
 async function tool(req, res, u) {
@@ -1131,13 +1147,12 @@ async function tool(req, res, u) {
 
   // ----- files -----
   const canSee = f => me.role === 'admin' || f.user_id === me.id || f.shared;
-  if (p === '/api/files' && m === 'POST') {
-    const b = await readJson(req, MAX_FILE * 1.4 + 1e5), name = str(b.name, 200).replace(/[\\/\x00-\x1f]/g, '_').trim() || 'file';
-    if (typeof b.data !== 'string' || !/^[A-Za-z0-9+/=]*$/.test(b.data)) return json(res, 400, { error: 'The file did not arrive correctly. Try again.' });
-    const buf = Buffer.from(b.data, 'base64');
+  // Two ways in: small files as JSON (base64), and large ones (PDF, video) as the raw file body with the name in the address.
+  const saveUpload = async (rawName, rawTitle, buf) => {
+    const name = str(rawName, 200).replace(/[\\/\x00-\x1f]/g, '_').trim() || 'file';
     if (!buf.length) return json(res, 400, { error: 'That file is empty.' });
-    if (buf.length > MAX_FILE) return json(res, 413, { error: 'Files can be up to 15 MB.' });
-    const title = str(b.title, 120).trim() || name, hash = crypto.createHash('sha256').update(buf).digest('hex');
+    if (buf.length > maxFor(name)) return json(res, 413, { error: 'This kind of file can be up to ' + mb(maxFor(name)) + '.' });
+    const title = str(rawTitle, 120).trim() || name, hash = crypto.createHash('sha256').update(buf).digest('hex');
     // The same file, or the same name, opens the existing entry instead of creating a second one.
     const dup = (await q(`SELECT id, title, (hash = $1) AS same FROM files WHERE (hash = $1 OR lower(COALESCE(title, name)) = lower($2)) AND ($4 OR user_id = $3 OR shared) ORDER BY (hash = $1) DESC, id LIMIT 1`, [hash, title, me.id, me.role === 'admin'])).rows[0];
     if (dup) return json(res, 200, { id: dup.id, existing: true, same_content: dup.same, title: dup.title });
@@ -1145,6 +1160,16 @@ async function tool(req, res, u) {
     const r = await q('INSERT INTO files (user_id, name, title, hash, kind, mime, ext, size, content, data) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id', [me.id, name, title, hash, f.kind, f.mime, f.ext, buf.length, f.content ? JSON.stringify(f.content) : null, buf]);
     audit(req, me, 'file_uploaded', title, f.kind + ', ' + Math.ceil(buf.length / 1024) + ' KB' + (title !== name ? ', file ' + name : ''));
     return json(res, 200, { id: r.rows[0].id, kind: f.kind });
+  };
+  if (p === '/api/files' && m === 'POST') {
+    const b = await readJson(req, MAX_FILE * 1.4 + 1e5);
+    if (typeof b.data !== 'string' || !/^[A-Za-z0-9+/=]*$/.test(b.data)) return json(res, 400, { error: 'The file did not arrive correctly. Try again.' });
+    return saveUpload(b.name, b.title, Buffer.from(b.data, 'base64'));
+  }
+  if (p === '/api/files/upload' && m === 'POST') {
+    const name = u.searchParams.get('name') || 'file', len = +(req.headers['content-length'] || 0);
+    if (len > maxFor(name)) return json(res, 413, { error: 'This kind of file can be up to ' + mb(maxFor(name)) + '.' });
+    return saveUpload(name, u.searchParams.get('title') || '', await readBody(req, maxFor(name)));
   }
   if (p === '/api/files' && m === 'GET') {
     const r = await q(`SELECT f.id, f.created_at, COALESCE(f.title, f.name) AS name, f.name AS filename, f.kind, f.ext, f.size, f.shared, f.user_id, u.display_name AS owner,
@@ -1162,8 +1187,24 @@ async function tool(req, res, u) {
     return json(res, 200, { file: f, notes: n.rows.map(x => Object.assign(x, { code: code(x.id) })), me });
   }
   if ((fm = /^\/files\/raw\/(\d+)$/.exec(p)) && m === 'GET') {
-    const f = (await q('SELECT id, name, mime, kind, user_id, shared, data FROM files WHERE id = $1', [+fm[1]])).rows[0];
-    if (!f || !canSee(f)) return json(res, 404, { error: 'File not found.' });
+    const head = (await q('SELECT id, name, mime, kind, user_id, shared, octet_length(data) AS size FROM files WHERE id = $1', [+fm[1]])).rows[0];
+    if (!head || !canSee(head)) return json(res, 404, { error: 'File not found.' });
+    // Videos and PDFs are read in parts (seeking, page by page), so only the bytes asked for are fetched from the database.
+    const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if ((head.kind === 'video' || head.kind === 'pdf') && u.searchParams.get('download') !== '1') {
+      const size = +head.size, hdr = { 'content-type': head.mime, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=600', 'x-content-type-options': 'nosniff' };
+      if (head.kind === 'pdf') hdr['content-disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(head.name)}`;
+      if (rg && (rg[1] !== '' || rg[2] !== '')) {
+        let a = rg[1] === '' ? Math.max(0, size - +rg[2]) : +rg[1], z = rg[1] === '' ? size - 1 : (rg[2] === '' ? size - 1 : Math.min(+rg[2], size - 1));
+        z = Math.min(z, a + 8e6 - 1);
+        if (a >= size || a > z) return send(res, 416, '', { 'content-range': 'bytes */' + size });
+        const part = (await q('SELECT substring(data from $2 for $3) AS d FROM files WHERE id = $1', [head.id, a + 1, z - a + 1])).rows[0].d;
+        return send(res, 206, part, Object.assign(hdr, { 'content-range': 'bytes ' + a + '-' + z + '/' + size }));
+      }
+      const all = (await q('SELECT data FROM files WHERE id = $1', [head.id])).rows[0].data;
+      return send(res, 200, all, hdr);
+    }
+    const f = Object.assign(head, (await q('SELECT data FROM files WHERE id = $1', [head.id])).rows[0]);
     const dl = u.searchParams.get('download') === '1'; if (dl) audit(req, me, 'file_downloaded', f.name, 'Original');
     return send(res, 200, f.data, Object.assign({ 'content-type': f.mime, 'cache-control': 'private, max-age=600', 'x-content-type-options': 'nosniff' }, dl || f.kind !== 'image' ? { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}` } : {}));
   }
@@ -1172,9 +1213,11 @@ async function tool(req, res, u) {
     const f = (await q('SELECT id, COALESCE(title, name) AS name, kind, user_id, shared, content FROM files WHERE id = $1', [+fm[1]])).rows[0];
     if (!f || !canSee(f)) return json(res, 404, { error: 'File not found.' });
     let rect, selector, oldV = '', newV = '', comment = str(b.comment, 4000).trim(), shot = null;
-    if (f.kind === 'image') {
+    if (f.kind === 'image' || f.kind === 'pdf' || f.kind === 'video') {
       const n = k => Math.max(0, Math.min(1, +((b.rect || {})[k]) || 0));
       rect = { x: n('x'), y: n('y'), w: n('w'), h: n('h') }; selector = 'Image area';
+      if (f.kind === 'pdf') { rect.page = Math.max(1, Math.min(100000, parseInt((b.rect || {}).page, 10) || 1)); selector = 'Page ' + rect.page; }
+      if (f.kind === 'video') { const tt = Math.max(0, Math.min(86400, +((b.rect || {}).t) || 0)); rect.t = Math.round(tt * 10) / 10; selector = 'At ' + Math.floor(tt / 60) + ':' + String(Math.floor(tt % 60)).padStart(2, '0'); }
       if (!comment) return json(res, 400, { error: 'Write a comment before saving.' });
       const mm = typeof b.screenshot === 'string' && /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(b.screenshot);
       if (mm) { const data = Buffer.from(mm[2], 'base64'); if (data.length && data.length <= 5e6) shot = { mime: mm[1], data, w: Math.min(+b.shot_w || 0, 10000), h: Math.min(+b.shot_h || 0, 10000) }; }
@@ -1195,7 +1238,7 @@ async function tool(req, res, u) {
       const r = await client.query(`INSERT INTO issues (user_id, cycle, page_url, page_path, page_title, selector, element_tag, element_text, expected_text, comment, type, severity, rect, user_agent, file_id, project_id, due_at)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16, now() + ($17 || ' days')::interval) RETURNING id`,
         [me.id, cycleNow, P + '/files#f=' + f.id, 'file: ' + f.name, f.name, selector, f.kind, oldV, newV, comment,
-         TYPES.includes(b.type) ? b.type : (f.kind === 'image' ? 'design' : 'data'), SEVERITIES.includes(b.severity) ? b.severity : 'medium', JSON.stringify(rect), str(req.headers['user-agent'], 400), f.id, projId, dueDays]);
+         TYPES.includes(b.type) ? b.type : (f.kind === 'table' || f.kind === 'text' ? 'data' : f.kind === 'pdf' ? 'content' : 'design'), SEVERITIES.includes(b.severity) ? b.severity : 'medium', JSON.stringify(rect), str(req.headers['user-agent'], 400), f.id, projId, dueDays]);
       const id = r.rows[0].id;
       { const tech = cleanTech(b.tech); if (tech) await client.query('UPDATE issues SET tech = $1 WHERE id = $2', [JSON.stringify(tech), id]); }
       if (shot) await client.query('INSERT INTO screenshots (issue_id, mime, width, height, data) VALUES ($1,$2,$3,$4,$5)', [id, shot.mime, shot.w, shot.h, shot.data]);
@@ -1693,7 +1736,7 @@ async function tool(req, res, u) {
   // The file with every correction applied, except those the administrator rejected or merged away.
   if ((fm = /^\/files\/(\d+)\/corrected$/.exec(ap)) && m === 'GET') {
     const f = (await q('SELECT id, name, kind, ext, mime, content, data FROM files WHERE id = $1', [+fm[1]])).rows[0];
-    if (!f || f.kind === 'image') return json(res, 404, { error: 'This file has no corrected version.' });
+    if (!f || !['table', 'text'].includes(f.kind)) return json(res, 404, { error: 'This file has no corrected version.' });
     const fixes = await fixesFor(f.id), base = f.name.replace(/\.[^.]+$/, ''), cd = n => ({ 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(n)}` });
     audit(req, me, 'file_downloaded', f.name, 'Corrected version, ' + fixes.size + ' corrections applied');
     if (f.ext === 'xlsx') {

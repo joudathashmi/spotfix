@@ -75,10 +75,10 @@ table.g{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-num
 
 <section id="list">
   <div class="drop" id="drop">
-    <input type="file" id="pick" hidden accept=".png,.jpg,.jpeg,.gif,.webp,.xlsx,.csv,.tsv,.txt">
+    <input type="file" id="pick" hidden accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.mp4,.m4v,.mov,.webm,.xlsx,.csv,.tsv,.txt">
     <button class="btn p" id="pickBtn" data-t="upload">Upload A File</button>
     <div id="nameBox" hidden></div>
-    <p data-t="dropHint">Or drop a file here. Images (PNG, JPG, GIF, WebP) to comment on. Excel (.xlsx), CSV or text (.txt) files to correct. Up to 15 MB.</p>
+    <p data-t="dropHint">Or drop a file here. Images, PDFs and videos to comment on. Excel, CSV or text files to correct.</p>
     <div class="msg" id="upMsg" role="status"></div>
   </div>
   <div class="card"><table class="t"><thead><tr><th data-t="cName">File</th><th data-t="cKind">Kind</th><th data-t="cBy">Uploaded By</th><th data-t="cWhen">Uploaded</th><th id="cNotes"></th><th></th></tr></thead><tbody id="rows"></tbody></table>
@@ -94,17 +94,17 @@ table.g{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-num
 (function(){
 "use strict";
 var API="/__review/api",$=function(i){return document.getElementById(i)};
-var L={en:{title:"Files",back:"All Files",site:"Open Site",homeL:"Home",admin:"Admin Panel",upload:"Upload A File",nameL:"Name To Save It Under",saveAs:"Save And Open",cancel:"Cancel",dupSame:"This file is already here. Opened the existing one: ",dupName:"A file with this name is already here. Opened it: ",dropHint:"Or drop a file here. Images (PNG, JPG, GIF, WebP) to comment on. Excel (.xlsx), CSV or text (.txt) files to correct. Up to 15 MB.",
- cName:"File",cKind:"Kind",cBy:"Uploaded By",cWhen:"Uploaded",myNotes:"My Comments",allNotes:"Comments",none:"No files yet. Upload an image, an Excel or CSV file, or a text file.",
- kinds:{image:"Image",table:"Table",text:"Text"},uploading:"Uploading...",tooBig:"Files can be up to 15 MB.",shared:"Shared With All Testers",share:"Share With Testers",unshare:"Stop Sharing",orig:"Original",corrected:"Corrected Version",del:"Delete",delSure:"Press Again To Delete",
+var L={en:{title:"Files",back:"All Files",site:"Open Site",homeL:"Home",admin:"Admin Panel",upload:"Upload A File",nameL:"Name To Save It Under",saveAs:"Save And Open",cancel:"Cancel",dupSame:"This file is already here. Opened the existing one: ",dupName:"A file with this name is already here. Opened it: ",dropHint:"Or drop a file here. Images (PNG, JPG, GIF, WebP, up to 15 MB), PDFs (up to 40 MB) and videos (MP4, MOV, WebM, up to 100 MB) to comment on. Excel (.xlsx), CSV or text (.txt) files to correct (up to 15 MB).",
+ cName:"File",cKind:"Kind",cBy:"Uploaded By",cWhen:"Uploaded",myNotes:"My Comments",allNotes:"Comments",none:"No files yet. Upload an image, a PDF, a video, an Excel or CSV file, or a text file.",
+ kinds:{image:"Image",table:"Table",text:"Text",pdf:"PDF",video:"Video"},pdfHint:"Go to a page, then drag a box around what you want to comment on, or click a point.",videoHint:"Play the video. When something is wrong, press Comment On This Moment: the video pauses, then drag a box on the frame (optional) and write your comment.",pageOf:"Page {a} of {b}",prev:"Previous",next:"Next",pageN:"Page {n}",comments:"{n} comments",comments1:"1 comment",loadingPdf:"Opening the PDF...",pdfErr:"This PDF could not be shown. Download the original to check it.",markNow:"Comment On This Moment",markHint:"Paused. Drag a box on the frame, or save without one.",moment:"Moment",noBox:"Whole frame",videoErr:"This video cannot be played in this browser. MP4 (H.264) plays everywhere.",tooBigK:"This kind of file can be up to {n} MB.",upPct:"Uploading... {n}%",uploading:"Uploading...",tooBig:"Files can be up to 15 MB.",shared:"Shared With All Testers",share:"Share With Testers",unshare:"Stop Sharing",orig:"Original",corrected:"Corrected Version",del:"Delete",delSure:"Press Again To Delete",
  imgHint:"Drag a box around the part of the image you want to comment on, or click a point.",gridHint:"Click a cell to correct its value or comment on it.",textHint:"Click a line to correct it or comment on it.",
  area:"Selected Area",cell:"Cell",line:"Line",now:"Current Value",newV:"Corrected Value",comment:"Comment",commentPh:"Describe the problem or say where the right figure comes from.",type:"Type",sev:"Severity",save:"Save",cancel:"Cancel",saving:"Saving...",saved:"Saved as ",
  needComment:"Write a comment before saving.",needChange:"Type the corrected value, or write a comment.",mine:"My Comments And Corrections",everyone:"All Comments And Corrections",noNotes:"Nothing logged on this file yet.",more:"Show More Rows",showing:"Showing {a} of {b} rows.",by:"by ",
  types:{content:"Content",data:"Data",design:"Design",functional:"Functional",translation:"Translation",other:"Other"},sevs:{low:"Low",medium:"Medium",high:"High",critical:"Critical"},
  st:{new:"New",confirmed:"Confirmed",needs_clarification:"Needs Clarification",rejected:"Rejected",duplicate:"Duplicate",sent_to_dev:"Sent To Developers",fixed:"Fixed",retest_passed:"Retest Passed"},lang:"عربي"},
-ar:{title:"الملفات",back:"كل الملفات",site:"فتح الموقع",homeL:"الرئيسية",admin:"لوحة الإدارة",upload:"رفع ملف",nameL:"الاسم الذي يُحفظ به",saveAs:"حفظ وفتح",cancel:"إلغاء",dupSame:"هذا الملف موجود بالفعل. تم فتح الموجود: ",dupName:"يوجد ملف بهذا الاسم. تم فتحه: ",dropHint:"أو أسقط الملف هنا. صور (PNG, JPG, GIF, WebP) للتعليق عليها. ملفات Excel (.xlsx) أو CSV أو نصية (.txt) لتصحيحها. حتى 15 ميغابايت.",
- cName:"الملف",cKind:"النوع",cBy:"رفعه",cWhen:"تاريخ الرفع",myNotes:"تعليقاتي",allNotes:"التعليقات",none:"لا توجد ملفات بعد. ارفع صورة أو ملف Excel أو CSV أو ملفاً نصياً.",
- kinds:{image:"صورة",table:"جدول",text:"نص"},uploading:"جارٍ الرفع...",tooBig:"الحد الأقصى للملف 15 ميغابايت.",shared:"مشارك مع كل المختبرين",share:"مشاركة مع المختبرين",unshare:"إيقاف المشاركة",orig:"الأصل",corrected:"النسخة المصححة",del:"حذف",delSure:"اضغط مرة أخرى للحذف",
+ar:{title:"الملفات",back:"كل الملفات",site:"فتح الموقع",homeL:"الرئيسية",admin:"لوحة الإدارة",upload:"رفع ملف",nameL:"الاسم الذي يُحفظ به",saveAs:"حفظ وفتح",cancel:"إلغاء",dupSame:"هذا الملف موجود بالفعل. تم فتح الموجود: ",dupName:"يوجد ملف بهذا الاسم. تم فتحه: ",dropHint:"أو أسقط الملف هنا. صور (PNG, JPG, GIF, WebP حتى 15 ميغابايت) وملفات PDF (حتى 40 ميغابايت) ومقاطع فيديو (MP4, MOV, WebM حتى 100 ميغابايت) للتعليق عليها. ملفات Excel (.xlsx) أو CSV أو نصية (.txt) لتصحيحها (حتى 15 ميغابايت).",
+ cName:"الملف",cKind:"النوع",cBy:"رفعه",cWhen:"تاريخ الرفع",myNotes:"تعليقاتي",allNotes:"التعليقات",none:"لا توجد ملفات بعد. ارفع صورة أو PDF أو فيديو أو ملف Excel أو CSV أو ملفاً نصياً.",
+ kinds:{image:"صورة",table:"جدول",text:"نص",pdf:"PDF",video:"فيديو"},pdfHint:"انتقل إلى الصفحة ثم اسحب مربعاً حول ما تريد التعليق عليه، أو انقر على نقطة.",videoHint:"شغّل الفيديو. عند وجود خطأ اضغط علّق على هذه اللحظة: يتوقف الفيديو، ثم اسحب مربعاً على الإطار (اختياري) واكتب تعليقك.",pageOf:"الصفحة {a} من {b}",prev:"السابقة",next:"التالية",pageN:"الصفحة {n}",comments:"{n} تعليقات",loadingPdf:"جارٍ فتح ملف PDF...",pdfErr:"تعذر عرض ملف PDF. نزّل الأصل للتحقق منه.",markNow:"علّق على هذه اللحظة",markHint:"متوقف. اسحب مربعاً على الإطار أو احفظ بدونه.",moment:"اللحظة",noBox:"الإطار كاملاً",videoErr:"لا يمكن تشغيل هذا الفيديو في هذا المتصفح. صيغة MP4 (H.264) تعمل في كل مكان.",tooBigK:"الحد الأقصى لهذا النوع {n} ميغابايت.",upPct:"جارٍ الرفع... {n}%",uploading:"جارٍ الرفع...",tooBig:"الحد الأقصى للملف 15 ميغابايت.",shared:"مشارك مع كل المختبرين",share:"مشاركة مع المختبرين",unshare:"إيقاف المشاركة",orig:"الأصل",corrected:"النسخة المصححة",del:"حذف",delSure:"اضغط مرة أخرى للحذف",
  imgHint:"اسحب مربعاً حول الجزء الذي تريد التعليق عليه من الصورة، أو انقر على نقطة.",gridHint:"انقر على خلية لتصحيح قيمتها أو التعليق عليها.",textHint:"انقر على سطر لتصحيحه أو التعليق عليه.",
  area:"المنطقة المحددة",cell:"الخلية",line:"السطر",now:"القيمة الحالية",newV:"القيمة الصحيحة",comment:"التعليق",commentPh:"اشرح المشكلة أو اذكر مصدر الرقم الصحيح.",type:"النوع",sev:"الأهمية",save:"حفظ",cancel:"إلغاء",saving:"جارٍ الحفظ...",saved:"تم الحفظ برقم ",
  needComment:"اكتب تعليقاً قبل الحفظ.",needChange:"اكتب القيمة الصحيحة أو اكتب تعليقاً.",mine:"تعليقاتي وتصحيحاتي",everyone:"كل التعليقات والتصحيحات",noNotes:"لا يوجد شيء مسجل على هذا الملف بعد.",more:"عرض صفوف أكثر",showing:"المعروض {a} من {b} صفاً.",by:"بواسطة ",
@@ -112,11 +112,14 @@ ar:{title:"الملفات",back:"كل الملفات",site:"فتح الموقع"
  st:{new:"جديدة",confirmed:"مؤكدة",needs_clarification:"تحتاج توضيحاً",rejected:"مرفوضة",duplicate:"مكررة",sent_to_dev:"أرسلت للمطورين",fixed:"تم الإصلاح",retest_passed:"نجح إعادة الاختبار"},lang:"English"}};
 var lang="en";try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
 function t(k){return L[lang][k]}
-var me=null,files=[],cur=null,notes=[],sheet=0,shown=300,sel=null;
+var me=null,files=[],cur=null,notes=[],sheet=0,shown=300,sel=null,pdfDoc=null,pdfFor=null,pdfPage=1,vidEl=null;
+function tf(k,v){var s=t(k);for(var x in v)s=s.replace("{"+x+"}",v[x]);return s}
+function limitFor(name){var e=(name.split(".").pop()||"").toLowerCase();return e==="pdf"?40e6:/^(mp4|m4v|mov|webm)$/.test(e)?100e6:15e6}
+function clock(s){s=Math.max(0,s||0);return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")}
 
 function api(method,url,body){return fetch(API+url,{method:method,headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined})
  .then(function(r){if(r.status===401){location.href="/__review/login?next="+encodeURIComponent("/__review/files");throw new Error("401")}return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||"Request failed");return j})})}
-function el(tag,props,kids){var n=document.createElement(tag);for(var k in props||{}){if(k==="text")n.textContent=props[k];else if(k==="cls")n.className=props[k];else n[k]=props[k]}(kids||[]).forEach(function(c){if(c)n.appendChild(c)});return n}
+function el(tag,props,kids){var n=document.createElement(tag);for(var k in props||{}){if(k==="text")n.textContent=props[k];else if(k==="cls")n.className=props[k];else if(k.indexOf("-")>0)n.setAttribute(k,props[k]);else n[k]=props[k]}(kids||[]).forEach(function(c){if(c)n.appendChild(c)});return n}
 function fmt(d){return new Date(d).toLocaleString(lang==="ar"?"ar-SA-u-ca-gregory-nu-latn":"en-GB",{dateStyle:"medium",timeStyle:"short"})}
 function colName(n){var s="";n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s}
 function isAdmin(){return me&&me.role==="admin"}
@@ -137,23 +140,29 @@ function paintList(){var tb=$("rows");tb.textContent="";$("empty").hidden=files.
    var sh=el("button",{cls:"btn",text:f.shared?t("unshare"):t("share")});sh.onclick=function(e){e.stopPropagation();api("PATCH","/admin/files/"+f.id,{shared:!f.shared}).then(loadList)};
    var o=el("a",{cls:"btn",text:t("orig"),href:"/__review/files/raw/"+f.id+"?download=1"});o.onclick=function(e){e.stopPropagation()};
    acts.appendChild(document.createTextNode(" "));acts.appendChild(sh);acts.appendChild(document.createTextNode(" "));acts.appendChild(o);
-   if(f.kind!=="image"){var c=el("a",{cls:"btn",text:t("corrected"),href:API+"/admin/files/"+f.id+"/corrected"});c.onclick=function(e){e.stopPropagation()};acts.appendChild(document.createTextNode(" "));acts.appendChild(c)}
+   if(f.kind==="table"||f.kind==="text"){var c=el("a",{cls:"btn",text:t("corrected"),href:API+"/admin/files/"+f.id+"/corrected"});c.onclick=function(e){e.stopPropagation()};acts.appendChild(document.createTextNode(" "));acts.appendChild(c)}
    var d=el("button",{cls:"btn d",text:t("del")}),armed=false;d.onclick=function(e){e.stopPropagation();if(!armed){armed=true;d.textContent=t("delSure");setTimeout(function(){armed=false;d.textContent=t("del")},4000);return}api("DELETE","/admin/files/"+f.id).then(loadList)};
    acts.appendChild(document.createTextNode(" "));acts.appendChild(d)}
   var tr=el("tr",{cls:"row"},[el("td",{text:f.name,dir:"auto"}),el("td",{},[el("span",{cls:"pill",text:L[lang].kinds[f.kind]})]),el("td",{text:f.owner,dir:"auto"}),el("td",{cls:"n",text:fmt(f.created_at)}),el("td",{cls:"n",text:String(f.notes)}),acts]);
   tr.onclick=function(){location.hash="f="+f.id};tb.appendChild(tr)})}
 function upload(file){var m=$("upMsg");m.className="msg";m.textContent="";if(!file)return;
- if(file.size>15e6){m.textContent=t("tooBig");return}
+ if(file.size>limitFor(file.name)){m.textContent=tf("tooBigK",{n:Math.round(limitFor(file.name)/1e6)});return}
  var box=$("nameBox");box.textContent="";box.hidden=false;
  var inp=el("input",{id:"upName",value:file.name.replace(/\.[^.]+$/,""),dir:"auto"}),go=el("button",{cls:"btn p",type:"submit",id:"upGo",text:t("saveAs")}),ca=el("button",{cls:"btn",type:"button",text:t("cancel")});
  var f=el("form",{cls:"namef"},[el("label",{text:t("nameL")+" ("+file.name+")"}),el("div",{cls:"namer"},[inp,go,ca])]);inp.setAttribute("aria-label",t("nameL"));
  ca.onclick=function(){box.hidden=true;box.textContent=""};
  f.onsubmit=function(e){e.preventDefault();go.disabled=true;m.className="msg ok";m.textContent=t("uploading");
+  var big=/\.(pdf|mp4|m4v|mov|webm)$/i.test(file.name)||file.size>8e6;
+  // PDFs and videos go up as the raw file, with progress, instead of being packed into JSON.
+  var send=big?new Promise(function(ok,no){var x=new XMLHttpRequest();x.open("POST",API+"/files/upload?name="+encodeURIComponent(file.name)+"&title="+encodeURIComponent(inp.value));x.setRequestHeader("content-type","application/octet-stream");
+    x.upload.onprogress=function(ev){if(ev.lengthComputable)m.textContent=tf("upPct",{n:Math.round(100*ev.loaded/ev.total)})};
+    x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(err){}if(x.status===401){location.href="/__review/login?next=/__review/files";return}if(x.status>=200&&x.status<300)ok(j);else no(new Error(j.error||"Upload failed."))};
+    x.onerror=function(){no(new Error("The upload was interrupted. Check the connection and try again."))};x.send(file)}):null;
   var rd=new FileReader();rd.onload=function(){var b64=String(rd.result).split(",")[1]||"";
-   api("POST","/files",{name:file.name,title:inp.value,data:b64}).then(function(j){box.hidden=true;box.textContent="";
+   (send||api("POST","/files",{name:file.name,title:inp.value,data:b64})).then(function(j){box.hidden=true;box.textContent="";
     if(j.existing){m.className="msg ok";m.textContent=(j.same_content?t("dupSame"):t("dupName"))+(j.title||"");setTimeout(function(){m.textContent=""},6000)}else m.textContent="";
     setTimeout(function(){location.hash="f="+j.id;loadList()},j.existing?1400:0)}).catch(function(e){go.disabled=false;m.className="msg";m.textContent=e.message})};
-  rd.onerror=function(){go.disabled=false;m.className="msg";m.textContent="The file could not be read."};rd.readAsDataURL(file)};
+  rd.onerror=function(){go.disabled=false;m.className="msg";m.textContent="The file could not be read."};if(big)rd.onload();else rd.readAsDataURL(file)};
  box.appendChild(f);inp.focus();inp.select()}
 $("pickBtn").onclick=function(){$("pick").click()};$("pick").onchange=function(){upload(this.files[0]);this.value=""};
 var drop=$("drop");["dragenter","dragover"].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add("over")})});
@@ -161,11 +170,11 @@ var drop=$("drop");["dragenter","dragover"].forEach(function(n){drop.addEventLis
 drop.addEventListener("drop",function(e){upload(e.dataTransfer.files[0])});
 
 // ---------- viewer ----------
-function openFile(id){api("GET","/files/"+id).then(function(j){me=j.me;cur=j.file;notes=j.notes;sheet=0;shown=300;sel=null;
+function openFile(id){api("GET","/files/"+id).then(function(j){me=j.me;cur=j.file;notes=j.notes;sheet=0;shown=300;sel=null;if(pdfFor!==cur.id){pdfDoc=null;pdfFor=null;pdfPage=1}if(vidEl){vidEl.pause();vidEl=null}
  $("list").hidden=true;$("view").hidden=false;$("back").hidden=false;$("title").textContent=cur.name;$("who").textContent=me.display_name;paintView()}).catch(function(e){location.hash="";})}
-function closeFile(){cur=null;$("view").hidden=true;$("list").hidden=false;$("back").hidden=true;$("title").textContent=t("title");loadList()}
+function closeFile(){if(vidEl){vidEl.pause();vidEl=null}cur=null;$("view").hidden=true;$("list").hidden=false;$("back").hidden=true;$("title").textContent=t("title");loadList()}
 function reloadNotes(){return api("GET","/files/"+cur.id).then(function(j){notes=j.notes})}
-function paintView(){if(!cur)return;if(cur.kind==="image")paintImage();else paintGrid();paintSide()}
+function paintView(){if(!cur)return;if(cur.kind!=="video"&&vidEl){vidEl.pause();vidEl=null}if(cur.kind==="image")paintImage();else if(cur.kind==="pdf")paintPdf();else if(cur.kind==="video")paintVideo();else paintGrid();paintSide()}
 
 function noteList(){var w=el("div",{},[el("label",{text:isAdmin()?t("everyone"):t("mine")})]);
  if(!notes.length){w.appendChild(el("p",{cls:"hint",text:t("noNotes")}));return w}
@@ -174,12 +183,14 @@ function noteList(){var w=el("div",{},[el("label",{text:isAdmin()?t("everyone"):
   if(n.expected_text){var p=el("div",{dir:"auto"});p.appendChild(el("s",{text:n.element_text||"(empty)"}));p.appendChild(document.createTextNode("  →  "+n.expected_text));d.appendChild(p)}
   d.appendChild(el("div",{text:n.comment,dir:"auto"}));if(isAdmin())d.appendChild(el("small",{text:t("by")+n.tester+", "+fmt(n.created_at)}));
   d.onclick=function(){focusNote(n)};w.appendChild(d)});return w}
-function focusNote(n){if(cur.kind==="image"){var b=document.querySelector('.box[data-id="'+n.id+'"]');if(b)b.scrollIntoView({block:"center",inline:"center"})}
+function focusNote(n){if(cur.kind==="pdf"){var pg=(n.rect&&n.rect.page)||1;if(pg!==pdfPage){pdfPage=pg;paintPdf(function(){var b=document.querySelector('.box[data-id="'+n.id+'"]');if(b)b.scrollIntoView({block:"center"})})}else{var bb=document.querySelector('.box[data-id="'+n.id+'"]');if(bb)bb.scrollIntoView({block:"center"})}return}
+ if(cur.kind==="video"){if(vidEl&&n.rect){vidEl.pause();vidEl.currentTime=n.rect.t||0}return}
+ if(cur.kind==="image"){var b=document.querySelector('.box[data-id="'+n.id+'"]');if(b)b.scrollIntoView({block:"center",inline:"center"})}
  else{if(n.rect.sheet!==sheet){sheet=n.rect.sheet;shown=Math.max(shown,n.rect.row+50);paintGrid()}if(n.rect.row>=shown){shown=n.rect.row+50;paintGrid()}
   var c=document.querySelector('td[data-r="'+n.rect.row+'"][data-c="'+n.rect.col+'"]');if(c){c.scrollIntoView({block:"center",inline:"center"});c.classList.add("sel");setTimeout(function(){c.classList.remove("sel")},1500)}}}
 
 function paintSide(form){var s=$("side");s.textContent="";
- s.appendChild(el("p",{cls:"hint",text:cur.kind==="image"?t("imgHint"):cur.kind==="text"?t("textHint"):t("gridHint")}));
+ s.appendChild(el("p",{cls:"hint",text:cur.kind==="image"?t("imgHint"):cur.kind==="pdf"?t("pdfHint"):cur.kind==="video"?t("videoHint"):cur.kind==="text"?t("textHint"):t("gridHint")}));
  if(form)s.appendChild(form);
  s.appendChild(noteList())}
 function buildForm(o){ // o: {label, quote, withValue, current, defType, onSave(payload, done, fail), onCancel}
@@ -219,6 +230,71 @@ function paintImage(){var st=$("stage");st.textContent="";var wrap=el("div",{cls
 function snapshot(img,a){try{var sc=Math.min(1,1600/img.naturalWidth),c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
  var g=c.getContext("2d");g.drawImage(img,0,0,c.width,c.height);g.lineWidth=Math.max(3,c.width/350);g.strokeStyle="#d92d20";g.fillStyle="rgba(217,45,32,.10)";
  g.fillRect(a.x*c.width,a.y*c.height,a.w*c.width,a.h*c.height);g.strokeRect(a.x*c.width,a.y*c.height,a.w*c.width,a.h*c.height);return{data:c.toDataURL("image/jpeg",0.85),w:c.width,h:c.height}}catch(e){return null}}
+
+
+// ----- shared: drag a box over a picture-like surface (PDF page, video frame) -----
+function boxLayer(wrap,surface,list,aspect,opts){
+ function draw(){wrap.querySelectorAll(".box").forEach(function(b){b.remove()});
+  list().forEach(function(x){if(!x.n.rect||!x.n.rect.w)return;var b=el("div",{cls:"box"},[el("b",{text:String(x.i)})]);b.setAttribute("data-id",x.n.id);b.title=x.n.comment;
+   b.style.cssText="left:"+x.n.rect.x*100+"%;top:"+x.n.rect.y*100+"%;width:"+x.n.rect.w*100+"%;height:"+x.n.rect.h*100+"%";wrap.appendChild(b)});
+  if(sel&&sel.w){var d=el("div",{cls:"box draft"});d.style.cssText="left:"+sel.x*100+"%;top:"+sel.y*100+"%;width:"+sel.w*100+"%;height:"+sel.h*100+"%";wrap.appendChild(d)}}
+ var start=null,layer=opts.layer||wrap;
+ function pos(e){var r=surface.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
+ layer.onpointerdown=function(e){if(e.button||(opts.enabled&&!opts.enabled()))return;e.preventDefault();start=pos(e);sel={x:start.x,y:start.y,w:0,h:0};try{layer.setPointerCapture(e.pointerId)}catch(x){}draw()};
+ layer.onpointermove=function(e){if(!start)return;var p=pos(e);sel={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(p.x-start.x),h:Math.abs(p.y-start.y)};draw()};
+ layer.onpointerup=function(){if(!start)return;start=null;
+  if(sel.w<0.015||sel.h<0.015){var cx=sel.x+sel.w/2,cy=sel.y+sel.h/2,w=0.08,h=Math.min(0.3,0.08*aspect());sel={x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w:w,h:h}}
+  draw();opts.onArea(sel)};
+ return draw}
+function shotOf(source,sw,sh,a){try{var sc=Math.min(1,1600/sw),c=document.createElement("canvas");c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);
+ var g=c.getContext("2d");g.drawImage(source,0,0,c.width,c.height);
+ if(a&&a.w){g.lineWidth=Math.max(3,c.width/350);g.strokeStyle="#d92d20";g.fillStyle="rgba(217,45,32,.10)";g.fillRect(a.x*c.width,a.y*c.height,a.w*c.width,a.h*c.height);g.strokeRect(a.x*c.width,a.y*c.height,a.w*c.width,a.h*c.height)}
+ return{data:c.toDataURL("image/jpeg",0.85),w:c.width,h:c.height}}catch(e){return null}}
+function areaForm(label,area,extra,shoot,after){
+ paintSide(buildForm({label:label,withValue:false,defType:cur.kind==="pdf"?"content":"design",onCancel:function(){sel=null;after();paintSide()},
+  onSave:function(p,done,fail){var shot=shoot(area);p.rect=Object.assign({},area,extra);p.screenshot=shot?shot.data:null;p.shot_w=shot?shot.w:0;p.shot_h=shot?shot.h:0;
+   api("POST","/files/"+cur.id+"/notes",p).then(function(j){done(j.code)}).catch(fail)}}))}
+
+// ----- PDF: one page at a time, rendered in the browser -----
+var pdfLib=null;
+function loadPdf(){if(pdfDoc&&pdfFor===cur.id)return Promise.resolve(pdfDoc);
+ return (pdfLib?Promise.resolve(pdfLib):import("/__review/vendor/pdf.min.mjs").then(function(m){m.GlobalWorkerOptions.workerSrc="/__review/vendor/pdf.worker.min.mjs";pdfLib=m;return m}))
+  .then(function(lib){var id=cur.id;return lib.getDocument({url:"/__review/files/raw/"+id,isEvalSupported:false,enableXfa:false,withCredentials:true}).promise.then(function(d){pdfDoc=d;pdfFor=id;return d})})}
+function paintPdf(then){var st=$("stage");st.textContent="";var bar=el("div",{cls:"tabs"}),msg=el("p",{cls:"hint",text:t("loadingPdf"),style:"padding:14px"});st.appendChild(bar);st.appendChild(msg);
+ loadPdf().then(function(doc){var n=doc.numPages;pdfPage=Math.max(1,Math.min(n,pdfPage));
+  var count={};notes.forEach(function(x){var pg=(x.rect&&x.rect.page)||1;count[pg]=(count[pg]||0)+1});
+  var go=function(p){if(p<1||p>n)return;pdfPage=p;sel=null;paintPdf();paintSide()};
+  var pick=el("select",{"aria-label":tf("pageOf",{a:pdfPage,b:n})});for(var i=1;i<=n;i++)pick.appendChild(el("option",{value:i,text:tf("pageN",{n:i})+(count[i]?" · "+(count[i]===1&&lang==="en"?t("comments1"):tf("comments",{n:count[i]})):""),selected:i===pdfPage}));pick.onchange=function(){go(+pick.value)};
+  bar.appendChild(el("button",{text:"‹ "+t("prev"),disabled:pdfPage<=1,onclick:function(){go(pdfPage-1)}}));bar.appendChild(pick);bar.appendChild(el("button",{text:t("next")+" ›",disabled:pdfPage>=n,onclick:function(){go(pdfPage+1)}}));
+  bar.appendChild(el("span",{cls:"hint",text:" "+tf("pageOf",{a:pdfPage,b:n}),style:"align-self:center"}));
+  return doc.getPage(pdfPage).then(function(page){var w0=page.getViewport({scale:1}).width,box=Math.max(320,st.clientWidth-40),scale=Math.min(2.5,box/w0),dpr=Math.min(2,window.devicePixelRatio||1);
+   var vp=page.getViewport({scale:scale*dpr}),cv=el("canvas",{});cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);cv.style.cssText="width:"+Math.floor(vp.width/dpr)+"px;height:"+Math.floor(vp.height/dpr)+"px;display:block;border:1px solid var(--line);background:#fff";
+   var wrap=el("div",{cls:"imgwrap"});wrap.appendChild(cv);msg.remove();st.appendChild(wrap);
+   return page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise.then(function(){
+    var mine=function(){var out=[];notes.forEach(function(x,i){if(((x.rect&&x.rect.page)||1)===pdfPage)out.push({n:x,i:i+1})});return out};
+    var draw=boxLayer(wrap,cv,mine,function(){return cv.width/Math.max(1,cv.height)},{onArea:function(area){areaForm(tf("pageN",{n:pdfPage}),area,{page:pdfPage},function(a){return shotOf(cv,cv.width,cv.height,a)},function(){draw()})}});
+    draw();if(typeof then==="function")then()})})}).catch(function(e){msg.textContent=t("pdfErr");console.error(e)})}
+
+// ----- video: play, pause on a moment, box the frame -----
+function paintVideo(){var st=$("stage");st.textContent="";var marking=false;
+ var v=el("video",{src:"/__review/files/raw/"+cur.id,controls:true,preload:"metadata",playsInline:true});v.style.cssText="display:block;max-width:100%;max-height:70vh;background:#000";vidEl=v;
+ var wrap=el("div",{cls:"imgwrap",style:"cursor:default"}),layer=el("div",{style:"position:absolute;inset:0;cursor:crosshair;display:none"});wrap.appendChild(v);wrap.appendChild(layer);
+ var tl=el("div",{style:"position:relative;height:22px;margin:4px 12px 0;background:#eceef2;border-radius:6px"}),bar=el("div",{cls:"row",style:"display:flex;gap:8px;align-items:center;padding:8px 12px;flex-wrap:wrap"});
+ var mark=el("button",{cls:"btn p",text:t("markNow")}),hint=el("span",{cls:"hint"});bar.appendChild(mark);bar.appendChild(hint);
+ st.appendChild(wrap);st.appendChild(tl);st.appendChild(bar);
+ v.onerror=function(){hint.textContent=t("videoErr")};
+ var near=function(){var out=[];notes.forEach(function(x,i){if(x.rect&&x.rect.t!==undefined&&Math.abs(x.rect.t-v.currentTime)<1.5)out.push({n:x,i:i+1})});return out};
+ var stopMark=function(){marking=false;layer.style.display="none";hint.textContent="";sel=null;draw()};
+ var draw=boxLayer(wrap,v,function(){return marking?[]:near()},function(){return (v.videoWidth||16)/Math.max(1,v.videoHeight||9)},{layer:layer,enabled:function(){return marking},onArea:function(area){formFor(area)}});
+ function formFor(area){var tt=v.currentTime;areaForm(t("moment")+" "+clock(tt)+(area&&area.w?"":" · "+t("noBox")),area||{x:0,y:0,w:0,h:0},{t:tt},function(a){return v.videoWidth?shotOf(v,v.videoWidth,v.videoHeight,a):null},function(){stopMark()})}
+ mark.onclick=function(){v.pause();marking=true;layer.style.display="block";sel=null;draw();hint.textContent=t("markHint");formFor(null)};
+ v.addEventListener("play",function(){if(marking){stopMark();paintSide()}});
+ v.addEventListener("timeupdate",function(){if(!marking)draw()});v.addEventListener("seeked",function(){if(!marking)draw()});
+ v.addEventListener("loadedmetadata",function(){tl.textContent="";var d=v.duration||0;notes.forEach(function(x,i){if(!x.rect||x.rect.t===undefined||!d)return;
+  var dot=el("button",{title:clock(x.rect.t)+" · "+x.comment,"aria-label":clock(x.rect.t)+" · "+x.comment,text:String(i+1)});
+  dot.style.cssText="position:absolute;top:1px;"+(document.dir==="rtl"?"right":"left")+":calc("+(100*x.rect.t/d)+"% - 10px);width:20px;height:20px;border-radius:999px;border:0;background:#d92d20;color:#fff;font:700 11px/20px Arial;cursor:pointer;padding:0";
+  dot.onclick=function(){v.pause();v.currentTime=x.rect.t};tl.appendChild(dot)})});
+}
 
 // ----- table and text -----
 function paintGrid(){var st=$("stage");st.textContent="";var sheets=cur.content.sheets,sh=sheets[sheet],isText=cur.kind==="text";

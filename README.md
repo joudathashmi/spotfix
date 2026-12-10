@@ -11,6 +11,7 @@ Spotfix is a web tool for testing, feedback and data collection. People open any
 - **Alerts:** in-app bell, email, and optional WhatsApp.
 - **Separate organizations:** each organization has its own people, websites, data and settings.
 - **Exports:** Word and Excel.
+- **PDFs and videos:** upload a PDF (up to 40 MB) and comment on any page by dragging a box, or a video (MP4, MOV or WebM, up to 100 MB) and comment on the exact moment, with an optional box on the frame. Each comment keeps a screenshot of the page or frame. Videos stream in parts, so long files seek quickly.
 - **Workshop Mode:** run a one-day testing workshop with people seated at tables. Each page goes through the same loop: everyone pins issues on the live page and checks every listed figure (correct, wrong, no source); each table leader builds one response card with a co-designed fix; everyone votes on the other tables' fixes; data owners confirm, correct or park each figure. A room screen shows it live, and the results download as Excel.
 
 ## Run It Locally (Demo Mode)
