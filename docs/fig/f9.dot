@@ -1,0 +1,5 @@
+digraph G { graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.2, nodesep=0.35, ranksep=0.45]; node [fontname="Arial", fontsize=11, shape=box, style="filled", fillcolor="white", color="black", penwidth=1, margin="0.14,0.08"]; edge [fontname="Arial", fontsize=9, color="black", arrowsize=0.7]; rankdir=TB; node [width=2.8];
+ fin [label="Run finishes\nfindings saved with fingerprints"]; prev [label="Find the previous finished run\nfor the same website and address"]; cmp [label="Compare fingerprints:\nnew, still there, fixed", shape=diamond];
+ mem [label="Apply memory:\nignored stays ignored,\nfiled links to its issue"]; still [label="Still there and issue is Fixed:\nretest fails, issue reopened,\nowner alerted"]; gone [label="Gone and issue is Fixed:\nretest passes, issue closed,\nowner alerted"];
+ auto [label="Automatic filing at or above\nthe chosen severity"]; note [label="Alert to the person who\nstarted the run"];
+ fin -> prev -> cmp; cmp -> mem [label="every finding"]; mem -> still; cmp -> gone [label="missing now"]; still -> auto; gone -> auto; auto -> note; }
