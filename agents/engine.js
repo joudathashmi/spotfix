@@ -455,7 +455,7 @@ async function runAudit(job, hooks = {}) {
         if (testedOk.has(normUrl(href))) return;
         // Only the status line is needed: the body is not downloaded.
         let r = await get(href, { body: false, timeout: 25000 });
-        if (r.status === 0 || r.status >= 500) r = await get(href, { body: false, timeout: 30000 });
+        if (r.status === 0 || r.status >= 500) { await sleep(4000); r = await get(href, { body: false, timeout: 30000 }); } // a busy server gets a second chance
         const verifyBlocked = ext && [401, 403, 405, 429, 999].includes(r.status), slow = r.status === 0 && /timeout|abort/i.test(r.error || '');
         if ((r.status >= 400 && !verifyBlocked) || (r.status === 0 && !ext)) {
           F.add({ rule: ext ? 'broken-link-external' : 'broken-link', scope: 'element', key: href, url: origin + [...info.from][0], severity: slow ? 'medium' : undefined,
@@ -464,7 +464,7 @@ async function runAudit(job, hooks = {}) {
           const g = F.map.get(sha((ext ? 'broken-link-external' : 'broken-link') + '|' + href)); if (g) info.from.forEach(p => g.pages.add(p));
         }
       };
-      await pool(internal, 8, x => stop() ? null : check(x, false)); await pool(external, 8, x => stop() ? null : check(x, true));
+      await pool(internal, 4, x => stop() ? null : check(x, false)); await pool(external, 6, x => stop() ? null : check(x, true)); // gentle on the site under test
     }
     if (lens('seo')) for (const [k, set] of titles) if (set.size > 1) F.add({ rule: 'title-duplicate', scope: 'element', key: k, url: origin + [...set][0], title: plural(set.size, 'page') + ' share the title "' + k.split('|').slice(1).join('|').slice(0, 60) + '"', evidence: { pages: [...set] } });
     if (overTime()) notes.push('Stopped at the time limit of ' + cfg.budgetMin + ' minutes; results cover the pages checked so far.');
