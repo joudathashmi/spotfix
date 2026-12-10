@@ -109,8 +109,8 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
       <h2 id="lh">Launch A Sweep</h2>
       <p class="lead">The agents open the website in a real browser at every screen size and in English and Arabic, find problems on their own, and bring back each one with a highlighted screenshot.</p>
       <div class="grid">
-        <div><label class="l" for="site">Website</label><select id="site"></select></div>
-        <div><label class="l" for="start">Start Address</label><input id="start" type="url" placeholder="https://"></div>
+        <div><label class="l" for="site">Website (Or Type Any Address)</label><select id="site"></select></div>
+        <div><label class="l" for="start">Start Address</label><input id="start" type="url" placeholder="https://"><div class="phase" id="startHint" style="margin-top:4px"></div></div>
         <div class="full"><label class="l" for="pages">Pages To Explore</label><div class="range"><input id="pages" type="range" min="5" max="150" step="5" value="30"><b id="pagesV">30 pages</b></div></div>
         <div class="full"><span class="l">Screens</span><div class="opts" id="vps">
           <label class="opt"><input type="checkbox" value="desktop" checked>Desktop <small>1440</small></label>
@@ -176,13 +176,17 @@ function counts(c){c=c||{};return SEV.filter(function(s){return c[s]}).map(funct
 
 // ----- launch form -----
 $("pages").oninput=function(){$("pagesV").textContent=this.value+" pages"};
-$("site").onchange=function(){var s=state.sites.filter(function(x){return x.id==$("site").value})[0];if(s)$("start").value=s.origin+"/"};
+$("site").onchange=function(){var s=state.sites.filter(function(x){return x.id==$("site").value})[0];if(s)$("start").value=s.origin+"/";hint()};
+function hint(){var v=$("start").value.trim(),o="";try{o=new URL(/^https?:\/\//i.test(v)?v:"https://"+v).origin}catch(e){}
+  var m=state.sites.filter(function(x){return x.origin===o})[0];if(m&&$("site").value!=m.id)$("site").value=m.id;
+  $("startHint").textContent=!v||!o?"":m?"":"New website: it will be added to Spotfix when you launch."}
+$("start").oninput=hint;
 $("launch").onclick=function(){
   var vals=function(id){return Array.prototype.filter.call($(id).querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})};
   var body={site_id:+$("site").value,start_url:$("start").value,max_pages:+$("pages").value,viewports:vals("vps"),lenses:vals("lenses"),ai:$("ai").checked,auto_file:$("auto").value,repeat:$("repeat").value,include:$("inc").value,exclude:$("exc").value,budget_min:+$("budget").value||60,ai_pages:+$("aiPages").value||10};
   if(!body.viewports.length||!body.lenses.length){$("lmsg").textContent="Choose at least one screen and one agent.";return}
   $("launch").disabled=true;$("lmsg").className="msg";$("lmsg").textContent="";
-  api("/runs",{method:"POST",body:body}).then(function(j){$("lmsg").className="msg ok";$("lmsg").textContent="Run #"+j.id+" is queued"+(j.schedule?" and will repeat.":".");location.hash="run="+j.id;load()}).catch(function(e){$("lmsg").textContent=e.message}).then(function(){$("launch").disabled=false});
+  api("/runs",{method:"POST",body:body}).then(function(j){$("lmsg").className="msg ok";$("lmsg").textContent="Run #"+j.id+" is queued"+(j.schedule?" and will repeat.":".")+(j.site_added?" "+j.site_name+" was added as a new website.":"");location.hash="run="+j.id;var keep=$("start").value;state.sites=[];load().then(function(){$("start").value=keep;hint()})}).catch(function(e){$("lmsg").textContent=e.message}).then(function(){$("launch").disabled=false});
 };
 
 // ----- runs -----

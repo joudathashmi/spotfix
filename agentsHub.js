@@ -6,7 +6,7 @@
 const crypto = require('crypto');
 
 module.exports = function setupAgents(d) {
-  const { q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard } = d;
+  const { q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard, addSite } = d;
   const LENSES = ['visual', 'content', 'links', 'seo', 'a11y', 'perf'];
   const VIEWPORTS = ['desktop', 'laptop', 'tablet', 'mobile'];
   const SEV = ['critical', 'high', 'medium', 'low'], sevOk = (s, min) => SEV.indexOf(s) >= 0 && SEV.indexOf(s) <= SEV.indexOf(min);
@@ -52,12 +52,19 @@ module.exports = function setupAgents(d) {
     if (!c.viewports.length) c.viewports = ['desktop']; if (!c.lenses.length) c.lenses = LENSES.slice();
     return c;
   }
-  async function siteAndUrl(b) {
-    const site = ST().SITES.get(parseInt(b.site_id, 10)); if (!site) throw Object.assign(new Error('Choose a website.'), { code: 400 });
-    let start; try { start = new URL(str(b.start_url, 1000).trim() || site.url.origin, site.url.origin); } catch { throw Object.assign(new Error('The start address is not valid.'), { code: 400 }); }
-    if (start.origin !== site.url.origin) throw Object.assign(new Error('The start address must be on ' + site.url.origin + '.'), { code: 400 });
-    if (!(await guard.publicHost(start.hostname))) throw Object.assign(new Error('The website must be on a public address.'), { code: 400 });
-    start.hash = ''; return { site, url: start.href };
+  // Any public address can be tested. If its website is not listed yet, it is added (one entry per address, as elsewhere).
+  async function siteAndUrl(b, me, req) {
+    const chosen = ST().SITES.get(parseInt(b.site_id, 10));
+    const raw = str(b.start_url, 1000).trim() || (chosen ? chosen.url.origin + '/' : '');
+    if (!raw) throw Object.assign(new Error('Enter the address to test.'), { code: 400 });
+    let start; try { start = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); } catch { throw Object.assign(new Error('That is not a valid address. Include https://'), { code: 400 }); }
+    if (!/^https?:$/.test(start.protocol)) throw Object.assign(new Error('Only http and https addresses can be tested.'), { code: 400 });
+    if (guard.privateName(start.hostname) || !(await guard.publicHost(start.hostname))) throw Object.assign(new Error('The website must be on a public address.'), { code: 400 });
+    start.hash = '';
+    let site = chosen && chosen.url.origin === start.origin ? chosen : [...ST().SITES.values()].find(x => x.url.origin === start.origin);
+    let added = false;
+    if (!site) { site = await addSite(start.origin, me, req); added = true; }
+    return { site, url: start.href, added };
   }
   async function enqueue(siteId, url, config, userId, scheduleId) {
     return (await q('INSERT INTO agent_runs (created_by, site_id, start_url, config, schedule_id) VALUES ($1,$2,$3,$4,$5) RETURNING id', [userId, siteId, url, JSON.stringify(config), scheduleId || null])).rows[0].id;
@@ -241,7 +248,7 @@ module.exports = function setupAgents(d) {
       return json(res, 200, { runs, schedules, sites, worker: { online: Date.now() - lastPoll < 90e3, lastSeen: lastPoll ? new Date(lastPoll).toISOString() : null, name: lastWorker, configured: !!TOKEN() }, aiReady: !!(await aiConfig()) });
     }
     if (ap === '/agents/runs' && m === 'POST') {
-      const b = await readJson(req); const { site, url } = await siteAndUrl(b); const cfg = cleanConfig(b);
+      const b = await readJson(req); const { site, url, added } = await siteAndUrl(b, me, req); const cfg = cleanConfig(b);
       if (cfg.ai && !(await aiConfig())) cfg.ai = false;
       const id = await enqueue(site.id, url, cfg, me.id, null);
       let schedule = null;
@@ -249,7 +256,7 @@ module.exports = function setupAgents(d) {
       if (every) schedule = (await q("INSERT INTO agent_schedules (created_by, site_id, start_url, config, every_hours, next_at, last_run) VALUES ($1,$2,$3,$4,$5, now() + ($5 || ' hours')::interval, $6) RETURNING id", [me.id, site.id, url, JSON.stringify(cfg), every, id])).rows[0].id;
       await q('UPDATE agent_runs SET schedule_id = $1 WHERE id = $2', [schedule, id]);
       audit(req, me, 'agents_run', 'Run #' + id, url + ' · ' + cfg.maxPages + ' pages · ' + cfg.viewports.join(',') + ' · ' + cfg.lenses.join(',') + (schedule ? ' · repeats every ' + every + ' h' : ''));
-      return json(res, 200, { id, schedule });
+      return json(res, 200, { id, schedule, site_id: site.id, site_added: added, site_name: site.name });
     }
     if ((mt = /^\/agents\/runs\/(\d+)$/.exec(ap)) && m === 'GET') {
       const run = (await q(`SELECT ${RUN_COLS} FROM agent_runs r WHERE r.id = $1`, [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });

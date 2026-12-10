@@ -745,7 +745,14 @@ const STATIC = { '/workshops': ['public/workshops.html', 'text/html'], '/ws': ['
   '/login': ['public/login.html', 'text/html'], '/guide': ['public/guide.html', 'text/html'], '/admin': ['public/admin.html', 'text/html'], '/agents': ['public/agents.html', 'text/html'] };
 
 // Spotfix Agents: autonomous website testing (queue, findings, filing, retests, schedules). See agentsHub.js and agents/.
-const agents = require('./agentsHub')({ q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard });
+// A website typed on the AI Agents page that is not listed yet is added under its address, named after its host.
+async function agentAddSite(origin, me, req) {
+  const had = (await q('SELECT id FROM sites WHERE origin = $1', [origin])).rows[0];
+  if (!had) { await q('INSERT INTO sites (name, origin, created_by, project_id) VALUES ($1,$2,$3,$4) ON CONFLICT (origin) DO NOTHING', [siteName(new URL(origin)), origin, me ? me.id : null, await defaultProject()]); audit(req, me, 'site_added', siteName(new URL(origin)), origin + ' (from AI Agents)'); }
+  await loadSites();
+  return [...ST().SITES.values()].find(x => x.url.origin === origin);
+}
+const agents = require('./agentsHub')({ q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard, addSite: agentAddSite });
 
 async function tool(req, res, u) {
   const p = u.pathname.slice(P.length) || '/', m = req.method;
