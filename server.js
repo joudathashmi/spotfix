@@ -62,7 +62,7 @@ async function createOrg(name, adminName, adminFull, adminEmail, website) {
   addOrg({ id, name, active: false });
   return inOrg(id, async () => {
     await claimName(adminName);
-    await initDb();
+    await initDb(); await agents.initDb();
     await q("INSERT INTO settings (key, value) VALUES ('target_url', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [website]);
     await seedSites(); await loadSites();
     const invite = newInvite();
@@ -723,7 +723,10 @@ const csvCell = (v, d) => (v.includes('"') || v.includes(d) || /[\r\n]/.test(v))
 const numLike = v => /^-?\d+(\.\d+)?$/.test(v.trim());
 
 const STATIC = { '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/favicon.ico': ['public/favicon.ico', 'image/x-icon'], '/favicon-32.png': ['public/favicon-32.png', 'image/png'], '/apple-touch-icon.png': ['public/apple-touch-icon.png', 'image/png'], '/icon-192.png': ['public/icon-192.png', 'image/png'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'],
-  '/login': ['public/login.html', 'text/html'], '/guide': ['public/guide.html', 'text/html'], '/admin': ['public/admin.html', 'text/html'] };
+  '/login': ['public/login.html', 'text/html'], '/guide': ['public/guide.html', 'text/html'], '/admin': ['public/admin.html', 'text/html'], '/agents': ['public/agents.html', 'text/html'] };
+
+// Spotfix Agents: autonomous website testing (queue, findings, filing, retests, schedules). See agentsHub.js and agents/.
+const agents = require('./agentsHub')({ q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard });
 
 async function tool(req, res, u) {
   const p = u.pathname.slice(P.length) || '/', m = req.method;
@@ -832,6 +835,7 @@ async function tool(req, res, u) {
     return m === 'HEAD' ? res.end() : fs.createReadStream(file).pipe(res);
   }
   if (m === 'GET' && STATIC[p]) {
+    if (p === '/agents') { const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.role !== 'admin') return send(res, 302, '', { location: P + '/home' }); }
     if (p === '/platform' || p === '/admin' || p === '/files' || p === '/home' || p === '/retest' || p === '/profile' || p === '/work' || p === '/tasks') { const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.profile_needed && p !== '/profile') return send(res, 302, '', { location: P + '/profile' }); }
     return send(res, 200, fs.readFileSync(path.join(__dirname, STATIC[p][0])), { 'content-type': STATIC[p][1] + (/^image\/(png|x-icon)/.test(STATIC[p][1]) ? '' : '; charset=utf-8'), 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-cache' });
   }
@@ -1266,6 +1270,7 @@ async function tool(req, res, u) {
   if (!p.startsWith('/api/admin/')) return json(res, 404, { error: 'Not found.' });
   if (me.role !== 'admin') return json(res, 403, { error: 'Only an administrator can do this.' });
   const ap = p.slice('/api/admin'.length);
+  if (ap === '/agents' || ap.startsWith('/agents/')) return agents.admin(req, res, u, ap, me, m);
 
   if (ap === '/issues' && m === 'GET') {
     const f = issueFilter(u.searchParams);
@@ -1995,6 +2000,7 @@ http.createServer(async (req, res) => {
   try { u = new URL(req.url, 'http://x'); } catch { return send(res, 400, 'Bad request'); }
   try {
     if (u.pathname === P + '/healthz') return send(res, 200, 'ok ' + protoOf(req) + ' ' + hostOf(req).slice(0, 80) + (HOSTS_ON ? ' hosts-on' : ''), { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' });
+    if (u.pathname.startsWith(P + '/agentapi/')) return await agents.worker(req, res, u);
     if (HOSTS_ON && u.pathname !== '/__deploy') {
       const host = hostOf(req), sm = SITE_HOST_RE.exec(host);
       if (sm) return await siteHostRequest(req, res, u, +sm[1], +sm[2]);
@@ -2026,9 +2032,10 @@ http.createServer(async (req, res) => {
     else res.destroy();
   }
 }).on('upgrade', wsUpgrade).listen(PORT, async () => {
+  setInterval(() => { for (const o of ORGS.values()) if (o.active) inOrg(o.id, () => agents.tick()).catch(e => console.error('agents tick', e.message)); }, 60 * 1000).unref();
   setInterval(() => { for (const o of ORGS.values()) if (o.active) inOrg(o.id, async () => { await taskReminders(); await overdueRules(); await digestTick(); }).catch(e => console.error('background job', e.message)); }, 15 * 60 * 1000).unref();
   try { await initGlobal();
-    for (const o of [...ORGS.values()]) await inOrg(o.id, async () => { if (o.id > 1) await gq('CREATE SCHEMA IF NOT EXISTS org_' + o.id); await initDb(); await seedSites(); await loadSites(); });
+    for (const o of [...ORGS.values()]) await inOrg(o.id, async () => { if (o.id > 1) await gq('CREATE SCHEMA IF NOT EXISTS org_' + o.id); await initDb(); await agents.initDb(); await seedSites(); await loadSites(); });
     await gq('INSERT INTO spotfix_global.directory (username, org_id) SELECT username, 1 FROM public.users ON CONFLICT (username) DO NOTHING');
     await inOrg(1, seedUsers); console.log(`Spotfix on http://localhost:${PORT}  first site under test: ${ORGS.get(1).SITES.get(ORGS.get(1).DEFAULT_SITE).url.origin}  admin panel: ${P}/admin`); }
   catch (e) { console.error('Could not prepare the database. Check DATABASE_URL.', e.message); process.exit(1); }

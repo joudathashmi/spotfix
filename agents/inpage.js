@@ -1,0 +1,326 @@
+// Detectors that run inside the tested page (passed to page.evaluate). Everything a detector needs is defined
+// inside the function, because Playwright sends only the function's text to the browser.
+// Returns raw observations in viewport coordinates; the engine turns them into findings.
+function scan(opts) {
+  const W = innerWidth, H = innerHeight, out = { occluded: [], stacked: [], strayLines: [], clipped: [], overflow: [], empty: [], taps: [], smallText: [], brokenImages: [], hygiene: [], language: null, deadLinks: [], links: [], meta: null };
+  const css = el => getComputedStyle(el);
+  const alpha = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return c && c !== 'transparent' ? 1 : 0; const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
+  const own = el => { let t = ''; for (const n of el.childNodes) if (n.nodeType === 3) t += n.nodeValue; return t.replace(/\s+/g, ' ').trim(); };
+  const visible = (el, s) => { s = s || css(el); if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse' || parseFloat(s.opacity) < 0.05) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
+  const fullyVisible = el => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const s = css(e); if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) < 0.05) return false; if (e.getAttribute('aria-hidden') === 'true' && e !== document.body) return false; } return true; };
+  const R = r => ({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) });
+  const positioned = el => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const p = css(e).position; if (p === 'fixed' || p === 'sticky') return e; } return null; };
+  const CAROUSEL = /swiper|slick|carousel|slider|marquee|embla|splide|glide|keen|flickity|ticker|scroller/i;
+  const inCarousel = el => { for (let e = el, i = 0; e && e.nodeType === 1 && i < 12; e = e.parentElement, i++) if (CAROUSEL.test((e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className) + ' ' + (e.id || '') + ' ' + (e.getAttribute('aria-roledescription') || ''))) return true; return false; };
+  const cls = el => String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '').split(/\s+/).filter(c => c && !/[:[\]/]/.test(c) && c.length < 40);
+  const sel = el => {
+    if (!el || el.nodeType !== 1) return '';
+    const parts = [];
+    for (let e = el, i = 0; e && e.nodeType === 1 && e !== document.documentElement && i < 5; e = e.parentElement, i++) {
+      if (e.id && /^[a-zA-Z][\w-]{1,40}$/.test(e.id) && !/\d{3,}/.test(e.id) && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) { parts.unshift('#' + CSS.escape(e.id)); break; }
+      let s = e.tagName.toLowerCase(); const c = cls(e).slice(0, 2); if (c.length) s += '.' + c.map(x => CSS.escape(x)).join('.');
+      const par = e.parentElement; if (par) { const same = [...par.children].filter(x => x.tagName === e.tagName); if (same.length > 1) s += ':nth-of-type(' + (same.indexOf(e) + 1) + ')'; }
+      parts.unshift(s);
+    }
+    return parts.join(' > ');
+  };
+  // A stable key for grouping the same element across pages and screen sizes (no positions).
+  const key = el => { const parts = []; for (let e = el, i = 0; e && e.nodeType === 1 && e !== document.body && i < 3; e = e.parentElement, i++) parts.unshift(e.tagName.toLowerCase() + (e.id && !/\d{3,}/.test(e.id) ? '#' + e.id : '') + (cls(e).slice(0, 2).map(c => '.' + c).join(''))); return parts.join('>'); };
+  const NAMES = [['header', 'Header'], ['banner', 'Header'], ['subnav', 'Sub-menu'], ['sub-nav', 'Sub-menu'], ['submenu', 'Sub-menu'], ['tab', 'Tab bar'], ['breadcrumb', 'Breadcrumb'], ['nav', 'Menu'], ['menu', 'Menu'], ['hero', 'Hero section'], ['footer', 'Footer'], ['cookie', 'Cookie banner'], ['consent', 'Cookie banner'], ['modal', 'Pop-up'], ['dialog', 'Pop-up'], ['chat', 'Chat widget'], ['toast', 'Notification'], ['card', 'Card'], ['button', 'Button'], ['btn', 'Button']];
+  const name = el => {
+    for (let e = el, i = 0; e && e.nodeType === 1 && i < 6; e = e.parentElement, i++) {
+      const t = e.tagName.toLowerCase(), role = e.getAttribute('role') || '', hay = (t + ' ' + role + ' ' + cls(e).join(' ') + ' ' + (e.id || '')).toLowerCase();
+      if (t === 'header' || role === 'banner') return 'Header'; if (t === 'footer' || role === 'contentinfo') return 'Footer';
+      if (role === 'tablist') return 'Tab bar'; if (t === 'nav' || role === 'navigation') return i === 0 ? 'Menu' : 'Menu';
+      if (role === 'dialog' || e.getAttribute('aria-modal') === 'true') return 'Pop-up';
+      for (const [k, v] of NAMES) if (hay.includes(k)) return v;
+    }
+    return { a: 'Link', button: 'Button', img: 'Image', input: 'Input field', h1: 'Heading', h2: 'Heading', h3: 'Heading', p: 'Paragraph', li: 'List item', span: 'Text', div: 'Box', svg: 'Icon' }[el.tagName.toLowerCase()] || el.tagName.toLowerCase();
+  };
+  const label = el => (own(el) || el.getAttribute('aria-label') || el.getAttribute('alt') || el.getAttribute('title') || (el.innerText || '').replace(/\s+/g, ' ').trim()).slice(0, 80);
+  const INTERACTIVE = 'a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=tab],[role=link],[role=menuitem],summary';
+  // Visible part of an element after every ancestor that clips its content (overflow other than visible).
+  const clipRect = el => {
+    const r = el.getBoundingClientRect(); let L = r.left, T = r.top, Rr = r.right, B = r.bottom, by = null, scroller = false;
+    for (let e = el.parentElement; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      const s = css(e);
+      if (s.overflowX !== 'visible' || s.overflowY !== 'visible' || s.overflow === 'clip') {
+        const pr = e.getBoundingClientRect(), ox = s.overflowX !== 'visible', oy = s.overflowY !== 'visible';
+        const nL = ox ? Math.max(L, pr.left) : L, nR = ox ? Math.min(Rr, pr.right) : Rr, nT = oy ? Math.max(T, pr.top) : T, nB = oy ? Math.min(B, pr.bottom) : B;
+        if ((nL > L + 1 || nR < Rr - 1 || nT > T + 1 || nB < B - 1) && !by) { by = e; scroller = /auto|scroll/.test(s.overflowX + s.overflowY); }
+        L = nL; Rr = nR; T = nT; B = nB;
+      }
+      if (s.position === 'fixed') break;
+    }
+    return { left: L, top: T, right: Rr, bottom: B, width: Math.max(0, Rr - L), height: Math.max(0, B - T), by, scroller };
+  };
+  const opaque = e => { const s = css(e); return alpha(s.backgroundColor) > 0.35 || (s.backgroundImage && s.backgroundImage !== 'none') || /^(img|svg|video|canvas|iframe|picture)$/i.test(e.tagName) || own(e).length > 0 || (s.backdropFilter && s.backdropFilter !== 'none'); };
+
+  // Candidates: elements that carry their own text, plus interactive elements and icons.
+  const all = [...document.body.querySelectorAll('*')];
+  const cands = [];
+  for (const el of all) {
+    if (/^(script|style|noscript|template|svg|path|g|br|option|head|meta|link)$/i.test(el.tagName) && el.tagName.toLowerCase() !== 'svg') continue;
+    const t = own(el), inter = el.matches(INTERACTIVE);
+    if (!t && !inter) continue;
+    const s = css(el); if (!visible(el, s)) continue;
+    cands.push({ el, t, inter, s, r: el.getBoundingClientRect() });
+    if (cands.length > 4000) break;
+  }
+
+  // ----- 1. Covered elements: something drawn on top of text or a control -----
+  if (opts.occlusion) {
+    const groups = new Map();
+    for (const c of cands) {
+      const r = c.r; if (r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W) continue;
+      if (opts.stickyOnly && !positioned(c.el)) continue;
+      if (inCarousel(c.el) || !fullyVisible(c.el)) continue;
+      const vr = clipRect(c.el); if (vr.width < 4 || vr.height < 4) continue;
+      const ix = Math.min(6, vr.width * 0.25), iy = Math.min(5, vr.height * 0.25);
+      // Text that wraps over several lines is tested line by line: its outer box also covers its neighbours' words.
+      const lines = c.el.getClientRects();
+      let pts;
+      if (lines.length > 1) pts = [...lines].slice(0, 4).filter(l => l.width > 6 && l.height > 4).map(l => [(Math.max(l.left, vr.left) + Math.min(l.right, vr.right)) / 2, (l.top + l.bottom) / 2]).filter(([x, y]) => y >= vr.top && y <= vr.bottom);
+      else pts = [[(vr.left + vr.right) / 2, vr.top + iy], [(vr.left + vr.right) / 2, (vr.top + vr.bottom) / 2], [(vr.left + vr.right) / 2, vr.bottom - iy], [vr.left + ix, (vr.top + vr.bottom) / 2], [vr.right - ix, (vr.top + vr.bottom) / 2]];
+      pts = pts.filter(([x, y]) => x >= 0 && y >= 0 && x < W && y < H);
+      const blockOf = e => { while (e && e.nodeType === 1 && /^inline/.test(css(e).display) && e.parentElement) e = e.parentElement; return e; };
+      const myBlock = blockOf(c.el);
+      if (!pts.length) continue;
+      let hit = 0, cover = null;
+      for (const [x, y] of pts) {
+        const top = document.elementFromPoint(x, y); if (!top || top === c.el || c.el.contains(top) || top.contains(c.el)) continue;
+        if (blockOf(top) === myBlock && myBlock !== c.el) continue; // a neighbour in the same line of text
+        // Walk up from what is on top until the shared ancestor; anything opaque on the way covers the element.
+        let coverer = null, root = top;
+        for (let e = top; e && e.nodeType === 1 && !e.contains(c.el); e = e.parentElement) { if (!coverer && opaque(e)) coverer = e; root = e; }
+        if (coverer) { hit++; cover = cover || root; }
+      }
+      if (!hit) continue;
+      const frac = hit / pts.length;
+      if (frac < 0.2) continue;
+      const k = key(cover);
+      if (!groups.has(k)) groups.set(k, { cover, targets: [] });
+      groups.get(k).targets.push({ el: c.el, frac, inter: c.inter });
+    }
+    for (const g of groups.values()) {
+      const cs = css(g.cover), coverFixed = !!positioned(g.cover);
+      const overlay = /cookie|consent|gdpr|modal|popup|pop-up|dialog|chat|intercom|drift|whatsapp|toast|onetrust/i.test(cls(g.cover).join(' ') + ' ' + g.cover.id + ' ' + (g.cover.getAttribute('role') || '')) || g.cover.getAttribute('aria-modal') === 'true';
+      const tr = g.targets.map(t => t.el.getBoundingClientRect());
+      const u = { left: Math.min(...tr.map(r => r.left)), top: Math.min(...tr.map(r => r.top)), right: Math.max(...tr.map(r => r.right)), bottom: Math.max(...tr.map(r => r.bottom)) };
+      // Lowest shared container of the covered elements, to name what is being covered.
+      let box = g.targets[0].el; while (box && !g.targets.every(t => box.contains(t.el))) box = box.parentElement;
+      const crr = g.cover.getBoundingClientRect();
+      const pc = positioned(g.cover), sameBar = !!pc && pc === positioned(g.targets[0].el);
+      out.occluded.push({ coverName: name(g.cover), coverSel: sel(g.cover), coverKey: key(g.cover), coverFixed, overlay, sameBar, coverRect: R(crr), z: cs.zIndex,
+        targetName: box ? name(box) : 'content', targetKey: box ? key(box) : '', targetSel: box ? sel(box) : '', count: g.targets.length,
+        samples: g.targets.slice(0, 6).map(t => label(t.el)).filter(Boolean), maxFrac: Math.max(...g.targets.map(t => t.frac)), interactive: g.targets.some(t => t.inter),
+        rect: R({ left: u.left, top: u.top, width: u.right - u.left, height: u.bottom - u.top }) });
+    }
+  }
+
+  // Fixed and sticky bars on screen now (headers, menus, sub-menus). A bar's visible box is the painted part:
+  // a transparent full-width wrapper around a floating header is measured by the header inside it.
+  const paintedBox = el => {
+    const s = css(el); if (alpha(s.backgroundColor) > 0.35 || (s.backgroundImage && s.backgroundImage !== 'none') || (s.backdropFilter && s.backdropFilter !== 'none')) return el.getBoundingClientRect();
+    let best = null, area = 0;
+    for (const d of [...el.querySelectorAll('*')].slice(0, 300)) { const ds = css(d); if (!(alpha(ds.backgroundColor) > 0.35 || (ds.backdropFilter && ds.backdropFilter !== 'none'))) continue; if (!visible(d, ds)) continue; const r = d.getBoundingClientRect(); const a = r.width * r.height; if (a > area) { area = a; best = r; } }
+    return best && area > 0.25 * el.getBoundingClientRect().width * el.getBoundingClientRect().height ? best : el.getBoundingClientRect();
+  };
+  const bars = all.filter(el => { const s = css(el); if (s.position !== 'fixed' && s.position !== 'sticky') return false; if (!visible(el, s)) return false; const r = el.getBoundingClientRect(); return r.width > W * 0.3 && r.height < H * 0.45 && r.bottom > 0 && r.top < H && !/cookie|consent/i.test((el.innerText || '').slice(0, 400)); })
+    .filter((el, i, arr) => !arr.some(o => o !== el && o.contains(el)));
+  const barBox = new Map(bars.map(el => [el, paintedBox(el)]));
+
+  // ----- 2. Stacked bars: a header and a sub-menu that overlap or do not line up -----
+  if (opts.stacked) {
+    const solid = el => { for (const e of [el, ...el.querySelectorAll('*')].slice(0, 60)) { if (alpha(css(e).backgroundColor) > 0.35 || (css(e).backgroundImage !== 'none')) return true; } return false; };
+    const rs = bars.map(el => ({ el, r: barBox.get(el) })).sort((a, b) => a.r.top - b.r.top);
+    for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+      const a = rs[i], b = rs[j]; if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const hOverlap = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left); if (hOverlap < 40) continue;
+      const vOverlap = Math.min(a.r.bottom, b.r.bottom) - b.r.top;
+      if (vOverlap > 2 && b.r.top >= a.r.top && b.r.bottom > a.r.bottom && solid(a.el) && solid(b.el)) {
+        out.stacked.push({ kind: 'overlap', px: Math.round(vOverlap), a: { name: name(a.el), sel: sel(a.el), key: key(a.el), rect: R(a.r), z: css(a.el).zIndex }, b: { name: name(b.el), sel: sel(b.el), key: key(b.el), rect: R(b.r), z: css(b.el).zIndex } });
+      } else if (vOverlap > -24 && vOverlap <= 2) {
+        const dl = Math.abs(a.r.left - b.r.left), dr = Math.abs(a.r.right - b.r.right);
+        if ((dl > 24 || dr > 24) && a.r.width < W * 0.98 && b.r.width < W * 0.98) out.stacked.push({ kind: 'misaligned', dl: Math.round(dl), dr: Math.round(dr), a: { name: name(a.el), sel: sel(a.el), key: key(a.el), rect: R(a.r) }, b: { name: name(b.el), sel: sel(b.el), key: key(b.el), rect: R(b.r) } });
+      }
+    }
+  }
+
+  // ----- 3. Stray lines: a thin line or border that runs past a floating header -----
+  if (opts.strayLines) {
+    const floating = bars.filter(el => { const r = barBox.get(el); return r.width < W * 0.97 && r.left > 4; });
+    const lines = [];
+    for (const el of all) {
+      const s = css(el); if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) < 0.05) continue;
+      const r = el.getBoundingClientRect(); if (r.width < W * 0.5 || r.bottom < 0 || r.top > H) continue;
+      if (r.height <= 3 && r.height > 0 && (alpha(s.backgroundColor) > 0.15 || el.tagName === 'HR')) lines.push({ el, y: r.top + r.height / 2, l: r.left, r: r.right });
+      const bt = parseFloat(s.borderTopWidth), bb = parseFloat(s.borderBottomWidth);
+      if (bt >= 1 && s.borderTopStyle !== 'none' && alpha(s.borderTopColor) > 0.15) lines.push({ el, y: r.top, l: r.left, r: r.right, border: 'top' });
+      if (bb >= 1 && s.borderBottomStyle !== 'none' && alpha(s.borderBottomColor) > 0.15) lines.push({ el, y: r.bottom, l: r.left, r: r.right, border: 'bottom' });
+      const bs = s.boxShadow; if (bs && bs !== 'none' && /0px 1px 0px|0px -1px 0px|0 1px 0|inset 0px -1px/.test(bs)) lines.push({ el, y: r.bottom, l: r.left, r: r.right, border: 'shadow' });
+    }
+    for (const f of floating) {
+      const fr = barBox.get(f);
+      for (const ln of lines) {
+        if (ln.el === f || ln.el.contains(f)) { if (ln.el === f) continue; }
+        if (f.contains(ln.el) && ln.r - ln.l <= fr.width + 16) continue;
+        if (ln.y < fr.top - 2 || ln.y > fr.bottom + 6) continue;
+        const outL = fr.left - ln.l, outR = ln.r - fr.right;
+        if (outL > 12 || outR > 12) out.strayLines.push({ header: name(f), headerSel: sel(f), headerKey: key(f), lineSel: sel(ln.el), lineKey: key(ln.el), y: Math.round(ln.y), outL: Math.round(outL), outR: Math.round(outR), border: ln.border || 'element',
+          rect: R({ left: Math.max(0, ln.l), top: ln.y - 3, width: Math.min(W, ln.r) - Math.max(0, ln.l), height: 6 }) });
+      }
+    }
+    // keep one per header + line
+    const seen = new Set(); out.strayLines = out.strayLines.filter(x => { const k = x.headerKey + '|' + x.lineKey + '|' + x.border; if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+
+  // ----- 4. Text cut off: inside its own box, or by a parent that hides overflow -----
+  if (opts.clipping) {
+    const groups = new Map();
+    for (const c of cands) {
+      if (!c.t || c.t.length < 2 || inCarousel(c.el) || !fullyVisible(c.el)) continue;
+      const r = c.r; if (r.bottom < 0 || r.top > H * 3) continue;
+      const s = c.s;
+      const selfX = c.el.scrollWidth > c.el.clientWidth + 2 && /hidden|clip/.test(s.overflowX) && s.textOverflow !== 'ellipsis';
+      const clamp = s.webkitLineClamp && s.webkitLineClamp !== 'none';
+      const selfY = c.el.scrollHeight > c.el.clientHeight + 3 && /hidden|clip/.test(s.overflowY) && !clamp && c.el.clientHeight > 0;
+      let parentCut = false, vr = null;
+      if (!selfX && !selfY) {
+        vr = clipRect(c.el);
+        const frac = (vr.width * vr.height) / Math.max(1, r.width * r.height);
+        if (vr.by && frac > 0.05 && frac < 0.9 && r.width > 8) {
+          const bs = css(vr.by);
+          // A partly hidden item in a scrollable strip is normal only if the strip can actually scroll.
+          if (vr.scroller) { const can = vr.by.scrollWidth > vr.by.clientWidth + 2 || vr.by.scrollHeight > vr.by.clientHeight + 2; parentCut = !can; }
+          else parentCut = true;
+          if (bs.textOverflow === 'ellipsis') parentCut = false;
+        }
+      }
+      if (!selfX && !selfY && !parentCut) continue;
+      const box = parentCut && vr ? vr.by : c.el, k = key(box) + (parentCut ? '|parent' : '|self');
+      if (!groups.has(k)) groups.set(k, { box, how: parentCut ? 'parent' : (selfX ? 'width' : 'height'), items: [], scroller: vr && vr.scroller });
+      groups.get(k).items.push(c.el);
+    }
+    for (const g of groups.values()) {
+      const r = g.items[0].getBoundingClientRect();
+      out.clipped.push({ how: g.how, boxName: name(g.box), boxSel: sel(g.box), boxKey: key(g.box), count: g.items.length, samples: g.items.slice(0, 5).map(label), rect: R(r), scroller: !!g.scroller });
+    }
+  }
+
+  // ----- 5. Page wider than the screen -----
+  if (opts.overflow) {
+    const sw = document.documentElement.scrollWidth;
+    if (sw > W + 2) {
+      const rtl = css(document.documentElement).direction === 'rtl';
+      const culprits = [];
+      for (const el of all) {
+        const s = css(el); if (!visible(el, s)) continue;
+        const r = el.getBoundingClientRect(); const over = rtl ? r.left < -2 : r.right > W + 2; if (!over) continue;
+        let contained = false; for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { const ps = css(e); if (ps.overflowX !== 'visible' || ps.position === 'fixed') { contained = true; break; } }
+        if (contained) continue;
+        const par = el.parentElement, pr = par && par.getBoundingClientRect(); if (par && par !== document.body && (rtl ? pr.left < -2 : pr.right > W + 2)) continue; // report the outermost one
+        culprits.push({ name: name(el), sel: sel(el), key: key(el), by: Math.round(rtl ? -r.left : r.right - W), rect: R(r) });
+        if (culprits.length >= 5) break;
+      }
+      out.overflow.push({ pageWidth: sw, screen: W, culprits });
+    }
+  }
+
+  // ----- 6. Large empty areas (measured on the whole page, page coordinates) -----
+  if (opts.empty) {
+    const docH = document.documentElement.scrollHeight, spans = [];
+    for (const el of all) {
+      const s = css(el); if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) < 0.05) continue;
+      const media = /^(img|svg|video|canvas|iframe|picture|input|textarea|select|button)$/i.test(el.tagName), bg = s.backgroundImage && s.backgroundImage !== 'none' && /url\(/.test(s.backgroundImage);
+      if (!media && !bg && !own(el)) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+      if (bg && !media && !own(el) && (r.width < 150 || r.height < 150)) continue;
+      spans.push([r.top + scrollY, r.bottom + scrollY]);
+    }
+    spans.sort((a, b) => a[0] - b[0]);
+    let reach = 0; const minGap = Math.max(H * 0.85, 520);
+    for (const [t, b] of spans) { if (t - reach > minGap && reach > 0) out.empty.push({ top: Math.round(reach), height: Math.round(t - reach), docH }); reach = Math.max(reach, b); }
+  }
+
+  // ----- 7. Phone checks: small tap targets and small text -----
+  if (opts.mobile) {
+    const seen = new Set();
+    for (const el of document.querySelectorAll(INTERACTIVE)) {
+      const s = css(el); if (!visible(el, s) || !fullyVisible(el)) continue;
+      const r = el.getBoundingClientRect(); if (r.width >= 24 && r.height >= 24) continue;
+      if (s.display === 'inline' && el.parentElement && own(el.parentElement).length > 20) continue; // a link inside a sentence is exempt
+      const k = key(el); if (seen.has(k)) continue; seen.add(k);
+      out.taps.push({ sel: sel(el), key: k, label: label(el), w: Math.round(r.width), h: Math.round(r.height), rect: R(r), absTop: Math.round(r.top + scrollY) });
+    }
+    const st = new Map();
+    for (const c of cands) { if (!c.t || c.t.length < 3) continue; const fs = parseFloat(c.s.fontSize); if (fs >= 12 || !fullyVisible(c.el)) continue; const k = key(c.el); if (!st.has(k)) st.set(k, { sel: sel(c.el), key: k, size: fs, label: label(c.el), rect: R(c.r), absTop: Math.round(c.r.top + scrollY) }); }
+    out.smallText = [...st.values()].slice(0, 30);
+  }
+
+  // ----- 8. Broken images -----
+  if (opts.images) {
+    for (const img of document.images) { if (!img.complete || img.naturalWidth > 0) continue; const s = css(img); if (!visible(img, s)) continue; const src = img.currentSrc || img.src; if (!src) continue;
+      const r = img.getBoundingClientRect(); out.brokenImages.push({ src: src.slice(0, 300), sel: sel(img), key: key(img), alt: img.alt || '', rect: R(r), absTop: Math.round(r.top + scrollY) }); if (out.brokenImages.length > 20) break; }
+  }
+
+  // ----- 9. Text quality and language -----
+  if (opts.content) {
+    const lang = (document.documentElement.lang || '').toLowerCase(), dir = (document.documentElement.dir || css(document.documentElement).direction || '').toLowerCase();
+    const AR = /[؀-ۿݐ-ݿࢠ-ࣿ]/, LAT = /[A-Za-z]/g;
+    const PATTERNS = [[/lorem ipsum|dolor sit amet/i, 'Placeholder text (lorem ipsum)'], [/\[object Object\]/, 'Programming value shown on the page ([object Object])'], [/(^|\s)(undefined|NaN)(\s|$)/, 'Programming value shown on the page (undefined or NaN)'], [/^null$/i, 'Programming value shown on the page (null)'],
+      [/\{\{[^}]*\}\}|\{%[^%]*%\}|%[a-z_]+%/i, 'Template placeholder shown on the page'], [/\b(TODO|FIXME|TBD|XXX)\b/, 'Unfinished marker (TODO or TBD) on the page'], [/\b(test page|new page test|dummy text|sample text|placeholder)\b/i, 'Test or dummy content on the page'],
+      [/\s+[?!:;,](?=\s|$)/, 'Space before punctuation'], [/\b(\w{3,})\s+\1\b/i, 'Repeated word']];
+    const seen = new Set(), untranslated = [], wrongScript = [];
+    for (const c of cands) {
+      const t = c.t; if (!t || t.length < 2) continue;
+      if (c.el.closest('script,style,code,pre,[contenteditable]')) continue;
+      for (const [re, what] of PATTERNS) {
+        if (!re.test(t)) continue;
+        if (what === 'Space before punctuation' && (AR.test(t) || /\s[:;]\s*\d/.test(t))) continue;
+        if (what === 'Repeated word' && /\b(\d+|that|had|very|bye|so|no|yes|ha)\s+\1\b/i.test(t)) continue;
+        const k = what + '|' + t.slice(0, 60); if (seen.has(k)) continue; seen.add(k);
+        out.hygiene.push({ what, text: t.slice(0, 140), sel: sel(c.el), key: key(c.el), rect: R(c.r), absTop: Math.round(c.r.top + scrollY) });
+      }
+      if (c.el.closest('[lang]') && c.el.closest('[lang]') !== document.documentElement) continue;
+      if (c.el.closest('[class*="lang" i],[class*="locale" i],[hreflang]')) continue;
+      if (/@|https?:|www\.|\.com|\.sa\b/i.test(t)) continue;
+      const latin = (t.match(LAT) || []).length, words = t.split(/\s+/).filter(w => /[A-Za-z]{2,}/.test(w)).length;
+      if (lang.startsWith('ar') && !AR.test(t) && words >= 2 && latin >= 8 && !/^[A-Z0-9 &.-]+$/.test(t)) untranslated.push({ text: t.slice(0, 100), sel: sel(c.el), key: key(c.el), rect: R(c.r), absTop: Math.round(c.r.top + scrollY) });
+      if (lang.startsWith('en') && AR.test(t) && latin < 3 && t.length > 3) wrongScript.push({ text: t.slice(0, 100), sel: sel(c.el), key: key(c.el), rect: R(c.r), absTop: Math.round(c.r.top + scrollY) });
+    }
+    out.language = { lang, dir, untranslated: untranslated.slice(0, 40), untranslatedCount: untranslated.length, wrongScript: wrongScript.slice(0, 20), wrongScriptCount: wrongScript.length };
+    const h1 = [...document.querySelectorAll('h1')].filter(h => visible(h));
+    out.meta = { title: document.title, h1: h1.length, h1Text: h1.map(h => h.innerText.trim().slice(0, 100)), textLength: (document.body.innerText || '').length, domSize: all.length,
+      alternates: [...document.querySelectorAll('link[rel=alternate][hreflang]')].map(l => ({ lang: l.hreflang, href: l.href })) };
+  }
+
+  // ----- 10. Links on the page, and visible links that go nowhere -----
+  if (opts.links) {
+    const seen = new Set();
+    for (const a of document.querySelectorAll('a')) {
+      const raw = (a.getAttribute('href') || '').trim(), s = css(a), vis = visible(a, s) && fullyVisible(a);
+      if (vis && (raw === '' || raw === '#' || /^javascript:/i.test(raw)) && !a.getAttribute('role') && !a.onclick && !a.hasAttribute('aria-controls') && !a.hasAttribute('data-toggle') && !a.hasAttribute('aria-expanded')) {
+        const k = key(a); if (!seen.has('d' + k)) { seen.add('d' + k); const r = a.getBoundingClientRect(); out.deadLinks.push({ label: label(a), href: raw, sel: sel(a), key: k, rect: R(r), absTop: Math.round(r.top + scrollY) }); }
+      }
+      if (!a.href || !/^https?:/i.test(a.href)) continue;
+      const h = a.href.split('#')[0]; if (seen.has(h)) continue; seen.add(h);
+      out.links.push({ href: h, text: label(a).slice(0, 60), nav: !!a.closest('header,nav,footer,[role=navigation]') });
+    }
+  }
+  return out;
+}
+
+// Draws highlight boxes on the page (fixed position, viewport coordinates) for a screenshot, then removes them.
+function highlight(boxes) {
+  document.querySelectorAll('[data-spotfix-hl]').forEach(e => e.remove());
+  for (const b of boxes || []) {
+    const d = document.createElement('div'); d.setAttribute('data-spotfix-hl', '1');
+    d.style.cssText = `position:fixed;left:${b.x - 4}px;top:${b.y - 4}px;width:${b.w + 8}px;height:${b.h + 8}px;border:3px solid #ff2d55;border-radius:6px;box-shadow:0 0 0 9999px rgba(10,10,20,.18),0 0 18px rgba(255,45,85,.6);z-index:2147483647;pointer-events:none`;
+    if (b.label) { const t = document.createElement('div'); t.textContent = b.label; t.style.cssText = 'position:absolute;left:-3px;top:-26px;background:#ff2d55;color:#fff;font:600 12px/18px system-ui,sans-serif;padding:2px 8px;border-radius:5px;white-space:nowrap;direction:ltr'; if (b.y < 30) t.style.top = (b.h + 10) + 'px'; d.appendChild(t); }
+    document.body.appendChild(d);
+  }
+}
+function clearHighlight() { document.querySelectorAll('[data-spotfix-hl]').forEach(e => e.remove()); }
+
+module.exports = { scan, highlight, clearHighlight };

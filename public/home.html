@@ -120,6 +120,11 @@ h2 em{font-style:normal;color:#1a3cff}
       <b data-t="t4">Admin Panel</b><p data-t="d4">Review and merge issues, see coverage and activity, export reports, manage users.</p>
       <span class="cta"><span data-t="c4">Open Admin Panel</span> <i>→</i></span>
     </a>
+    <a class="go" href="/__review/agents" id="agt" hidden>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 16.5h6M3 13v2M21 13v2"/></svg></span>
+      <b data-t="t5">AI Agents</b><p data-t="d5">Let autonomous agents test the website at every screen size and in both languages, then file what they find.</p>
+      <span class="cta"><span data-t="c5">Open AI Agents</span> <i>→</i></span>
+    </a>
     <a class="go" href="/__review/guide">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></svg></span>
       <b data-t="t3">How It Works</b><p data-t="d3">A one-minute visual guide.</p>
@@ -133,7 +138,7 @@ h2 em{font-style:normal;color:#1a3cff}
 var L={en:{welcome:"Welcome, ",pName:"Name",exists:"Already saved. Opening it.",cur:"Testing now",retest1:" issue is fixed and waiting for your retest",retestN:" issues are fixed and waiting for your retest"},ar:{welcome:"مرحباً، ",tasks:"مهامي",work:"عملي",mine:"بياناتي",chg:"تغيير الموقع",pSaved:"مواقعك",pAdd:"إضافة موقع آخر",pName:"الاسم",pGo:"إضافة وفتح",exists:"محفوظ من قبل. جارٍ فتحه.",cur:"قيد الاختبار الآن",retest1:" ملاحظة أُصلحت وتنتظر إعادة اختبارك",retestN:" ملاحظات أُصلحت وتنتظر إعادة اختبارك",out:"تسجيل الخروج",h1:"اعثر عليها. أشر إليها.",h2:"ودعها تُصلح.",lead:"هذه منصة الاختبار الخاصة بك. افتح الموقع وانقر على أي شيء يبدو خاطئاً، فيُسجَّل مع لقطة شاشة ليصلحه الفريق.",
  sOpen:"ملاحظات مفتوحة",sNew:"جديدة بانتظار المراجعة",sUsers:"أشخاص لديهم صلاحية",sFiles:"ملفات قيد المراجعة",t1:"اختبار الموقع",d1:"يفتح الموقع مع شريط اختبار في الأعلى. اضغط تسجيل ملاحظة ثم انقر على الخطأ.",c1:"ابدأ الاختبار",
  t2:"مراجعة ملف",d2:"علّق على صورة أو صحح الأرقام في ملف Excel أو CSV أو نصي.",c2:"فتح الملفات",t4:"لوحة الإدارة",d4:"راجع الملاحظات وادمجها، واطلع على التغطية والنشاط، وصدّر التقارير، وأدر المستخدمين.",c4:"فتح لوحة الإدارة",
- t3:"كيف تعمل المنصة",d3:"دليل مصور في دقيقة واحدة.",c3:"فتح الدليل",f1:"افتح الموقع وتصفح كالمعتاد.",f2:"اضغط تسجيل ملاحظة وانقر على المشكلة.",f3:"اشرحها واحفظ. انتهى."}};
+ t5:"الوكلاء الآليون",d5:"دع وكلاء مستقلين يختبرون الموقع على كل حجم شاشة وباللغتين، ثم يسجلون ما يجدونه.",c5:"فتح الوكلاء الآليين", t3:"كيف تعمل المنصة",d3:"دليل مصور في دقيقة واحدة.",c3:"فتح الدليل",f1:"افتح الموقع وتصفح كالمعتاد.",f2:"اضغط تسجيل ملاحظة وانقر على المشكلة.",f3:"اشرحها واحفظ. انتهى."}};
 document.querySelectorAll("[data-t]").forEach(function(n){L.en[n.getAttribute("data-t")]=n.textContent});
 var lang="en",name="";try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
 function paint(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-t]").forEach(function(n){n.textContent=L[lang][n.getAttribute("data-t")]});$("lang").textContent=lang==="ar"?"English":"عربي";$("hello").textContent=L[lang].welcome+name;document.querySelectorAll("[data-ph]").forEach(function(n){n.placeholder=L[lang][n.getAttribute("data-ph")]});if(window.__sites)paintSites()}
@@ -158,7 +163,7 @@ $("addF").onsubmit=function(e){e.preventDefault();var v=$("siteUrl").value.trim(
 function count(el,n){var s=0,t0=null;function step(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/600);el.textContent=String(Math.round(n*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(step)}requestAnimationFrame(step)}
 fetch("/__review/api/me").then(function(r){if(r.status===401){location.href="/__review/login";return null}return r.json()}).then(function(j){if(!j)return;name=j.user.display_name;$("who").textContent=j.user.display_name;$("siteNm").textContent=j.site.name;$("site").textContent=j.site.origin.replace(/^https?:\/\//,"");paint();loadSites();fetch("/__review/api/tasks").then(function(r){return r.json()}).then(function(d){if(d.pending){$("tasksN").hidden=false;$("tasksN").textContent=d.pending}}).catch(function(){});fetch("/__review/api/notifications").then(function(r){return r.json()}).then(function(d){if(d.unread){$("workN").hidden=false;$("workN").textContent=d.unread}}).catch(function(){});
  fetch("/__review/api/retests").then(function(r){return r.json()}).then(function(d){var n=d.issues.length;window.__rt=n;$("retest").hidden=!n;$("retestTxt").textContent=n+(n===1?L[lang].retest1:L[lang].retestN)}).catch(function(){});
- if(j.user.role!=="admin")return;$("adm").hidden=false;$("stats").hidden=false;
+ if(j.user.role!=="admin")return;$("adm").hidden=false;$("agt").hidden=false;$("stats").hidden=false;
  fetch("/__review/api/admin/issues?status=open").then(function(r){return r.json()}).then(function(d){count($("sOpen"),d.issues.length);count($("sNew"),(d.counts&&d.counts["new"])||0)}).catch(function(){});
  fetch("/__review/api/admin/users").then(function(r){return r.json()}).then(function(d){count($("sUsers"),d.users.filter(function(u){return u.active}).length)}).catch(function(){});
  fetch("/__review/api/files").then(function(r){return r.json()}).then(function(d){count($("sFiles"),d.files.length)}).catch(function(){});

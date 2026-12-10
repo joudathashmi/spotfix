@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/__review/favicon.ico" sizes="32x32">
+<link rel="icon" href="/__review/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/__review/apple-touch-icon.png">
+<title>AI Agents | Spotfix</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#0b1220;--muted:#5b6475;--line:#e3e7ef;--accent:#1a3cff;--red:#b42318;--crit:#9b1c12;--high:#a24a00;--med:#7a5d00;--low:#3c4a5c;--ok:#12805c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",Inter,Arial,Tahoma,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:17px;margin-inline-end:auto}
+.btn{padding:7px 13px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;font-weight:600;font-size:13px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn.p:hover{background:#0f2fe0}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.s{padding:5px 10px;font-size:12.5px}.btn.d{color:var(--red)}
+main{max-width:1320px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+@media (max-width:980px){.hero{grid-template-columns:minmax(0,1fr)}}
+.launch{padding:18px 20px}
+.launch h2,.side h2,.sec h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.lead{color:var(--muted);margin:0 0 14px;font-size:13.5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+@media (max-width:640px){.grid{grid-template-columns:1fr}}
+label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.grid input[type=text],.grid input[type=url],.grid select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;font-weight:600;background:#fff;user-select:none}
+.opt input{margin:0;accent-color:var(--accent)}.opt:has(input:checked){border-color:var(--accent);background:#eef2ff}
+.opt small{color:var(--muted);font-weight:500}
+.range{display:flex;align-items:center;gap:10px}.range input{flex:1;accent-color:var(--accent)}.range b{min-width:72px;text-align:end;font-variant-numeric:tabular-nums}
+.go{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.msg{font-size:13px;color:var(--red)}.msg.ok{color:var(--ok)}
+.side{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.status{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:#c3c9d4;flex:none}.dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(18,128,92,.15)}
+.agents{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ag{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:12.5px;color:var(--muted)}
+.ag b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+.sec{margin-top:18px}
+.sechead{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}.sechead .sp{margin-inline-start:auto;display:flex;gap:8px}
+.runs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.run{padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:border-color .15s}
+.run:hover,.run.on{border-color:var(--accent)}
+.run .top{display:flex;gap:8px;align-items:center}.run .top b{font-size:14px}.run .top .t{margin-inline-start:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.run .url{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;background:#eceff4;color:#3c4a5c}
+.pill.running{background:#e0e7ff;color:#1a3cff}.pill.done{background:#dcf2e3;color:#17643a}.pill.failed{background:#fde0dd;color:#9b1c12}.pill.queued{background:#fbeccb;color:#7a4d00}.pill.cancelled{background:#eceff4;color:#555}
+.sev{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.sev.critical{background:#fde0dd;color:var(--crit)}.sev.high{background:#fdebd8;color:var(--high)}.sev.medium{background:#fbf2c9;color:var(--med)}.sev.low{background:#eceff4;color:var(--low)}
+.bar{height:6px;border-radius:99px;background:#e7eaf0;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .6s}
+.counts{display:flex;gap:6px;flex-wrap:wrap}
+.phase{font-size:12.5px;color:var(--muted)}
+.detail{margin-top:16px;padding:18px 20px}
+.dhead{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.dhead h2{margin:0;font-size:19px}.dhead .meta{color:var(--muted);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}.dhead .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.scores{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0}
+@media (max-width:1000px){.scores{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (max-width:560px){.scores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sc{border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;background:#fff;text-align:start;display:flex;gap:10px;align-items:center}
+.sc:hover,.sc[aria-pressed=true]{border-color:var(--accent)}.sc[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
+.sc svg{flex:none}.sc span{font-size:12px;font-weight:700;color:var(--muted);line-height:1.25}
+.sc.all{background:#0b1220;border-color:#0b1220;color:#fff}.sc.all span{color:#c8cfdb}
+.cmp{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:700;background:#fff;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.chip b{font-size:15px;margin-inline-end:4px;font-variant-numeric:tabular-nums}
+.chip.newc b{color:#1a3cff}.chip.fixc b{color:var(--ok)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filters select,.filters input{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.filters input{min-width:200px;flex:1}
+.list{display:flex;flex-direction:column;gap:10px}
+.f{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.f.ignored{opacity:.6}
+@media (max-width:720px){.f{grid-template-columns:minmax(0,1fr)}}
+.f .shot{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:7px;border:1px solid var(--line);cursor:zoom-in;background:#f0f2f6}
+.f .noshot{width:100%;aspect-ratio:16/10;border-radius:7px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:10px}
+.f .tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.lens{font-size:11.5px;font-weight:700;color:var(--muted)}
+.trend{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:#e0e7ff;color:#1a3cff}.trend.recurring{background:#eceff4;color:#3c4a5c}
+.ai{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:#f1e3f7;color:#6a2c86}
+.f h3{margin:0 0 4px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.f .where{color:var(--muted);font-size:12.5px}
+.f details{margin-top:8px;font-size:13px}.f summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:12.5px}
+.f .kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;margin-top:8px}.f .kv dt{color:var(--muted);font-weight:700;font-size:12px}.f .kv dd{margin:0;overflow-wrap:anywhere}
+.f .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.f code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f3f5f9;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.f ul{margin:4px 0 0;padding-inline-start:18px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.fixed{margin-top:14px}.fixed ul{margin:6px 0 0;padding-inline-start:18px;color:var(--muted);font-size:13px}
+.sched{padding:0}.sched table{width:100%;border-collapse:collapse}.sched th,.sched td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:start;font-size:13px}.sched th{font-size:12px;color:var(--muted);background:#f3f5fa}
+.lb{position:fixed;inset:0;background:rgba(11,18,32,.82);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;cursor:zoom-out}.lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="/__review/shell.css">
+</head>
+<body>
+<header>
+  <h1>Spotfix: AI Agents</h1>
+  <a class="btn" href="/__review/admin">Admin Panel</a>
+  <a class="btn" href="/__review/home">Home</a>
+</header>
+<main>
+  <div class="hero">
+    <section class="card launch" aria-labelledby="lh">
+      <h2 id="lh">Launch A Sweep</h2>
+      <p class="lead">The agents open the website in a real browser at every screen size and in English and Arabic, find problems on their own, and bring back each one with a highlighted screenshot.</p>
+      <div class="grid">
+        <div><label class="l" for="site">Website</label><select id="site"></select></div>
+        <div><label class="l" for="start">Start Address</label><input id="start" type="url" placeholder="https://"></div>
+        <div class="full"><label class="l" for="pages">Pages To Explore</label><div class="range"><input id="pages" type="range" min="5" max="150" step="5" value="30"><b id="pagesV">30 pages</b></div></div>
+        <div class="full"><span class="l">Screens</span><div class="opts" id="vps">
+          <label class="opt"><input type="checkbox" value="desktop" checked>Desktop <small>1440</small></label>
+          <label class="opt"><input type="checkbox" value="laptop" checked>Laptop <small>1366</small></label>
+          <label class="opt"><input type="checkbox" value="tablet" checked>Tablet <small>768</small></label>
+          <label class="opt"><input type="checkbox" value="mobile" checked>Phone <small>390</small></label></div></div>
+        <div class="full"><span class="l">Agents</span><div class="opts" id="lenses">
+          <label class="opt"><input type="checkbox" value="visual" checked>Visual And Responsive</label>
+          <label class="opt"><input type="checkbox" value="content" checked>Arabic, RTL And Content</label>
+          <label class="opt"><input type="checkbox" value="links" checked>Links And Errors</label>
+          <label class="opt"><input type="checkbox" value="seo" checked>Search And AI Discoverability</label>
+          <label class="opt"><input type="checkbox" value="a11y" checked>Accessibility</label>
+          <label class="opt"><input type="checkbox" value="perf" checked>Speed</label></div></div>
+        <div class="full"><label class="opt" id="aiOpt"><input type="checkbox" id="ai">Vision And Language AI <small id="aiHint">reviews screenshots and text like a person would</small></label></div>
+        <div><label class="l" for="auto">File To The Issue Board</label><select id="auto"><option value="off">No, I will review first</option><option value="critical">Automatically: critical</option><option value="high">Automatically: high and critical</option><option value="medium">Automatically: medium and above</option></select></div>
+        <div><label class="l" for="repeat">Repeat</label><select id="repeat"><option value="">Once</option><option value="twice">Twice a day</option><option value="daily">Every day</option><option value="weekly">Every week</option></select></div>
+        <div class="full"><details><summary class="l" style="cursor:pointer">More Options</summary><div class="grid" style="margin-top:8px">
+          <div><label class="l" for="inc">Only Paths Containing</label><input id="inc" type="text" placeholder="/en/sectors, /en/regions"></div>
+          <div><label class="l" for="exc">Skip Paths Containing</label><input id="exc" type="text" placeholder="/news/, /events/"></div>
+          <div><label class="l" for="budget">Time Limit (minutes)</label><input id="budget" type="text" value="60"></div>
+          <div><label class="l" for="aiPages">AI Review Pages</label><input id="aiPages" type="text" value="10"></div></div></details></div>
+      </div>
+      <div class="go"><button class="btn p" id="launch" type="button">Launch Agents</button><span class="msg" id="lmsg" role="status"></span></div>
+    </section>
+    <aside class="card side" aria-labelledby="sh">
+      <h2 id="sh">The Agents</h2>
+      <div class="status"><span class="dot" id="wdot"></span><span id="wtext">Checking the agents…</span></div>
+      <div class="agents">
+        <div class="ag"><b>Visual</b>Covered elements, header and sub-menu overlap, stray lines, text cut off, sideways scroll, empty areas, broken images</div>
+        <div class="ag"><b>Arabic And Content</b>English left on Arabic pages, RTL direction, missing translations, test text, typos in spacing</div>
+        <div class="ag"><b>Links</b>Pages that do not open, broken links, links to nowhere, JavaScript errors, failed files</div>
+        <div class="ag"><b>Search And AI</b>robots.txt, sitemap, llms.txt, titles, descriptions, schema and hreflang in the raw HTML</div>
+        <div class="ag"><b>Accessibility</b>WCAG 2.2 AA checks with axe-core, small text on phones</div>
+        <div class="ag"><b>Speed</b>Main content time, layout shift, page weight, HTML size, large images</div>
+      </div>
+      <p class="lead" style="margin:0">The same problem on many pages counts once. Each run is compared with the last: new problems, ones still there, and ones fixed. Issues marked Fixed are re-checked on the next run and closed or reopened automatically. Cookie banners are always declined.</p>
+    </aside>
+  </div>
+
+  <section class="sec" aria-labelledby="rh">
+    <div class="sechead"><h2 id="rh">Runs</h2></div>
+    <div class="runs" id="runs"><div class="empty">Loading…</div></div>
+  </section>
+
+  <section class="card detail" id="detail" hidden aria-live="polite"></section>
+
+  <section class="sec" id="schedSec" hidden aria-labelledby="schh">
+    <div class="sechead"><h2 id="schh">Repeating Sweeps</h2></div>
+    <div class="card sched"><table><thead><tr><th>Website</th><th>Start Address</th><th>Every</th><th>Next Run</th><th>Active</th><th></th></tr></thead><tbody id="sched"></tbody></table></div>
+  </section>
+</main>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)}, A="/__review/api/admin/agents";
+var LENS={visual:"Visual",content:"Arabic And Content",links:"Links",seo:"Search And AI",a11y:"Accessibility",perf:"Speed"};
+var SEV=["critical","high","medium","low"], state={runs:[],sites:[],cur:null,findings:[],filter:{lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:""}}, timer=null, detailTimer=null;
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function api(path,opt){opt=opt||{};return fetch(A+path,{method:opt.method||"GET",headers:opt.body?{"content-type":"application/json"}:{},body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("Error "+r.status));return j})})}
+function ago(t){if(!t)return"";var s=(Date.now()-new Date(t))/1000;if(s<60)return"just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return new Date(t).toLocaleDateString()}
+function dur(ms){if(!ms)return"";var s=Math.round(ms/1000);return s<60?s+" s":Math.floor(s/60)+" min "+(s%60)+" s"}
+function ring(v,size,dark){size=size||40;var r=size/2-4,c=2*Math.PI*r,col=v>=85?"#12805c":v>=60?"#b7791f":"#b42318";return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" aria-hidden="true"><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="'+(dark?"#2a3446":"#e7eaf0")+'" stroke-width="5"/><circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(c*v/100)+' '+c+'" transform="rotate(-90 '+size/2+' '+size/2+')"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-size="'+(size/3.3)+'" font-weight="800" fill="'+(dark?"#fff":"#0b1220")+'">'+v+'</text></svg>'}
+function counts(c){c=c||{};return SEV.filter(function(s){return c[s]}).map(function(s){return '<span class="sev '+s+'">'+c[s]+' '+s+'</span>'}).join("")||'<span class="phase">No problems found</span>'}
+
+// ----- launch form -----
+$("pages").oninput=function(){$("pagesV").textContent=this.value+" pages"};
+$("site").onchange=function(){var s=state.sites.filter(function(x){return x.id==$("site").value})[0];if(s)$("start").value=s.origin+"/"};
+$("launch").onclick=function(){
+  var vals=function(id){return Array.prototype.filter.call($(id).querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})};
+  var body={site_id:+$("site").value,start_url:$("start").value,max_pages:+$("pages").value,viewports:vals("vps"),lenses:vals("lenses"),ai:$("ai").checked,auto_file:$("auto").value,repeat:$("repeat").value,include:$("inc").value,exclude:$("exc").value,budget_min:+$("budget").value||60,ai_pages:+$("aiPages").value||10};
+  if(!body.viewports.length||!body.lenses.length){$("lmsg").textContent="Choose at least one screen and one agent.";return}
+  $("launch").disabled=true;$("lmsg").className="msg";$("lmsg").textContent="";
+  api("/runs",{method:"POST",body:body}).then(function(j){$("lmsg").className="msg ok";$("lmsg").textContent="Run #"+j.id+" is queued"+(j.schedule?" and will repeat.":".");location.hash="run="+j.id;load()}).catch(function(e){$("lmsg").textContent=e.message}).then(function(){$("launch").disabled=false});
+};
+
+// ----- runs -----
+function load(){
+  return api("").then(function(j){
+    state.runs=j.runs;var first=!state.sites.length;state.sites=j.sites;
+    if(first){$("site").innerHTML=j.sites.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+esc(s.origin)+')</option>'}).join("");$("site").onchange()}
+    var w=j.worker;$("wdot").className="dot"+(w.online?" on":"");
+    $("wtext").textContent=!w.configured?"Agents are not set up on this server yet (AGENT_TOKEN).":w.online?"Agents online"+(w.name?" ("+w.name+")":""):"Agents offline"+(w.lastSeen?", last seen "+ago(w.lastSeen):"")+". Queued runs start when an agent connects.";
+    $("ai").disabled=!j.aiReady;$("aiOpt").style.opacity=j.aiReady?1:.55;$("aiHint").textContent=j.aiReady?"reviews screenshots and text like a person would":"set up an AI service in Admin Panel > Settings to use this";
+    paintRuns();paintSched(j.schedules);
+    var busy=j.runs.some(function(r){return r.status==="running"||r.status==="queued"});clearTimeout(timer);timer=setTimeout(load,busy?3000:20000);
+  }).catch(function(e){$("runs").innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
+}
+function paintRuns(){
+  if(!state.runs.length){$("runs").innerHTML='<div class="card empty">No runs yet. Launch the agents above.</div>';return}
+  var cur=curId();
+  $("runs").innerHTML=state.runs.map(function(r){
+    var p=r.progress||{},pct=r.status==="done"?100:p.total?Math.round(100*p.done/p.total):0,s=r.summary||{},sc=s.scores,avg=sc?Math.round(Object.keys(sc).reduce(function(a,k){return a+sc[k]},0)/Object.keys(sc).length):null;
+    return '<div class="card run'+(cur==r.id?" on":"")+'" data-id="'+r.id+'" tabindex="0" role="button" aria-label="Open run '+r.id+'">'
+      +'<div class="top"><b>Run #'+r.id+'</b><span class="pill '+r.status+'">'+r.status+'</span>'+(r.schedule_id?'<span class="pill">repeats</span>':'')+'<span class="t">'+ago(r.created_at)+'</span></div>'
+      +'<div class="url">'+esc(r.site_name||"")+' · '+esc(r.start_url)+'</div>'
+      +(r.status==="running"||r.status==="queued"?'<div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase">'+esc(r.status==="queued"?"Waiting for an agent":(p.phase||"Starting")+(p.total?" · "+p.done+" of "+p.total:"")+(p.findings!=null?" · "+p.findings+" found":""))+'</div>'
+        :'<div style="display:flex;gap:12px;align-items:center">'+(avg!=null?ring(avg,46):'')+'<div><div class="counts">'+(r.status==="failed"?'<span class="phase">'+esc(r.error)+'</span>':counts(r.live_counts))+'</div><div class="phase" style="margin-top:4px">'+(s.pages?s.pages+" pages · ":"")+(s.durationMs?dur(s.durationMs):"")+(r.filed?" · "+r.filed+" filed":"")+'</div></div></div>')
+      +'</div>'}).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".run"),function(el){el.onclick=function(){location.hash="run="+el.getAttribute("data-id")};el.onkeydown=function(e){if(e.key==="Enter")el.onclick()}});
+}
+function paintSched(list){
+  $("schedSec").hidden=!list.length;
+  $("sched").innerHTML=list.map(function(s){return '<tr><td>'+esc(s.site_name||"")+'</td><td style="overflow-wrap:anywhere">'+esc(s.start_url)+'</td><td>'+(s.every_hours%24?s.every_hours+" hours":s.every_hours/24+" day"+(s.every_hours>24?"s":""))+'</td><td>'+(s.active?new Date(s.next_at).toLocaleString():"Paused")+'</td><td><input type="checkbox" data-s="'+s.id+'" '+(s.active?"checked":"")+' aria-label="Active"></td><td style="white-space:nowrap"><button class="btn s" data-now="'+s.id+'">Run Now</button> <button class="btn s d" data-del="'+s.id+'">Delete</button></td></tr>'}).join("");
+  Array.prototype.forEach.call($("sched").querySelectorAll("[data-s]"),function(c){c.onchange=function(){api("/schedules/"+c.getAttribute("data-s"),{method:"POST",body:{active:c.checked}}).then(load)}});
+  Array.prototype.forEach.call($("sched").querySelectorAll("[data-now]"),function(c){c.onclick=function(){api("/schedules/"+c.getAttribute("data-now"),{method:"POST",body:{run_now:true}}).then(function(){c.textContent="Starting within a minute";setTimeout(load,2000)})}});
+  Array.prototype.forEach.call($("sched").querySelectorAll("[data-del]"),function(c){c.onclick=function(){if(confirm("Stop repeating this sweep? Past runs are kept."))api("/schedules/"+c.getAttribute("data-del"),{method:"DELETE"}).then(load)}});
+}
+
+// ----- one run -----
+function curId(){var m=/run=(\d+)/.exec(location.hash);return m?+m[1]:null}
+function openRun(){
+  var id=curId();clearTimeout(detailTimer);if(!id){$("detail").hidden=true;return}
+  api("/runs/"+id).then(function(j){
+    var changed=!state.cur||state.cur.id!==j.run.id;state.cur=j.run;state.findings=j.findings;
+    if(changed){state.filter={lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:""}}
+    paintDetail(changed);paintRuns();
+    if(j.run.status==="running"||j.run.status==="queued")detailTimer=setTimeout(openRun,4000);
+  }).catch(function(e){$("detail").hidden=false;$("detail").innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
+}
+function paintDetail(scroll){
+  var r=state.cur,s=r.summary||{},sc=s.scores||{},c=r.compare||null,F=state.findings,d=$("detail");d.hidden=false;
+  var keys=Object.keys(LENS),avg=Object.keys(sc).length?Math.round(keys.reduce(function(a,k){return a+(sc[k]==null?100:sc[k])},0)/keys.length):null;
+  var open=F.filter(function(f){return f.state==="open"}),hi=open.filter(function(f){return f.severity==="critical"||f.severity==="high"}).length;
+  var h='<div class="dhead"><div><h2>Run #'+r.id+' <span class="pill '+r.status+'">'+r.status+'</span></h2><div class="meta">'+esc(r.site_name||"")+' · '+esc(r.start_url)+' · started by '+esc(r.by_name||"a schedule")+' '+ago(r.created_at)
+    +(s.pages?' · '+s.pages+' pages · '+(s.viewports||[]).join(", ")+' · '+(s.languages||[]).join(", ").toUpperCase()+' · '+dur(s.durationMs):'')+(s.ai?' · with AI review':'')+'</div></div><div class="sp">'
+    +(r.status==="running"||r.status==="queued"?'<button class="btn d" id="cancel">Stop</button>':'')
+    +(hi?'<button class="btn p" id="fileHi">File '+hi+' High And Critical</button>':'')
+    +(r.status!=="running"?'<button class="btn d" id="del">Delete Run</button>':'')+'</div></div>';
+  if(r.status==="running"||r.status==="queued"){var p=r.progress||{},pct=p.total?Math.round(100*p.done/p.total):0;h+='<div style="margin:14px 0"><div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase" style="margin-top:6px">'+esc(r.status==="queued"?"Waiting for an agent to pick this up":(p.phase||"")+" · "+(p.current||"")+" · "+(p.findings||0)+" found so far")+'</div></div>'}
+  if(r.status==="failed")h+='<p class="msg">'+esc(r.error)+'</p>';
+  if(avg!=null){h+='<div class="scores"><button class="sc all" data-lens="" aria-pressed="'+(state.filter.lens===""?"true":"false")+'">'+ring(avg,48,true)+'<span>Overall Health</span></button>'
+    +keys.map(function(k){return '<button class="sc" data-lens="'+k+'" aria-pressed="'+(state.filter.lens===k)+'">'+ring(sc[k]==null?100:sc[k],44)+'<span>'+LENS[k]+'<br>'+F.filter(function(f){return f.lens===k&&f.state!=="ignored"}).length+' found</span></button>'}).join("")+'</div>'}
+  if(c){h+='<div class="cmp">'+(c.prevRun?'<span class="phase" style="align-self:center">Compared with run #'+c.prevRun+':</span>':'<span class="phase" style="align-self:center">First run for this address, so everything is new.</span>')
+    +'<button class="chip newc" data-trend="new" aria-pressed="'+(state.filter.trend==="new")+'"><b>'+c.new+'</b>New</button><button class="chip" data-trend="recurring" aria-pressed="'+(state.filter.trend==="recurring")+'"><b>'+c.recurring+'</b>Still There</button><span class="chip fixc" style="cursor:default"><b>'+c.fixed.length+'</b>Fixed</span></div>'}
+  if(s.notes&&s.notes.length)h+='<p class="phase">'+s.notes.map(esc).join(" ")+'</p>';
+  var vps=[],langs=[];F.forEach(function(f){(f.viewports||[]).forEach(function(v){if(vps.indexOf(v)<0)vps.push(v)});(f.langs||[]).forEach(function(v){if(v&&langs.indexOf(v)<0)langs.push(v)})});
+  h+='<div class="filters"><select id="fsev" aria-label="Severity"><option value="">All severities</option>'+SEV.map(function(x){return '<option value="'+x+'"'+(state.filter.sev===x?" selected":"")+'>'+x[0].toUpperCase()+x.slice(1)+'</option>'}).join("")+'</select>'
+    +'<select id="fstate" aria-label="State"><option value="open"'+(state.filter.state==="open"?" selected":"")+'>To review</option><option value="filed"'+(state.filter.state==="filed"?" selected":"")+'>Filed to the board</option><option value="ignored"'+(state.filter.state==="ignored"?" selected":"")+'>Ignored</option><option value="all"'+(state.filter.state==="all"?" selected":"")+'>Everything</option></select>'
+    +'<select id="fvp" aria-label="Screen"><option value="">All screens</option>'+vps.map(function(x){return '<option'+(state.filter.vp===x?" selected":"")+'>'+esc(x)+'</option>'}).join("")+'</select>'
+    +'<select id="flang" aria-label="Language"><option value="">All languages</option>'+langs.map(function(x){return '<option value="'+esc(x)+'"'+(state.filter.lang===x?" selected":"")+'>'+esc(x.toUpperCase())+'</option>'}).join("")+'</select>'
+    +'<input id="fq" type="search" placeholder="Search findings, pages, elements" value="'+esc(state.filter.q)+'" aria-label="Search"></div><div class="list" id="flist"></div>';
+  if(c&&c.fixed.length)h+='<details class="fixed"><summary class="l" style="cursor:pointer">Fixed Since Run #'+c.prevRun+' ('+c.fixed.length+')</summary><ul>'+c.fixed.map(function(x){return '<li><span class="sev '+x.severity+'">'+x.severity+'</span> '+esc(x.title)+(x.issue_id?' · ISS-'+String(x.issue_id).padStart(4,"0")+(x.verified?" closed after retest":""):"")+'</li>'}).join("")+'</ul></details>';
+  d.innerHTML=h;paintList();
+  Array.prototype.forEach.call(d.querySelectorAll(".sc"),function(b){b.onclick=function(){state.filter.lens=b.getAttribute("data-lens");paintDetail()}});
+  Array.prototype.forEach.call(d.querySelectorAll("[data-trend]"),function(b){b.onclick=function(){var t=b.getAttribute("data-trend");state.filter.trend=state.filter.trend===t?"":t;paintDetail()}});
+  [["fsev","sev"],["fstate","state"],["fvp","vp"],["flang","lang"]].forEach(function(x){$(x[0]).onchange=function(){state.filter[x[1]]=this.value;paintList()}});
+  $("fq").oninput=function(){state.filter.q=this.value.toLowerCase();paintList()};
+  if($("cancel"))$("cancel").onclick=function(){api("/runs/"+r.id+"/cancel",{method:"POST"}).then(openRun)};
+  if($("del"))$("del").onclick=function(){if(confirm("Delete run #"+r.id+" and its findings? Issues already filed stay on the board."))api("/runs/"+r.id,{method:"DELETE"}).then(function(){location.hash="";load()})};
+  if($("fileHi"))$("fileHi").onclick=function(){var b=this;b.disabled=true;api("/runs/"+r.id+"/file",{method:"POST",body:{min_severity:"high"}}).then(function(j){b.textContent="Filed "+j.filed;openRun()}).catch(function(e){alert(e.message);b.disabled=false})};
+  if(scroll)d.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function paintList(){
+  var f=state.filter,q=f.q,list=state.findings.filter(function(x){
+    if(f.lens&&x.lens!==f.lens)return false;if(f.sev&&x.severity!==f.sev)return false;if(f.state!=="all"&&x.state!==f.state)return false;if(f.trend&&x.trend!==f.trend)return false;
+    if(f.vp&&(x.viewports||[]).indexOf(f.vp)<0)return false;if(f.lang&&(x.langs||[]).indexOf(f.lang)<0)return false;
+    if(q&&(x.title+" "+x.detail+" "+(x.pages||[]).join(" ")+" "+x.selector+" "+x.rule).toLowerCase().indexOf(q)<0)return false;return true});
+  if(!list.length){$("flist").innerHTML='<div class="empty">'+(state.findings.length?"Nothing matches these filters.":state.cur.status==="done"?"The agents found no problems.":"Findings appear when the run finishes.")+'</div>';return}
+  $("flist").innerHTML=list.map(function(x){
+    var ev=x.evidence||{},pages=x.pages||[],sm=ev.samples||(ev.items?ev.items.map(function(i){return (i.label||i.text||"")+(i.size?" ("+i.size+")":"")}):null)||(ev.nodes?ev.nodes.slice(0,8).map(function(n){return (n.page?n.page+": ":"")+n.target}):null)||(ev.foundOn?ev.foundOn.map(function(p){return "Linked from "+p}):null)||(ev.broken?ev.broken.map(function(b){return b.url+" ("+b.status+")"}):null)||(ev.pages?ev.pages.map(function(p){return typeof p==="string"?p:(p.title||"")+" "+(p.url||"")}):null)||(ev.images?ev.images.map(function(i){return i.kb+" KB "+i.url}):null);
+    var where=(pages.length?pages.length+" page"+(pages.length===1?"":"s"):"Whole site")+((x.viewports||[]).length?" · "+x.viewports.join(", "):"")+((x.langs||[]).filter(Boolean).length?" · "+x.langs.join(", ").toUpperCase():"");
+    return '<article class="f'+(x.state==="ignored"?" ignored":"")+'">'
+      +(x.has_shot?'<img class="shot" loading="lazy" src="'+A+'/shot/'+x.id+'" alt="Screenshot of: '+esc(x.title)+'" data-zoom="1">':'<div class="noshot">'+(x.lens==="seo"||x.lens==="perf"||x.lens==="links"?"Measured, nothing to point at on screen":"No screenshot")+'</div>')
+      +'<div><div class="tags"><span class="sev '+x.severity+'">'+x.severity+'</span><span class="lens">'+(LENS[x.lens]||x.lens)+'</span>'+(x.trend==="new"&&state.cur.compare&&state.cur.compare.prevRun?'<span class="trend">New</span>':x.trend==="recurring"?'<span class="trend recurring">Still there</span>':'')+(x.source==="ai"?'<span class="ai">AI'+(x.confidence?" "+Math.round(x.confidence*100)+"%":"")+'</span>':'')+'</div>'
+      +'<h3 dir="auto">'+esc(x.title)+'</h3><div class="where">'+esc(where)+'</div>'
+      +(x.detail?'<p style="margin:6px 0 0" dir="auto">'+esc(x.detail)+'</p>':'')
+      +'<details><summary>Why it matters, how to fix, evidence</summary><dl class="kv">'
+      +(x.why?'<dt>Why it matters</dt><dd>'+esc(x.why)+'</dd>':'')+(x.fix?'<dt>How to fix</dt><dd dir="auto">'+esc(x.fix)+'</dd>':'')+(x.ref?'<dt>Reference</dt><dd>'+esc(x.ref)+'</dd>':'')
+      +(x.selector?'<dt>Element</dt><dd><code>'+esc(x.selector)+'</code></dd>':'')
+      +(pages.length?'<dt>Pages</dt><dd>'+pages.slice(0,25).map(function(p){return '<a href="'+esc(new URL(x.url||state.cur.start_url).origin+p)+'" target="_blank" rel="noopener">'+esc(p)+'</a>'}).join(", ")+(pages.length>25?" and "+(pages.length-25)+" more":"")+'</dd>':'')
+      +(sm&&sm.length?'<dt>Examples</dt><dd><ul>'+sm.slice(0,12).map(function(t){return '<li dir="auto">'+esc(typeof t==="string"?t:JSON.stringify(t))+'</li>'}).join("")+'</ul></dd>':'')
+      +'<dt>Check</dt><dd><code>'+esc(x.rule)+'</code> · seen '+x.occurrences+' time'+(x.occurrences===1?"":"s")+'</dd></dl></details>'
+      +'<div class="acts">'+(x.issue_id?'<a class="btn s" href="/__review/work#i='+x.issue_id+'" target="_blank">'+esc(x.issue_code)+(x.issue_status?" · "+esc(x.issue_status.replace(/_/g," ")):"")+'</a>':x.state==="ignored"?'<button class="btn s" data-act="reopen" data-id="'+x.id+'">Bring Back</button>':'<button class="btn s p" data-act="file" data-id="'+x.id+'">File Issue</button><button class="btn s" data-act="ignore" data-id="'+x.id+'">Ignore</button>')
+      +(x.url?'<a class="btn s" href="'+esc(x.url)+'" target="_blank" rel="noopener">Open Page</a>':'')+'</div></div></article>'}).join("");
+  Array.prototype.forEach.call($("flist").querySelectorAll("[data-act]"),function(b){b.onclick=function(){
+    var act=b.getAttribute("data-act"),id=b.getAttribute("data-id"),body={};
+    if(act==="ignore"){var why=prompt("Why ignore this? It will stay ignored on future runs of this website.\n(e.g. false positive, intended design, won't fix)","");if(why===null)return;body.note=why}
+    b.disabled=true;api("/findings/"+id+"/"+act,{method:"POST",body:body}).then(function(){openRun()}).catch(function(e){alert(e.message);b.disabled=false})}});
+  Array.prototype.forEach.call($("flist").querySelectorAll("[data-zoom]"),function(im){im.onclick=function(){var lb=document.createElement("div");lb.className="lb";lb.innerHTML='<img src="'+im.src+'" alt="">';lb.onclick=function(){lb.remove()};document.addEventListener("keydown",function k(e){if(e.key==="Escape"){lb.remove();document.removeEventListener("keydown",k)}});document.body.appendChild(lb)}});
+}
+window.addEventListener("hashchange",openRun);
+load().then(openRun);
+})();
+</script>
+<script src="/__review/shell.js"></script>
+</body>
+</html>
