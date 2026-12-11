@@ -23,9 +23,11 @@ async function api(path, body, tries = 4) {
   }
 }
 
+let activeBase = null; // set while a run is in progress, so we can hand it back on shutdown
+
 async function runJob(job) {
   log('run', job.org + '/' + job.id, job.startUrl);
-  const base = '/runs/' + job.org + '/' + job.id;
+  const base = '/runs/' + job.org + '/' + job.id; activeBase = base;
   let cancel = false, sending = Promise.resolve();
   const hooks = {
     shouldStop: () => cancel,
@@ -51,8 +53,23 @@ async function runJob(job) {
   } catch (e) {
     log('failed', job.id, e.stack || e.message);
     await api(base + '/finish', { error: String(e.message || e).slice(0, 900) }).catch(() => {});
-  } finally { clearInterval(beat); }
+  } finally { clearInterval(beat); activeBase = null; }
 }
+
+// Railway sends SIGTERM before replacing or stopping the service. Hand the current run back so it is
+// re-queued and another worker runs it again, instead of it stalling for minutes and failing.
+let stopping = false;
+async function shutdown(sig) {
+  if (stopping) return; stopping = true;
+  log('shutting down on', sig, activeBase ? '(handing back active run)' : '');
+  if (activeBase) {
+    try { await fetch(BASE + activeBase + '/relinquish', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + TOKEN }, body: '{}', signal: AbortSignal.timeout(4000) }); log('run handed back'); }
+    catch (e) { log('relinquish failed (the server will re-queue it on its own)', e.message); }
+  }
+  process.exit(0);
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 // A tiny health page, so the hosting platform can see the worker is alive.
 const state = { started: new Date().toISOString(), busy: false, lastJob: null, lastPoll: null };
@@ -63,6 +80,7 @@ if (process.env.PORT) require('http').createServer((req, res) => { res.writeHead
   log('Spotfix Agents worker', NAME, 'polling', BASE);
   let quiet = 0;
   for (;;) {
+    if (stopping) { await sleep(POLL); continue; }
     try {
       const r = await api('/claim', { worker: NAME }, 2); state.lastPoll = new Date().toISOString();
       if (r.job) { quiet = 0; state.busy = true; state.lastJob = r.job.org + '/' + r.job.id; try { await runJob(r.job); } finally { state.busy = false; } continue; }

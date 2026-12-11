@@ -8,6 +8,7 @@ const crypto = require('crypto');
 module.exports = function setupAgents(d) {
   const { q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard, addSite } = d;
   const LENSES = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf'];
+  const MAX_ATTEMPTS = 4; // how many times a run may be (re)started before it is given up as failed
   const VIEWPORTS = ['wide', 'desktop', 'laptop', 'laptop-s', 'tablet', 'mobile', 'phone-s'];
   const SEV = ['critical', 'high', 'medium', 'low'], sevOk = (s, min) => SEV.indexOf(s) >= 0 && SEV.indexOf(s) <= SEV.indexOf(min);
   const TYPE_OF = { nav: 'functional', visual: 'design', content: 'content', links: 'functional', seo: 'functional', a11y: 'design', perf: 'functional' };
@@ -24,6 +25,7 @@ module.exports = function setupAgents(d) {
         progress JSONB NOT NULL DEFAULT '{}', summary JSONB, compare JSONB, error TEXT NOT NULL DEFAULT '', started_at TIMESTAMPTZ, finished_at TIMESTAMPTZ, heartbeat TIMESTAMPTZ,
         worker TEXT NOT NULL DEFAULT '', schedule_id INT, cancel BOOLEAN NOT NULL DEFAULT FALSE);
       CREATE INDEX IF NOT EXISTS agent_runs_status ON agent_runs(status, id);
+      ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS attempts INT NOT NULL DEFAULT 0;
       CREATE TABLE IF NOT EXISTS agent_findings (id SERIAL PRIMARY KEY, run_id INT NOT NULL REFERENCES agent_runs(id) ON DELETE CASCADE, fp TEXT NOT NULL, rule TEXT NOT NULL, lens TEXT NOT NULL,
         severity TEXT NOT NULL, title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', why TEXT NOT NULL DEFAULT '', fix TEXT NOT NULL DEFAULT '', ref TEXT NOT NULL DEFAULT '',
         url TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', viewport TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT '', selector TEXT NOT NULL DEFAULT '',
@@ -184,7 +186,7 @@ module.exports = function setupAgents(d) {
       for (const o of ORGS.values()) {
         if (!o.active) continue;
         const job = await inOrg(o.id, async () => {
-          const r = (await q(`UPDATE agent_runs SET status = 'running', started_at = now(), heartbeat = now(), worker = $1 WHERE id = (SELECT id FROM agent_runs WHERE status = 'queued' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`, [lastWorker])).rows[0];
+          const r = (await q(`UPDATE agent_runs SET status = 'running', started_at = now(), heartbeat = now(), worker = $1, attempts = attempts + 1 WHERE id = (SELECT id FROM agent_runs WHERE status = 'queued' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`, [lastWorker])).rows[0];
           if (!r) return null;
           const cfg = r.config || {}, ai = cfg.ai ? await aiConfig() : null;
           const ignore = (await q("SELECT fp FROM agent_memory WHERE site_id = $1 AND decision = 'ignored'", [r.site_id || 0])).rows.map(x => x.fp);
@@ -194,7 +196,7 @@ module.exports = function setupAgents(d) {
       }
       return json(res, 200, { job: null });
     }
-    const m = /^\/runs\/(\d+)\/(\d+)\/(progress|findings|finish|frame|event)$/.exec(p); if (!m) return json(res, 404, { error: 'Not found.' });
+    const m = /^\/runs\/(\d+)\/(\d+)\/(progress|findings|finish|frame|event|relinquish)$/.exec(p); if (!m) return json(res, 404, { error: 'Not found.' });
     const org = ORGS.get(+m[1]); if (!org) return json(res, 404, { error: 'Not found.' });
     return inOrg(org.id, async () => {
       const id = +m[2], run = (await q('SELECT id, status, cancel FROM agent_runs WHERE id = $1', [id])).rows[0];
@@ -221,6 +223,15 @@ module.exports = function setupAgents(d) {
         await q('UPDATE agent_runs SET heartbeat = now() WHERE id = $1', [id]);
         return json(res, 200, { ok: true, saved: list.length });
       }
+      if (m[3] === 'relinquish') {
+        // The worker is shutting down (redeploy, restart) and is handing the run back. Re-queue it so
+        // another worker runs it again right away, rather than waiting for the stall watchdog.
+        const a = (await q('SELECT attempts, cancel FROM agent_runs WHERE id = $1', [id])).rows[0] || {};
+        if (run.cancel) await q("UPDATE agent_runs SET status = 'cancelled', finished_at = now() WHERE id = $1 AND status = 'running'", [id]);
+        else if ((a.attempts || 0) < MAX_ATTEMPTS) await q("UPDATE agent_runs SET status = 'queued', worker = '', started_at = NULL, heartbeat = NULL, progress = '{}', error = 'The agent restarted; the run was automatically re-queued.' WHERE id = $1 AND status = 'running'", [id]);
+        else await q("UPDATE agent_runs SET status = 'failed', error = 'The agent stopped after several attempts.', finished_at = now() WHERE id = $1 AND status = 'running'", [id]);
+        return json(res, 200, { ok: true });
+      }
       // finish
       const status = b.error ? 'failed' : run.cancel ? 'cancelled' : 'done';
       await q('UPDATE agent_runs SET status = $1, finished_at = now(), summary = $2, error = $3, heartbeat = now() WHERE id = $4', [status, JSON.stringify(b.summary || null), str(b.error, 1000), id]);
@@ -232,7 +243,10 @@ module.exports = function setupAgents(d) {
 
   // ----- background: stalled runs and schedules (every minute, every organization) -----
   async function tick() {
-    await q("UPDATE agent_runs SET status = 'failed', error = 'The agent stopped responding.', finished_at = now() WHERE status = 'running' AND heartbeat < now() - interval '12 minutes'");
+    // A run whose worker went silent (crash, redeploy, restart): put it back in the queue so another
+    // worker picks it up and runs it again, instead of losing the work. Give up only after MAX_ATTEMPTS.
+    await q("UPDATE agent_runs SET status = 'queued', worker = '', started_at = NULL, heartbeat = NULL, progress = '{}', error = 'The agent restarted; the run was automatically re-queued.' WHERE status = 'running' AND attempts < " + MAX_ATTEMPTS + " AND heartbeat < now() - interval '4 minutes'");
+    await q("UPDATE agent_runs SET status = 'failed', error = 'The agent stopped responding after several attempts.', finished_at = now() WHERE status = 'running' AND attempts >= " + MAX_ATTEMPTS + " AND heartbeat < now() - interval '4 minutes'");
     const due = (await q('SELECT * FROM agent_schedules WHERE active AND next_at <= now() ORDER BY id LIMIT 5')).rows;
     for (const s of due) {
       const busy = (await q("SELECT 1 FROM agent_runs WHERE schedule_id = $1 AND status IN ('queued','running')", [s.id])).rows[0];
