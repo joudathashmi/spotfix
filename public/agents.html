@@ -275,7 +275,7 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
           <label class="opt"><input type="checkbox" checked disabled>Chrome And Edge</label>
           <label class="opt"><input type="checkbox" value="firefox">Firefox</label>
           <label class="opt"><input type="checkbox" value="webkit">Safari <small>engine, desktop and phone</small></label></div></div>
-        <div class="full"><span class="l">Agents</span><div class="opts" id="lenses">
+        <div class="full" hidden><span class="l">Agents</span><div class="opts" id="lenses">
           <label class="opt"><input type="checkbox" value="nav" checked>Menu And Navigation</label>
           <label class="opt"><input type="checkbox" value="visual" checked>Visual And Responsive</label>
           <label class="opt"><input type="checkbox" value="content" checked>Arabic, RTL And Content</label>
@@ -284,7 +284,7 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
           <label class="opt"><input type="checkbox" value="a11y" checked>Accessibility</label>
           <label class="opt"><input type="checkbox" value="perf" checked>Speed</label></div></div>
         <div class="full"><label class="opt" id="aiOpt"><input type="checkbox" id="ai">Vision And Language AI <small id="aiHint">reviews screenshots and text like a person would</small></label></div>
-        <div class="full sb" id="sbBox"><label class="opt" style="border-color:#1a3cff"><input type="checkbox" id="sbOn"><b>Super Bot</b> <small>your own AI key: checks figures on the web, proposes content, tests as each role, re-checks every finding</small></label>
+        <div class="full sb" id="sbBox"><div class="sbhead"><span class="sblogo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><rect x="6" y="9" width="20" height="16" stroke-width="2.2"/><path d="M16 4v5M11 15h.01M21 15h.01M11 20h10" stroke-width="2.6" stroke-linecap="square"/></svg></span><div><b class="sbt">Super Bot</b><span class="sbd">Runs on your own AI key. Checks figures against official sources, proposes content, tests as each business role and re-checks every finding before it counts.</span></div><label class="sbsw"><input type="checkbox" id="sbOn"><span>Use Super Bot</span></label></div>
           <div id="sbOpts" hidden>
             <div class="row"><label class="l" for="sbKey">AI Key</label><select id="sbKey"></select><button class="btn s" type="button" id="sbKeys">Manage AI Keys</button><span class="cap" id="sbCap"></span></div>
             <div class="row" style="align-items:flex-start"><span class="l" style="min-width:70px">Roles</span><div class="pchips" id="sbPersonas"></div><button class="btn s" type="button" id="sbPMgr">Manage Personas</button></div>
@@ -309,19 +309,11 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
       </div>
       <div class="go"><button class="btn p" id="launch" type="button">Launch Agents</button><span class="msg" id="lmsg" role="status"></span></div>
     </section>
-    <aside class="card side" aria-labelledby="sh">
-      <h2 id="sh">The Agents</h2>
-      <div class="status"><span class="dot" id="wdot"></span><span id="wtext">Checking the agents…</span></div>
-      <div class="agents">
-        <div class="ag"><b>Menu</b>Opens every menu and dropdown, maps the structure, finds broken menu links, dropdowns that do not open, English in the Arabic menu, phone menu problems</div>
-        <div class="ag"><b>Visual</b>Covered elements, header and sub-menu overlap, stray lines, text cut off, sideways scroll, empty areas, broken images</div>
-        <div class="ag"><b>Arabic And Content</b>Spelling, English left on Arabic pages, English and Arabic pages that differ, RTL direction, missing translations, test text</div>
-        <div class="ag"><b>Links</b>Pages that do not open, broken links, links to nowhere, JavaScript errors, failed files</div>
-        <div class="ag"><b>Search And AI</b>robots.txt, sitemap, llms.txt, titles, descriptions, schema and hreflang in the raw HTML</div>
-        <div class="ag"><b>Accessibility</b>WCAG 2.2 AA checks with axe-core, small text on phones</div>
-        <div class="ag"><b>Speed</b>Main content time, layout shift, page weight, HTML size, large images</div>
-      </div>
-      <p class="lead" style="margin:0">The same problem on many pages counts once. Each run is compared with the last: new problems, ones still there, and ones fixed. Issues marked Fixed are re-checked on the next run and closed or reopened automatically. Cookie banners are always declined.</p>
+    <aside class="card side roster" aria-labelledby="sh">
+      <div class="rhead"><h2 id="sh">Agent Roster</h2><div class="status"><span class="dot" id="wdot"></span><span id="wtext">Checking the agents…</span></div></div>
+      <p class="rsub">Tap an agent to arm it for the next sweep. Each one opens the site in a real browser and reports what it finds with a screenshot.</p>
+      <div class="units" id="units"></div>
+      <p class="rfoot">The same problem on many pages counts once. Each run is compared with the last, and issues marked Fixed are re-checked automatically. Cookie banners are always declined.</p>
     </aside>
   </div>
 
@@ -382,8 +374,10 @@ function sbCapLine(){var k=state.keys.filter(function(x){return x.id==$("sbKey")
 function sbLoadPersonas(){return api("/personas").then(function(j){state.personas=j;sbPaintPersonas()})}
 function sbAllPersonas(){var j=state.personas||{builtIn:[],custom:[]};return j.builtIn.concat(j.custom)}
 function sbPaintPersonas(){var el=$("sbPersonas");if(!el)return;var on={};Array.prototype.forEach.call(el.querySelectorAll("input:checked"),function(i){on[i.value]=1});var first=!el.children.length;
-  el.innerHTML=sbAllPersonas().map(function(p){var chk=first?["ceo","cto","cdo","security","designer","developer"].indexOf(p.id)>=0:on[p.id];return '<label class="opt" title="'+esc(p.summary||"")+'"><input type="checkbox" value="'+esc(p.id)+'" data-kind="'+p.kind+'"'+(chk?" checked":"")+'>'+esc(p.name)+' <small>'+((p.tasks||[]).length&&(p.rubric||[]).length&&p.pages!=="tasks"&&p.pages!=="none"?"reviews and does tasks":(p.tasks||[]).length?"does tasks":"reviews")+(p.custom?", custom":"")+'</small></label>'}).join("");
-  Array.prototype.forEach.call(el.querySelectorAll("input"),function(i){i.onchange=sbEnvShow});sbEnvShow()}
+  var MONO={accountant:"AC",cfo:"CFO",ceo:"CEO",cto:"CTO",cdo:"CDO",security:"SEC",designer:"DES",developer:"DEV",tax:"TAX"};
+  el.innerHTML=sbAllPersonas().map(function(p){var chk=first?["ceo","cto","cdo","security","designer","developer"].indexOf(p.id)>=0:on[p.id],both=(p.tasks||[]).length&&(p.rubric||[]).length&&p.pages!=="tasks"&&p.pages!=="none",kind=both?"Reviews and does tasks":(p.tasks||[]).length?"Does tasks":"Reviews",mono=MONO[p.id]||p.name.split(/\s+/).map(function(w){return w[0]}).join("").slice(0,3).toUpperCase();
+    return '<label class="punit'+(chk?' armed':'')+'" title="'+esc(p.summary||"")+'"><input type="checkbox" value="'+esc(p.id)+'" data-kind="'+p.kind+'"'+(chk?" checked":"")+'><span class="mono">'+esc(mono)+'</span><span class="pn">'+esc(p.name)+'</span><span class="pk">'+kind+((p.tasks||[]).length?' · '+(p.tasks||[]).length+' tasks':'')+(p.custom?' · custom':'')+'</span><i class="led"></i></label>'}).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("input"),function(i){i.onchange=function(){i.parentNode.classList.toggle("armed",i.checked);sbEnvShow()}});sbEnvShow()}
 function sbChosen(){return Array.prototype.filter.call($("sbPersonas").querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})}
 function sbEnvShow(){var all=sbAllPersonas(),doers=sbChosen().map(function(id){return all.filter(function(p){return p.id===id})[0]}).filter(function(p){return p&&p.kind==="doer"});$("sbEnv").hidden=!doers.length;
   var keep={};Array.prototype.forEach.call($("sbAccts").querySelectorAll("input"),function(i){keep[i.id]=i.value});
@@ -393,7 +387,8 @@ function sbBody(){if(!$("sbOn").checked)return null;if(!$("sbKey").value)return 
   var b={enabled:true,key_id:+$("sbKey").value,personas:sbChosen(),validate:$("sbValidate").checked,enrich:$("sbEnrich").checked,suggest:$("sbSuggest").checked,judge:$("sbJudge").checked,verify:$("sbVerify").checked,spend_cap:+$("sbCapUsd").value,pages:+$("sbPages").value,max_claims:+$("sbClaims").value,official_domains:$("sbDomains").value,framework:$("sbFramework").value};
   if(!$("sbEnv").hidden&&$("sbEnvBase").value.trim()){if(!$("sbEnvOk").checked)return {error:"Confirm that the address is a test environment where you may create test data."};var acc={};Array.prototype.forEach.call($("sbAccts").querySelectorAll("input[id^=acU_]"),function(i){var r=i.id.slice(4);if(i.value.trim())acc[r]={username:i.value.trim(),password:$("acP_"+r).value}});b.test_env={base_url:$("sbEnvBase").value.trim(),login_url:$("sbEnvLogin").value.trim(),confirmed:true,accounts:acc}}
   return b}
-$("sbOn").onchange=function(){$("sbOpts").hidden=!this.checked;if(this.checked&&!state.personas)sbLoadPersonas()};
+$("sbOn").onchange=function(){$("sbOpts").hidden=!this.checked;$("sbBox").classList.toggle("on",this.checked);if(this.checked&&!state.personas)sbLoadPersonas()};
+if(/superbot/.test(location.hash)){$("sbOn").checked=true;$("sbOn").onchange();setTimeout(function(){$("sbBox").scrollIntoView({behavior:"smooth",block:"start"})},300)}
 $("sbKey").onchange=sbCapLine;
 // ----- modal helper -----
 function modal(html){$("mdlRoot").innerHTML='<div class="mdl-bg" id="mdlBg"><div class="mdl" role="dialog" aria-modal="true">'+html+'</div></div>';$("mdlBg").onclick=function(e){if(e.target.id==="mdlBg")closeModal()};document.addEventListener("keydown",escClose);var f=$("mdlRoot").querySelector("input,select,textarea,button");if(f)f.focus()}
@@ -448,7 +443,8 @@ function sbPanel(r){var sb=r.summary.superbot,t=state.sbTab;var vc=(sb.validatio
   var tabs=[["roles","Roles ("+state.personasList.length+")"],["figures","Figures Checked ("+vc+")"],["content","Proposed Content ("+(r.proposals||0)+")"],["security","Security"],["ai","AI Use"]];
   var h='<div class="sbpanel"><div class="sbtabs" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-sbt="'+x[0]+'" aria-selected="'+(t===x[0])+'">'+esc(x[1])+'</button>'}).join("")+'</div><div class="sbbody" id="sbBody">';
   if(t==="roles"){h+=state.personasList.length?'<div class="roles">'+state.personasList.map(function(p){var cls=p.verdict==="Ready"?"Ready":p.verdict==="Ready after fixes"?"Ready after":p.verdict==="Not run"?"notrun":"notready";
-      return '<div class="role"><h4>'+esc(p.name)+'<span class="rv '+cls+'">'+esc(p.verdict)+'</span></h4><p>'+esc(p.question||"")+'</p><p><b>'+esc(p.why)+'</b>'+(p.score!=null?' Page review score: '+p.score+'/10.':'')+'</p>'+(p.aiVerdict?'<p>'+esc(p.aiVerdict)+'</p>':'')+(p.note?'<p><i>'+esc(p.note)+'</i></p>':'')
+      var MONO2={accountant:"AC",cfo:"CFO",ceo:"CEO",cto:"CTO",cdo:"CDO",security:"SEC",designer:"DES",developer:"DEV",tax:"TAX"};
+      return '<div class="role"><h4><span class="rmono">'+esc(MONO2[p.id]||p.name.split(/\s+/).map(function(w){return w[0]}).join("").slice(0,3).toUpperCase())+'</span><span class="rname">'+esc(p.name)+'</span><span class="rv '+cls+'">'+esc(p.verdict)+'</span></h4><p>'+esc(p.question||"")+'</p><p><b>'+esc(p.why)+'</b>'+(p.score!=null?' Page review score: '+p.score+'/10.':'')+'</p>'+(p.aiVerdict?'<p>'+esc(p.aiVerdict)+'</p>':'')+(p.note?'<p><i>'+esc(p.note)+'</i></p>':'')
         +((p.tasks||[]).length?'<ul class="tasks">'+p.tasks.map(function(tk){return '<li><span class="'+(tk.pass===true?"ok":"bad")+'">'+(tk.pass===true?"Passed":tk.pass===false?"Failed":tk.status==="failed"?"Not finished":esc(tk.status))+'</span> '+esc(tk.name)+(tk.standard?' <small style="color:var(--muted)">('+esc(tk.standard)+')</small>':'')+(tk.pass===false?'<br><small>'+esc(tk.checks.filter(function(k){return !k.pass}).map(function(k){return k.name+": expected "+k.expected+", shown "+k.actual}).join("; "))+'</small>':tk.status==="failed"&&tk.note?'<br><small>'+esc(tk.note)+'</small>':'')+'</li>'}).join("")+'</ul>':'')
         +(p.brief&&p.brief.headline?'<div style="background:#f6f7f9;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:12.5px"><b>CEO briefing:</b> '+esc(p.brief.headline)+(p.brief.working.length?'<br><b>Working:</b> '+p.brief.working.map(esc).join("; "):'')+(p.brief.risks.length?'<br><b>Business risks:</b> '+p.brief.risks.map(esc).join("; "):'')+(p.brief.systemIssues.length?'<br><b>System problems:</b> '+p.brief.systemIssues.map(esc).join("; "):'')+(p.brief.questions.length?'<br><b>Ask management:</b><ol style="margin:2px 0 0 16px;padding:0">'+p.brief.questions.map(function(q){return '<li>'+esc(q)+'</li>'}).join("")+'</ol>':'')+'</div>':'')
         +(p.metrics&&p.metrics.length?'<table class="vt" style="margin:6px 0"><tr><th>Business figure</th><th>Value</th><th>Healthy range</th></tr>'+p.metrics.map(function(m){return '<tr><td>'+esc(m.name)+'</td><td><b>'+esc(m.value)+'</b></td><td>'+esc(m.rule)+'</td></tr>'}).join("")+'</table>':'')
@@ -480,12 +476,28 @@ function loadProposals(r){(state.proposals?Promise.resolve({proposals:state.prop
   Array.prototype.forEach.call(el.querySelectorAll("[data-pa]"),function(b){b.onclick=function(){var id=b.getAttribute("data-id"),ta=el.querySelector('[data-pt="'+id+'"]'),pr=P.filter(function(x){return x.id==id})[0];b.disabled=true;
     api("/proposals/"+id,{method:"POST",body:{status:b.getAttribute("data-pa"),edited:ta&&ta.value!==pr.proposed?ta.value:""}}).then(function(){state.proposals=null;loadProposals(r)}).catch(function(e){alert(e.message);b.disabled=false})}})})}
 
+
+// ----- agent roster: each agent is a unit you arm for the next sweep -----
+var GLYPH={
+  nav:'<path d="M6 8h20M6 16h14M6 24h20" stroke-width="2.6" stroke-linecap="square"/>',
+  visual:'<rect x="5" y="8" width="22" height="16" stroke-width="2.2"/><path d="M5 13h22" stroke-width="2.2"/><circle cx="16" cy="19" r="2.6" stroke-width="2.2"/>',
+  content:'<text x="16" y="22" text-anchor="middle" font-size="17" font-weight="700" stroke="none" fill="currentColor" font-family="Plex Arabic,Tahoma">ع</text><path d="M5 27h22" stroke-width="2"/>',
+  links:'<path d="M13 19l6-6M11 16l-3 3a4 4 0 0 0 5.6 5.6l3-3M21 16l3-3a4 4 0 0 0-5.6-5.6l-3 3" stroke-width="2.4" stroke-linecap="square"/>',
+  seo:'<circle cx="14" cy="14" r="7" stroke-width="2.4"/><path d="M19.5 19.5l6.5 6.5" stroke-width="2.8" stroke-linecap="square"/>',
+  a11y:'<circle cx="16" cy="7.5" r="2.4" stroke-width="2.2"/><path d="M7 12l9 2 9-2M16 14v6l-4 7M16 20l4 7" stroke-width="2.4" stroke-linecap="square"/>',
+  perf:'<path d="M18 4L8 18h7l-2 10 11-15h-7z" stroke-width="2.2" stroke-linejoin="miter"/>'};
+var UNITS=[["nav","Menu Agent","Walks every menu and dropdown, on desktop and phone",["menus","dropdowns","phone menu"]],["visual","Visual Agent","Hunts overlaps, cut-off text and layout breaks at every size",["overlap","clipping","responsive"]],["content","Language Agent","Reads both languages for spelling, missing translation and RTL",["Arabic","spelling","RTL"]],["links","Link Agent","Follows every link and file and catches what does not open",["broken links","errors","files"]],["seo","Discovery Agent","Checks what search engines and AI assistants can read",["sitemap","llms.txt","schema"]],["a11y","Access Agent","Tests WCAG 2.2 AA with a keyboard and a screen-reader view",["WCAG 2.2","keyboard","contrast"]],["perf","Speed Agent","Times every page on real devices: content, shifts and weight",["Core Web Vitals","weight","images"]]];
+function paintUnits(){var box=$("units");if(!box)return;var on={};Array.prototype.forEach.call($("lenses").querySelectorAll("input"),function(i){on[i.value]=i.checked});
+  box.innerHTML=UNITS.map(function(u){return '<button type="button" class="unit'+(on[u[0]]?' armed':'')+'" data-u="'+u[0]+'" aria-pressed="'+(!!on[u[0]])+'"><span class="emb"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true">'+GLYPH[u[0]]+'</svg></span><span class="ub"><span class="un">'+u[1]+'<i class="led"></i></span><span class="um">'+u[2]+'</span><span class="us">'+u[3].map(function(x){return '<em>'+x+'</em>'}).join("")+'</span></span><span class="ust">'+(on[u[0]]?'Armed':'Standby')+'</span></button>'}).join("");
+  Array.prototype.forEach.call(box.querySelectorAll(".unit"),function(b){b.onclick=function(){var i=$("lenses").querySelector('input[value="'+b.getAttribute("data-u")+'"]');i.checked=!i.checked;paintUnits()}})}
+paintUnits();
+
 // ----- runs -----
 function load(){
   return api("").then(function(j){
     state.runs=j.runs;var first=!state.sites.length;state.sites=j.sites;
     if(first){$("site").innerHTML=j.sites.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+esc(s.origin)+')</option>'}).join("");$("site").onchange()}
-    var w=j.worker;$("wdot").className="dot"+(w.online?" on":"");
+    var w=j.worker;$("wdot").className="dot"+(w.online?" on":"");var ro=document.querySelector(".roster");if(ro)ro.classList.toggle("live",!!w.online);
     $("wtext").textContent=!w.configured?"Agents are not set up on this server yet (AGENT_TOKEN).":w.online?"Agents online"+(w.name?" ("+w.name+")":""):"Agents offline"+(w.lastSeen?", last seen "+ago(w.lastSeen):"")+". Queued runs start when an agent connects.";
     $("ai").disabled=!j.aiReady;$("aiOpt").style.opacity=j.aiReady?1:.55;$("aiHint").textContent=j.aiReady?"reviews screenshots and text like a person would":"set up an AI service in Admin Panel > Settings to use this";
     state.keys=j.keys||[];sbFillKeys();if(!state.personas)sbLoadPersonas();
