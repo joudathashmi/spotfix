@@ -99,7 +99,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background
 <header>
   <h1>Spotfix Report</h1>
   <span class="site" id="site">Loading…</span>
-  <select class="sel" id="runSel" aria-label="Run"></select>
+  <select class="sel" id="runSel" aria-label="Run" hidden></select>
   <span id="xps" style="display:flex;gap:6px;flex-wrap:wrap"></span>
   <a class="btn" id="agentsLink" href="/__review/agents">AI Agents</a>
 </header>
@@ -145,7 +145,7 @@ function load(){
     var id=RUN&&mine.some(function(r){return r.id===RUN})?RUN:mine[0].id;
     if(id!==RUN)history.replaceState(null,"","/__review/report/"+encodeURIComponent(HOST)+"/run/"+id+location.hash);
     $("runSel").innerHTML=mine.map(function(r){return '<option value="'+r.id+'"'+(r.id===id?" selected":"")+'>Run #'+r.id+' · '+esc(new Date(r.finished_at||r.created_at).toLocaleString())+'</option>'}).join("");
-    $("runSel").onchange=function(){location.href="/__review/report/"+encodeURIComponent(HOST)+"/run/"+this.value};
+    $("runSel").onchange=function(){location.href="/__review/report/"+encodeURIComponent(HOST)+"/run/"+this.value};$("runSel").hidden=!mine.length;
     $("agentsLink").href="/__review/agents#run="+id;
     return api(A+"/runs/"+id).then(function(j){S.run=j.run;S.F=j.findings.filter(function(f){return f.state!=="ignored"});S.health=j.health;try{S.origin=new URL(j.run.start_url).origin}catch(e){}
       document.title=HOST+" · Run #"+id+" | Spotfix Report";$("site").textContent=(j.run.site_name&&j.run.site_name!==HOST?j.run.site_name+" · ":"")+HOST+" · Run #"+id;

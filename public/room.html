@@ -15,7 +15,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 "Segoe UI",Int
 .bar .sp{margin-inline-start:auto;display:flex;align-items:center;gap:14px}
 .ph{background:var(--accent);color:#fff;font-weight:700;font-size:18px;padding:8px 16px;border-radius:999px;white-space:nowrap}
 .tm{font:700 34px/1 ui-monospace,Menlo,Consolas,monospace;min-width:120px;text-align:end;direction:ltr}
-.tools{display:flex;gap:6px}.tools button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 10px;font:600 13px inherit;cursor:pointer;color:var(--muted)}
+.tools{display:flex;gap:6px}
+@media (max-width:640px){.bar{flex-wrap:wrap;gap:10px 16px;padding:14px 16px}.sp{gap:10px;flex-wrap:wrap}}.tools button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 10px;font:600 13px inherit;cursor:pointer;color:var(--muted)}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;padding:22px 36px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 26px;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .panel h2{margin:0 0 14px;font-size:22px}

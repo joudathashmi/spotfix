@@ -19,20 +19,30 @@ header h1{margin:0;font-size:17px;margin-inline-end:auto}
 main{max-width:1320px;margin:0 auto;padding:18px}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
-@media (max-width:980px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1180px){.hero{grid-template-columns:minmax(0,1fr)}}
 .launch{padding:18px 20px}
 .launch h2,.side h2,.sec h2{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
 .lead{color:var(--muted);margin:0 0 14px;font-size:13.5px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .full{grid-column:1/-1}
 @media (max-width:640px){.grid{grid-template-columns:1fr}}
-label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.l,label.l{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 6px}
+.grp{border:1px solid var(--line);border-radius:7px;background:#F7F9FD;padding:14px 16px 16px;margin-top:12px}
+.grp .gh{margin:0 0 12px;font-size:14px;font-weight:700;color:var(--ink);font-stretch:112%}
+.grp .grid{gap:14px}
+.launch .sb{margin-top:12px}
+.launch .lead{max-width:68ch}
+.go{margin-top:18px}.go .btn.p{min-height:44px!important;padding:0 24px!important;font-size:15px}
 .grid input[type=text],.grid input[type=url],.grid select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff}
-.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+#vps,#brs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#vps .opt,#brs .opt{width:100%}
+.grp .l+.opts{margin-bottom:0}.grp .opts+.l,.grp div+.l{margin-top:14px}
+@media (min-width:1181px){.hero>.roster{align-self:start;position:sticky;top:72px}}
 .opt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;font-weight:600;background:#fff;user-select:none}
 .opt input{margin:0;accent-color:var(--accent)}.opt:has(input:checked){border-color:var(--accent);background:#eef2ff}
 .opt small{color:var(--muted);font-weight:500}
-.range{display:flex;align-items:center;gap:10px}.range input{flex:1;accent-color:var(--accent)}.range b{min-width:72px;text-align:end;font-variant-numeric:tabular-nums}
+.range{display:flex;align-items:center;gap:14px;min-height:38px}.range input{flex:1;min-width:0}.range b{min-width:80px;text-align:end;font-variant-numeric:tabular-nums}
 .go{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
 .msg{font-size:13px;color:var(--red)}.msg.ok{color:var(--ok)}
 .side{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
@@ -57,6 +67,11 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 .phase{font-size:12.5px;color:var(--muted)}
 .detail{margin-top:16px;padding:18px 20px}
 .dhead{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.xbar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:7px;background:#F7F9FD}
+.xbar .xl{font-weight:700;font-size:13.5px;color:var(--ink)}
+.xbar .xps{flex:1;min-width:0}.xbar .xps small{color:var(--muted);font-size:12.5px;font-weight:600}
+.xbar .btn.zip{border-color:var(--accent)!important;color:var(--accent)!important}
+@media (max-width:760px){.xbar{flex-direction:column;align-items:stretch}.xbar .xps{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.xbar .xps select,.xbar .xps small,.xbar .btn.zip{grid-column:1/-1}.dhead .sp{width:100%}.dhead .sp .btn{flex:1 1 auto}}
 .dhead h2{margin:0;font-size:19px}.dhead .meta{color:var(--muted);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}.dhead .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
 .scores{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0}
 @media (max-width:1000px){.scores{grid-template-columns:repeat(4,minmax(0,1fr))}}@media (max-width:560px){.scores{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -259,10 +274,12 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
     <section class="card launch" aria-labelledby="lh">
       <h2 id="lh">Launch A Sweep</h2>
       <p class="lead">The agents open the website in a real browser at every screen size and in English and Arabic, find problems on their own, and bring back each one with a highlighted screenshot.</p>
-      <div class="grid">
+      <div class="grp"><h3 class="gh">Website</h3><div class="grid">
         <div><label class="l" for="site">Saved Websites (Optional)</label><select id="site"></select></div>
         <div><label class="l" for="start">Address To Test (Type Any Website)</label><input id="start" type="url" placeholder="https://env-dv-a21.investsaudi.sa/en"><div class="phase" id="startHint" style="margin-top:4px"></div></div>
         <div class="full"><label class="l" for="pages">Pages To Explore</label><div class="range"><input id="pages" type="range" min="5" max="150" step="5" value="30"><b id="pagesV">30 pages</b></div></div>
+      </div></div>
+      <div class="grp"><h3 class="gh">Screens And Browsers</h3><div class="grid">
         <div class="full"><span class="l">Screens</span><div class="opts" id="vps">
           <label class="opt"><input type="checkbox" value="desktop" checked>Desktop <small>1440</small></label>
           <label class="opt"><input type="checkbox" value="laptop" checked>Laptop <small>1366</small></label>
@@ -284,7 +301,8 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
           <label class="opt"><input type="checkbox" value="a11y" checked>Accessibility</label>
           <label class="opt"><input type="checkbox" value="perf" checked>Speed</label></div></div>
         <div class="full"><label class="opt" id="aiOpt"><input type="checkbox" id="ai">Vision And Language AI <small id="aiHint">reviews screenshots and text like a person would</small></label></div>
-        <div class="full sb" id="sbBox"><div class="sbhead"><span class="sblogo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><rect x="6" y="9" width="20" height="16" stroke-width="2.2"/><path d="M16 4v5M11 15h.01M21 15h.01M11 20h10" stroke-width="2.6" stroke-linecap="square"/></svg></span><div><b class="sbt">Super Bot</b><span class="sbd">Runs on your own AI key. Checks figures against official sources, proposes content, tests as each business role and re-checks every finding before it counts.</span></div><label class="sbsw"><input type="checkbox" id="sbOn"><span>Use Super Bot</span></label></div>
+      </div></div>
+      <div class="sb" id="sbBox"><div class="sbhead"><span class="sblogo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><rect x="6" y="9" width="20" height="16" stroke-width="2.2"/><path d="M16 4v5M11 15h.01M21 15h.01M11 20h10" stroke-width="2.6" stroke-linecap="square"/></svg></span><div><b class="sbt">Super Bot</b><span class="sbd">Runs on your own AI key. Checks figures against official sources, proposes content, tests as each business role and re-checks every finding before it counts.</span></div><label class="sbsw"><input type="checkbox" id="sbOn"><span>Use Super Bot</span></label></div>
           <div id="sbOpts" hidden>
             <div class="row"><label class="l" for="sbKey">AI Key</label><select id="sbKey"></select><button class="btn s" type="button" id="sbKeys">Manage AI Keys</button><span class="cap" id="sbCap"></span></div>
             <div class="row" style="align-items:flex-start"><span class="l" style="min-width:70px">Roles</span><div class="pchips" id="sbPersonas"></div><button class="btn s" type="button" id="sbPMgr">Manage Personas</button></div>
@@ -299,6 +317,7 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
               <div id="sbAccts"></div>
               <label class="opt" style="margin-top:6px"><input type="checkbox" id="sbEnvOk">This is a test environment, and I am allowed to create test data in it.</label></div>
           </div></div>
+      <div class="grp"><h3 class="gh">After The Run</h3><div class="grid">
         <div><label class="l" for="auto">File To The Issue Board</label><select id="auto"><option value="off">No, I will review first</option><option value="critical">Automatically: critical</option><option value="high">Automatically: high and critical</option><option value="medium">Automatically: medium and above</option></select></div>
         <div><label class="l" for="repeat">Repeat</label><select id="repeat"><option value="">Once</option><option value="twice">Twice a day</option><option value="daily">Every day</option><option value="weekly">Every week</option></select></div>
         <div class="full"><details><summary class="l" style="cursor:pointer">More Options</summary><div class="grid" style="margin-top:8px">
@@ -306,12 +325,13 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
           <div><label class="l" for="exc">Skip Paths Containing</label><input id="exc" type="text" placeholder="/news/, /events/"></div>
           <div><label class="l" for="budget">Time Limit (minutes)</label><input id="budget" type="text" value="60"></div>
           <div><label class="l" for="aiPages">AI Review Pages</label><input id="aiPages" type="text" value="10"></div></div></details></div>
-      </div>
+      </div></div>
       <div class="go"><button class="btn p" id="launch" type="button">Launch Agents</button><span class="msg" id="lmsg" role="status"></span></div>
     </section>
     <aside class="card side roster" aria-labelledby="sh">
       <div class="rhead"><h2 id="sh">Agent Roster</h2><div class="status"><span class="dot" id="wdot"></span><span id="wtext">Checking the agents…</span></div></div>
       <p class="rsub">Tap an agent to arm it for the next sweep. Each one opens the site in a real browser and reports what it finds with a screenshot.</p>
+      <div class="rbar"><b id="armedN"></b><button class="btn s" type="button" id="armAll">Arm All Agents</button></div>
       <div class="units" id="units"></div>
       <p class="rfoot">The same problem on many pages counts once. Each run is compared with the last, and issues marked Fixed are re-checked automatically. Cookie banners are always declined.</p>
     </aside>
@@ -348,7 +368,7 @@ function ring(v,size,dark){size=size||40;var r=size/2-4,c=2*Math.PI*r,col=v>=85?
 function counts(c){c=c||{};return SEV.filter(function(s){return c[s]}).map(function(s){return '<span class="sev '+s+'">'+c[s]+' '+s+'</span>'}).join("")||'<span class="phase">No problems found</span>'}
 
 // ----- launch form -----
-$("pages").oninput=function(){$("pagesV").textContent=this.value+" pages"};
+$("pages").oninput=function(){$("pagesV").textContent=this.value+" pages";this.style.setProperty("--fill",(100*(this.value-this.min)/(this.max-this.min))+"%")};$("pages").oninput();
 $("site").onchange=function(){var s=state.sites.filter(function(x){return x.id==$("site").value})[0];if(s)$("start").value=s.origin+"/";hint()};
 function hint(){var v=$("start").value.trim(),o="";try{o=new URL(/^https?:\/\//i.test(v)?v:"https://"+v).origin}catch(e){}
   var m=state.sites.filter(function(x){return x.origin===o})[0];if(m&&$("site").value!=m.id)$("site").value=m.id;
@@ -487,18 +507,20 @@ var GLYPH={
   a11y:'<circle cx="16" cy="7.5" r="2.4" stroke-width="2.2"/><path d="M7 12l9 2 9-2M16 14v6l-4 7M16 20l4 7" stroke-width="2.4" stroke-linecap="square"/>',
   perf:'<path d="M18 4L8 18h7l-2 10 11-15h-7z" stroke-width="2.2" stroke-linejoin="miter"/>'};
 var UNITS=[["nav","Menu Agent","Walks every menu and dropdown, on desktop and phone",["menus","dropdowns","phone menu"]],["visual","Visual Agent","Hunts overlaps, cut-off text and layout breaks at every size",["overlap","clipping","responsive"]],["content","Language Agent","Reads both languages for spelling, missing translation and RTL",["Arabic","spelling","RTL"]],["links","Link Agent","Follows every link and file and catches what does not open",["broken links","errors","files"]],["seo","Discovery Agent","Checks what search engines and AI assistants can read",["sitemap","llms.txt","schema"]],["a11y","Access Agent","Tests WCAG 2.2 AA with a keyboard and a screen-reader view",["WCAG 2.2","keyboard","contrast"]],["perf","Speed Agent","Times every page on real devices: content, shifts and weight",["Core Web Vitals","weight","images"]]];
-function paintUnits(){var box=$("units");if(!box)return;var on={};Array.prototype.forEach.call($("lenses").querySelectorAll("input"),function(i){on[i.value]=i.checked});
-  box.innerHTML=UNITS.map(function(u){return '<button type="button" class="unit'+(on[u[0]]?' armed':'')+'" data-u="'+u[0]+'" aria-pressed="'+(!!on[u[0]])+'"><span class="emb"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true">'+GLYPH[u[0]]+'</svg></span><span class="ub"><span class="un">'+u[1]+'<i class="led"></i></span><span class="um">'+u[2]+'</span><span class="us">'+u[3].map(function(x){return '<em>'+x+'</em>'}).join("")+'</span></span><span class="ust">'+(on[u[0]]?'Armed':'Standby')+'</span></button>'}).join("");
+function paintUnits(){var box=$("units");if(!box)return;var on={},n=0;Array.prototype.forEach.call($("lenses").querySelectorAll("input"),function(i){on[i.value]=i.checked;if(i.checked)n++});
+  box.innerHTML=UNITS.map(function(u){var a=!!on[u[0]];return '<button type="button" class="unit'+(a?' armed':'')+'" data-u="'+u[0]+'" aria-pressed="'+a+'"><span class="uh"><span class="emb"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true">'+GLYPH[u[0]]+'</svg></span><span class="ut"><span class="un">'+u[1]+'</span><span class="uk"><i class="led"></i>'+(a?'Armed':'Standby')+'</span></span><span class="tog" aria-hidden="true"></span></span><span class="um">'+u[2]+'</span><span class="us">'+u[3].map(function(x){return '<em>'+x+'</em>'}).join("")+'</span></button>'}).join("");
+  var t=UNITS.length;$("armedN").textContent=n===t?"All "+t+" agents armed":n+" of "+t+" agents armed";$("armAll").disabled=n===t;
   Array.prototype.forEach.call(box.querySelectorAll(".unit"),function(b){b.onclick=function(){var i=$("lenses").querySelector('input[value="'+b.getAttribute("data-u")+'"]');i.checked=!i.checked;paintUnits()}})}
+$("armAll").onclick=function(){Array.prototype.forEach.call($("lenses").querySelectorAll("input"),function(i){i.checked=true});paintUnits()};
 paintUnits();
 
 // ----- runs -----
 function load(){
   return api("").then(function(j){
     state.runs=j.runs;var first=!state.sites.length;state.sites=j.sites;
-    if(first){$("site").innerHTML=j.sites.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+esc(s.origin)+')</option>'}).join("");$("site").onchange()}
-    var w=j.worker;$("wdot").className="dot"+(w.online?" on":"");var ro=document.querySelector(".roster");if(ro)ro.classList.toggle("live",!!w.online);
-    $("wtext").textContent=!w.configured?"Agents are not set up on this server yet (AGENT_TOKEN).":w.online?"Agents online"+(w.name?" ("+w.name+")":""):"Agents offline"+(w.lastSeen?", last seen "+ago(w.lastSeen):"")+". Queued runs start when an agent connects.";
+    if(first){$("site").innerHTML=j.sites.map(function(s){var h=s.origin;try{h=new URL(s.origin).host}catch(e){}var same=String(s.name||"").toLowerCase().replace(/^www\./,"")===h.toLowerCase().replace(/^www\./,"");return '<option value="'+s.id+'" title="'+esc(s.origin)+'">'+esc(same?s.name:s.name+" ("+h+")")+'</option>'}).join("");$("site").onchange()}
+    var w=j.worker;$("wdot").className="dot"+(w.online?" on":"");var ro=document.querySelector(".roster");if(ro)ro.classList.toggle("online",!!w.online);
+    $("wtext").textContent=!w.configured?"Agents are not set up on this server yet (AGENT_TOKEN).":w.online?(w.name||"Agent")+" online":(w.name||"Agent")+" offline"+(w.lastSeen?", last seen "+ago(w.lastSeen):"")+". Queued runs start when it reconnects.";
     $("ai").disabled=!j.aiReady;$("aiOpt").style.opacity=j.aiReady?1:.55;$("aiHint").textContent=j.aiReady?"reviews screenshots and text like a person would":"set up an AI service in Admin Panel > Settings to use this";
     state.keys=j.keys||[];sbFillKeys();if(!state.personas)sbLoadPersonas();
     paintRuns();paintSched(j.schedules);
@@ -570,9 +592,10 @@ function paintDetail(scroll){
     +((r.status==="running"||r.status==="queued")&&(r.config||{}).superbot&&!r.pause?'<button class="btn" id="sbPause" title="Pauses at the end of the current stage">Pause</button>':'')
     +(r.status==="paused"?'<button class="btn p" id="sbResume">Resume</button>':'')
     +(r.status==="running"||r.status==="queued"?'<button class="btn d" id="cancel">Stop</button>':'')
-    +(r.status==="done"||r.status==="paused"?'<a class="btn p" href="/__review/report/'+encodeURIComponent((function(){try{return new URL(r.start_url).host}catch(e){return ""}})())+'/run/'+r.id+'" target="_blank" rel="noopener">Open HTML Report</a><span class="xps" id="xps"></span>':'')
-    +(hi?'<button class="btn p" id="fileHi">File '+hi+' High And Critical</button>':'')
-    +(r.status!=="running"?'<button class="btn d" id="del">Delete Run</button>':'')+'</div></div>';
+    +(r.status==="done"||r.status==="paused"?'<a class="btn p" href="/__review/report/'+encodeURIComponent((function(){try{return new URL(r.start_url).host}catch(e){return ""}})())+'/run/'+r.id+'" target="_blank" rel="noopener">Open HTML Report</a>':'')
+    +(hi?'<button class="btn" id="fileHi">File '+hi+' High And Critical</button>':'')
+    +(r.status!=="running"?'<button class="btn d" id="del">Delete Run</button>':'')+'</div></div>'
+    +(r.status==="done"||r.status==="paused"?'<div class="xbar"><span class="xl">Download</span><div class="xps" id="xps"></div></div>':'');
   h+='<div class="rd">'+lensRail(sc,F,state.filter.lens)+'<div class="runmain">';
   if(r.status==="running"||r.status==="queued"){var p=r.progress||{},pct=p.total?Math.round(100*p.done/p.total):0;h+='<div style="margin:14px 0"><div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase" style="margin-top:6px">'+esc(r.status==="queued"?"Waiting for an agent to pick this up":(p.phase||"")+" · "+(p.current||"")+" · "+(p.findings||0)+" found so far")+'</div></div>'}
   if((r.config||{}).superbot&&(r.status==="running"||r.status==="queued"||r.status==="paused"))h+=sbStages(r);
@@ -595,7 +618,7 @@ function paintDetail(scroll){
     +'<select id="fvp" aria-label="Screen"><option value="">All screens</option>'+vps.map(function(x){return '<option'+(state.filter.vp===x?" selected":"")+'>'+esc(x)+'</option>'}).join("")+'</select>'
     +'<select id="flang" aria-label="Language"><option value="">All languages</option>'+langs.map(function(x){return '<option value="'+esc(x)+'"'+(state.filter.lang===x?" selected":"")+'>'+esc(x.toUpperCase())+'</option>'}).join("")+'</select>'
     +(state.personasList.length?'<select id="frole" aria-label="Role"><option value="">All roles</option>'+state.personasList.map(function(p){return '<option value="'+esc(p.id)+'"'+(state.filter.role===p.id?" selected":"")+'>'+esc(p.name)+' view</option>'}).join("")+'</select>':'')
-    +'<select id="freview" aria-label="Review"><option value="">Any review state</option><option value="pending"'+(state.filter.review==="pending"?" selected":"")+'>Waiting for review</option><option value="approved"'+(state.filter.review==="approved"?" selected":"")+'>Approved</option><option value="rejected"'+(state.filter.review==="rejected"?" selected":"")+'>Rejected</option></select>'
+    +'<select id="freview" aria-label="Review"><option value="">Any review</option><option value="pending"'+(state.filter.review==="pending"?" selected":"")+'>Waiting for review</option><option value="approved"'+(state.filter.review==="approved"?" selected":"")+'>Approved</option><option value="rejected"'+(state.filter.review==="rejected"?" selected":"")+'>Rejected</option></select>'
     +'<input id="fq" type="search" placeholder="Search findings, pages, elements" value="'+esc(state.filter.q)+'" aria-label="Search"></div><div class="list" id="flist"></div>';
   if(state.checklist&&r.status==="done"){var tot={Passed:0,Failed:0,"Partly checked":0,"Needs a person":0,"Not checked":0};state.checklist.forEach(function(g){g.items.forEach(function(i){tot[i.status]++})});
     h+='<details class="ckl"><summary class="l" style="cursor:pointer">Launch Readiness Checklist <span class="ckc"><b class="ok">'+tot.Passed+' passed</b> <b class="bad">'+tot.Failed+' failed</b> <b class="part">'+tot["Partly checked"]+' partly checked</b> <b class="man">'+tot["Needs a person"]+' need a person</b></span></summary>'
@@ -620,9 +643,9 @@ function paintExports(){var el=$("xps");if(!el||!state.cur)return;var f=state.fi
   ["lens","sev","trend","vp","lang","q"].forEach(function(k){if(f[k])p.push(k+"="+encodeURIComponent(f[k]))});if(f.role)p.push("persona="+encodeURIComponent(f.role));if(f.review==="approved")p.push("review=approved");if(f.state&&f.state!=="open"&&f.state!=="noise")p.push("state="+f.state);
   var qs=p.length?"?"+p.join("&"):"",lab=p.length?[f.lens?LENS[f.lens]:"",f.sev?f.sev[0].toUpperCase()+f.sev.slice(1):"",f.vp,f.lang?f.lang.toUpperCase():"",f.trend==="new"?"New":f.trend==="recurring"?"Still there":"",f.q?'"'+f.q+'"':""].filter(Boolean).join(", "):"";
   var u=A+"/runs/"+state.cur.id+"/export/";
-  var sec='<select id="xsec" aria-label="Section to export" style="padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font-weight:700"><option value="">Whole report</option>'+Object.keys(LENS).map(function(k){return '<option value="'+k+'"'+(f.lens===k?" selected":"")+'>Section: '+esc(LENS[k])+'</option>'}).join("")+'</select>';
-  el.innerHTML=sec+(lab?'<small>Export '+esc(lab)+':</small>':'<small>Export all:</small>')+'<a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a><a class="btn" href="'+u+'audit" download title="Independent QA audit workbook: dashboard, defect register, tests, links, images, data claims, journeys, coverage and release gates">⬇ QA Audit Workbook</a>';
-  if(state.cur.summary&&state.cur.summary.superbot){var pq=f.role?"?persona="+encodeURIComponent(f.role):"";el.insertAdjacentHTML("beforeend",'<a class="btn" href="'+u+'pdf'+pq+'" download>⬇ PDF Summary</a><a class="btn" href="'+u+'csv'+pq+'" download>⬇ CSV</a><a class="btn" href="'+u+'json" download>⬇ JSON</a><a class="btn p" href="'+u+'zip" download title="Every report, the audit workbook, role reports, proposals, figures checked and screenshots in one file">⬇ Complete Package (ZIP)</a>')}
+  var sec='<select id="xsec" aria-label="Section to export"><option value="">Whole report</option>'+Object.keys(LENS).map(function(k){return '<option value="'+k+'"'+(f.lens===k?" selected":"")+'>Section: '+esc(LENS[k])+'</option>'}).join("")+'</select>';
+  el.innerHTML=sec+(lab?'<small>Only '+esc(lab)+'</small>':'')+'<a class="btn" href="'+u+'pptx'+qs+'" download>PowerPoint</a><a class="btn" href="'+u+'docx'+qs+'" download>Word</a><a class="btn" href="'+u+'xlsx'+qs+'" download>Excel</a><a class="btn" href="'+u+'audit" download title="Independent QA audit workbook: dashboard, defect register, tests, links, images, data claims, journeys, coverage and release gates">QA Audit Workbook</a>';
+  if(state.cur.summary&&state.cur.summary.superbot){var pq=f.role?"?persona="+encodeURIComponent(f.role):"";el.insertAdjacentHTML("beforeend",'<a class="btn" href="'+u+'pdf'+pq+'" download>PDF Summary</a><a class="btn" href="'+u+'csv'+pq+'" download>CSV</a><a class="btn" href="'+u+'json" download>JSON</a><a class="btn zip" href="'+u+'zip" download title="Every report, the audit workbook, role reports, proposals, figures checked and screenshots in one file">Complete Package (ZIP)</a>')}
   $("xsec").onchange=function(){state.filter.lens=this.value;paintDetail()}}
 function paintList(){
   var f=state.filter,q=f.q,list=state.findings.filter(function(x){
