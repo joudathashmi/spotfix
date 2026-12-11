@@ -87,6 +87,39 @@ class Findings {
   }
 }
 
+// Lighthouse-equivalent performance score from measured lab metrics.
+// Same log-normal scoring curve and metric control points Lighthouse uses; Speed Index is not
+// measured here, so its weight is dropped and the remaining four weights are renormalised.
+function erfc(x) { // Abramowitz & Stegun 7.1.26
+  const z = Math.abs(x), t = 1 / (1 + z / 2);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+function logNormalScore(value, median, p10) {
+  if (value <= 0) return 1;
+  const INV_ERFC_0_2 = 0.9061938024368232; // erfc^-1(0.2), so value=p10 scores 0.9
+  const shape = Math.abs(Math.log(p10 / median)) / (Math.SQRT2 * INV_ERFC_0_2);
+  const x = (Math.log(value) - Math.log(median)) / (Math.SQRT2 * shape);
+  return Math.min(1, Math.max(0, erfc(x) / 2));
+}
+// Lighthouse v10 mobile weights (SI 10% dropped): FCP 10, LCP 25, TBT 30, CLS 25 -> renormalised.
+const PERF_METRICS = [
+  { k: 'fcp', w: 10, median: 3000, p10: 1800 },
+  { k: 'lcp', w: 25, median: 4000, p10: 2500 },
+  { k: 'tbt', w: 30, median: 600, p10: 200 },
+  { k: 'cls', w: 25, median: 0.25, p10: 0.1 },
+];
+function perfScore(m) {
+  let sum = 0, wsum = 0, parts = {};
+  for (const d of PERF_METRICS) {
+    const v = d.k === 'cls' ? (m[d.k] || 0) : Math.max(0, m[d.k] || 0);
+    if (m[d.k] == null) continue;
+    const s = d.k === 'cls' && v === 0 ? 1 : logNormalScore(Math.max(v, d.k === 'cls' ? 0.000001 : 1), d.median, d.p10);
+    parts[d.k] = Math.round(s * 100); sum += s * d.w; wsum += d.w;
+  }
+  return { score: wsum ? Math.round(100 * sum / wsum) : null, parts };
+}
+
 function scores(list) {
   const W = { critical: 14, high: 7, medium: 3, low: 1 }, out = {};
   for (const lens of Object.keys(LENSES)) {
@@ -214,9 +247,11 @@ async function runAudit(job, hooks = {}) {
     const v = VIEWPORTS[vp], br = await browserFor(eng);
     const c = await br.newContext({ viewport: { width: v.width, height: v.height }, isMobile: eng === 'firefox' ? undefined : !!v.isMobile, hasTouch: !!v.hasTouch, deviceScaleFactor: 1, userAgent: v.isMobile ? MOBILE_UA : UA, locale: lang === 'ar' ? 'ar-SA' : 'en-US', ignoreHTTPSErrors: true, reducedMotion: 'no-preference' });
     await c.addInitScript(() => {
-      window.__sf = { lcp: 0, cls: 0 };
+      window.__sf = { lcp: 0, cls: 0, fcp: 0, tbt: 0 };
       try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__sf.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch {}
       try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__sf.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch {}
+      try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint' && !window.__sf.fcp) window.__sf.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch {}
+      try { new PerformanceObserver(l => { for (const e of l.getEntries()) { const b = e.duration - 50; if (b > 0) window.__sf.tbt += b; } }).observe({ type: 'longtask', buffered: true }); } catch {}
     });
     const o = { ctx: c, overlaySeen: false }; contexts.set(k, o); return o;
   };
@@ -236,6 +271,7 @@ async function runAudit(job, hooks = {}) {
   const descs = new Map();      // lang|description -> pages
   const contacts = { tel: new Map(), mail: new Map(), social: new Map() };
   const integrations = new Set(); const keyboard = {}; const formsSeen = { count: 0, pages: new Set() };
+  const vitals = []; const vitalsSeen = new Set(); // Core Web Vitals, one row per page+device+language
   const titles = new Map();    // lang|title -> [paths]
   const rawDone = new Set();
   let aiBudget = cfg.ai ? cfg.aiPages : 0;
@@ -273,7 +309,7 @@ async function runAudit(job, hooks = {}) {
       live('Opened the page');
       const perfNow = lens('perf') && (isMain || isMobile) ? await page.evaluate(() => { const n = performance.getEntriesByType('navigation')[0] || {}; const res = performance.getEntriesByType('resource');
           const big = res.filter(r => r.initiatorType === 'img' && r.encodedBodySize > 400e3).map(r => ({ url: r.name.slice(0, 200), kb: Math.round(r.encodedBodySize / 1024) })).sort((a, b) => b.kb - a.kb).slice(0, 8);
-          return { lcp: Math.round(window.__sf ? window.__sf.lcp : 0), cls: window.__sf ? Math.round(window.__sf.cls * 1000) / 1000 : 0, html: n.encodedBodySize || 0, htmlDecoded: n.decodedBodySize || 0, total: res.reduce((s, r) => s + (r.transferSize || r.encodedBodySize || 0), n.transferSize || 0), requests: res.length, big }; }).catch(() => null) : null;
+          return { lcp: Math.round(window.__sf ? window.__sf.lcp : 0), cls: window.__sf ? Math.round(window.__sf.cls * 1000) / 1000 : 0, fcp: Math.round(window.__sf ? window.__sf.fcp : 0), tbt: Math.round(window.__sf ? window.__sf.tbt : 0), html: n.encodedBodySize || 0, htmlDecoded: n.decodedBodySize || 0, total: res.reduce((s, r) => s + (r.transferSize || r.encodedBodySize || 0), n.transferSize || 0), requests: res.length, big }; }).catch(() => null) : null;
       // redirects
       if (isMain && lens('links') && resp) { let hops = 0, rq = resp.request(), temp = []; while (rq.redirectedFrom()) { hops++; rq = rq.redirectedFrom(); const rr = await rq.response().catch(() => null); if (rr && [302, 303, 307].includes(rr.status())) temp.push(rr.status() + ' ' + rq.url()); }
         if (temp.length) add({ rule: 'redirect-temporary', scope: 'element', key: 'all', many: '{n} addresses use a temporary redirect (302 or 307) instead of 301', title: 'Temporary redirect (' + temp[0].split(' ')[0] + ') instead of 301 for ' + pathOf(temp[0].split(' ')[1]), evidence: { redirects: temp } }, false); if (hops > 1) add({ rule: 'redirect-chain', scope: 'element', key: 'all', many: '{n} addresses redirect more than once', title: 'Address redirects ' + hops + ' times before the page opens', evidence: { from: rq.url(), to: page.url(), hops } }, false); }
@@ -434,6 +470,12 @@ async function runAudit(job, hooks = {}) {
         const pm = perfNow;
         if (pm) {
           const dev = vpName.toLowerCase();
+          // record Core Web Vitals + a Lighthouse-equivalent score for this page/device/language
+          const vk = pathOf(url) + '|' + vp + '|' + L;
+          if (!vitalsSeen.has(vk)) { vitalsSeen.add(vk);
+            const ps = perfScore(pm);
+            vitals.push({ url, path: pathOf(url), lang: L, device: vpName, mobile: !!isMobile, score: ps.score, parts: ps.parts, lcp: pm.lcp, fcp: pm.fcp, tbt: pm.tbt, cls: pm.cls, ttfb, bytes: pm.total, requests: pm.requests });
+          }
           if (pm.lcp > 2500) add({ rule: 'lcp', scope: 'element', key: vp, metric: pm.lcp, many: 'Main content appears late on ' + dev + ' on {n} pages (worst ' + (pm.lcp / 1000).toFixed(1) + ' s)', severity: pm.lcp > 4000 ? 'high' : 'medium', title: 'Main content appears after ' + (pm.lcp / 1000).toFixed(1) + ' s on ' + dev, detail: 'Measured from Spotfix\'s server, without network throttling; real visitors on mobile networks will usually wait longer.', evidence: pm }, false);
           if (pm.cls > 0.1) add({ rule: 'cls', scope: 'element', key: vp, metric: pm.cls, many: 'Layout shifts while loading on ' + dev + ' on {n} pages', severity: pm.cls > 0.25 ? 'high' : 'medium', title: 'Layout shifts while loading (CLS ' + pm.cls + ') on ' + dev, evidence: pm }, false);
           const htmlBytes = pm.htmlDecoded || pm.html;
@@ -752,7 +794,7 @@ async function runAudit(job, hooks = {}) {
 
   const list = F.list().map(f => { delete f._wantShot; return f; });
   const counts = {}; for (const s of SEV) counts[s] = list.filter(f => f.severity === s && !f.ignored).length;
-  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), menu: menuData, integrations: [...integrations], keyboard, forms: { count: formsSeen.count, pages: [...formsSeen.pages] }, contacts: { phones: [...contacts.tel.keys()].slice(0, 20), emails: [...contacts.mail.keys()].slice(0, 20), social: [...contacts.social.keys()].slice(0, 20) }, browsers: cfg.browsers, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
+  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), menu: menuData, integrations: [...integrations], keyboard, forms: { count: formsSeen.count, pages: [...formsSeen.pages] }, webvitals: vitals, contacts: { phones: [...contacts.tel.keys()].slice(0, 20), emails: [...contacts.mail.keys()].slice(0, 20), social: [...contacts.social.keys()].slice(0, 20) }, browsers: cfg.browsers, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
 

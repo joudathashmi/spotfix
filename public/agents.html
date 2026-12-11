@@ -64,6 +64,31 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 .sc:hover,.sc[aria-pressed=true]{border-color:var(--accent)}.sc[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
 .sc svg{flex:none}.sc span{font-size:12px;font-weight:700;color:var(--muted);line-height:1.25}
 .sc.all{background:#0b1220;border-color:#0b1220;color:#fff}.sc.all span{color:#c8cfdb}
+.crumbs{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{color:var(--accent);text-decoration:underline}
+.crumbs .sep{color:#c3cad6}.crumbs b{color:var(--ink);font-weight:700}
+.rd{display:grid;grid-template-columns:232px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.rd{grid-template-columns:1fr}}
+.lensrail{border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px;position:sticky;top:64px}
+@media (max-width:860px){.lensrail{position:static}}
+.lr{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:none;border:0;border-radius:9px;padding:9px 10px;cursor:pointer;color:var(--ink);font:inherit}
+.lr:hover{background:#f3f5fa}.lr[aria-pressed=true]{background:#eef2ff;box-shadow:inset 0 0 0 1px var(--accent)}
+.lr .ic{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:7px;background:#f1f4fa;font-size:14px}
+.lr .nm{font-weight:650;font-size:13px;flex:1;line-height:1.15}
+.lr .nm small{display:block;color:var(--muted);font-weight:600;font-size:10.5px}
+.lr .ct{flex:none;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:800;background:#eef1f6;color:var(--muted)}
+.lr .ct.has{background:#fde8e4;color:var(--red)}
+.lr.allrow{border-bottom:1px solid var(--line);border-radius:9px 9px 0 0;margin-bottom:4px}
+.cwv{border:1px solid var(--line);border-radius:12px;background:#fff;padding:16px;margin:0 0 16px}
+.cwv h3{margin:0 0 2px;font-size:15px}.cwv .sub{color:var(--muted);font-size:12px;margin:0 0 12px}
+.cwvt{width:100%;border-collapse:collapse;font-size:13px}
+.cwvt th{text-align:start;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:6px 10px;border-bottom:1px solid var(--line)}
+.cwvt td{padding:11px 10px;border-bottom:1px solid #eef1f6;vertical-align:middle}
+.cwvt tr:last-child td{border-bottom:0}
+.cwvt .u{font-weight:600;color:var(--accent);word-break:break-all}.cwvt .u small{display:block;color:var(--muted);font-weight:600}
+.cwvt .m{font-weight:700;font-variant-numeric:tabular-nums}
+.cwvt .m.good{color:#12805c}.cwvt .m.avg{color:#a24a00}.cwvt .m.poor{color:var(--red)}
+.cwvt .sgauge{display:flex;align-items:center;gap:0}
 .cmp{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .chip{border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:700;background:#fff;cursor:pointer}
 .chip[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -253,6 +278,11 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 (function(){
 var $=function(id){return document.getElementById(id)}, A="/__review/api/admin/agents";
 var LENS={nav:"Menu",visual:"Visual",content:"Arabic And Content",links:"Links",seo:"Search And AI",a11y:"Accessibility",perf:"Speed"};
+var LENSICON={nav:"☰",visual:"👁",content:"ﻉ",links:"🔗",seo:"🔎",a11y:"♿",perf:"⚡"};
+var LENSSUB={nav:"Menus & dropdowns",visual:"Layout & images",content:"Spelling & RTL",links:"Broken & redirects",seo:"SEO & AI discovery",a11y:"WCAG checks",perf:"Core Web Vitals"};
+// Core Web Vitals thresholds (good / needs-improvement boundaries), mirroring web.dev.
+function cwvClass(k,v){var t={lcp:[2500,4000],fcp:[1800,3000],tbt:[200,600],cls:[0.1,0.25]}[k];if(!t||v==null)return"";return v<=t[0]?"good":v<=t[1]?"avg":"poor"}
+function secs(ms){return ms==null?"—":(ms/1000).toFixed(2)}
 var SEV=["critical","high","medium","low"], state={runs:[],sites:[],cur:null,findings:[],filter:{lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:""}}, timer=null, detailTimer=null;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function api(path,opt){opt=opt||{};return fetch(A+path,{method:opt.method||"GET",headers:opt.body?{"content-type":"application/json"}:{},body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("Error "+r.status));return j})})}
@@ -320,16 +350,40 @@ function openRun(){
     if(j.run.status==="running"||j.run.status==="queued"){liveStart(j.run);detailTimer=setTimeout(openRun,8000)}else if(live.id===j.run.id||live.id)liveStop();
   }).catch(function(e){$("detail").hidden=false;$("detail").innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
 }
+function lensRail(sc,F,fl){
+  var keys=Object.keys(LENS),total=F.filter(function(f){return f.state!=="ignored"}).length;
+  var h='<nav class="lensrail" aria-label="Issue categories"><button class="lr allrow" data-lens="" aria-pressed="'+(fl===""?"true":"false")+'"><span class="ic">▦</span><span class="nm">All Issues<small>Every category</small></span><span class="ct'+(total?" has":"")+'">'+total+'</span></button>';
+  h+=keys.map(function(k){var n=F.filter(function(f){return f.lens===k&&f.state!=="ignored"}).length;var score=sc[k]==null?null:sc[k];
+    return '<button class="lr" data-lens="'+k+'" aria-pressed="'+(fl===k?"true":"false")+'"><span class="ic">'+LENSICON[k]+'</span><span class="nm">'+LENS[k]+'<small>'+(score==null?LENSSUB[k]:"Score "+score+" · "+LENSSUB[k])+'</small></span><span class="ct'+(n?" has":"")+'">'+n+'</span></button>'}).join("");
+  return h+'</nav>';
+}
+function cwvCard(s){
+  var w=(s.webvitals||[]).filter(function(v){return v&&!v.mobile});
+  if(!w.length)w=(s.webvitals||[]).slice(); // fall back to whatever was measured
+  if(!w.length)return"";
+  // one row per path; prefer the primary-language, desktop measurement
+  var byPath={},order=[];w.forEach(function(v){var k=v.path||v.url;if(!byPath[k]){byPath[k]=v;order.push(k)}else if((v.lang==="en"||!v.lang)&&byPath[k].lang&&byPath[k].lang!=="en")byPath[k]=v});
+  var rows=order.slice(0,12).map(function(k){var v=byPath[k];
+    var g=ring(v.score==null?0:v.score,52);
+    function cell(key,val){return '<td class="m '+cwvClass(key,val)+'">'+val+'</td>'}
+    return '<tr><td class="u">'+esc((v.url||k).replace(/^https?:\/\//,""))+(v.device?'<small>'+esc(v.device)+(v.lang?" · "+esc(v.lang.toUpperCase()):"")+'</small>':'')+'</td>'
+      +'<td><div class="sgauge">'+g+'</div></td>'
+      +cell("lcp",secs(v.lcp))+cell("tbt",secs(v.tbt))+cell("cls",v.cls==null?"—":(Math.round(v.cls*1000)/1000))+cell("fcp",secs(v.fcp))+'</tr>'});
+  return '<section class="cwv"><h3>Performance (Core Web Vitals)</h3><p class="sub">Lab measurement from the Spotfix agent, unthrottled. Score uses Lighthouse’s scoring curve (FCP, LCP, TBT, CLS).</p>'
+    +'<table class="cwvt"><thead><tr><th>URL</th><th>Score</th><th>LCP(s)</th><th>TBT(s)</th><th>CLS</th><th>FCP(s)</th></tr></thead><tbody>'+rows.join("")+'</tbody></table></section>';
+}
 function paintDetail(scroll){
   var r=state.cur,s=r.summary||{},sc=s.scores||{},c=r.compare||null,F=state.findings,d=$("detail");d.hidden=false;
   var keys=Object.keys(LENS),avg=Object.keys(sc).length?Math.round(keys.reduce(function(a,k){return a+(sc[k]==null?100:sc[k])},0)/keys.length):null;
   var open=F.filter(function(f){return f.state==="open"}),hi=open.filter(function(f){return f.severity==="critical"||f.severity==="high"}).length;
-  var h='<div class="dhead"><div><h2>Run #'+r.id+' <span class="pill '+r.status+'">'+r.status+'</span></h2><div class="meta">'+esc(r.site_name||"")+' · '+esc(r.start_url)+' · started by '+esc(r.by_name||"a schedule")+' '+ago(r.created_at)
+  var h='<div class="crumbs"><a href="#" id="crumbAll">All Scans</a><span class="sep">›</span><span>'+esc(r.site_name||(r.start_url||"").replace(/^https?:\/\//,""))+'</span><span class="sep">›</span><b>Run #'+r.id+' · '+esc(new Date(r.created_at).toLocaleString())+'</b></div>'
+    +'<div class="dhead"><div><h2>Run #'+r.id+' <span class="pill '+r.status+'">'+r.status+'</span></h2><div class="meta">'+esc(r.site_name||"")+' · '+esc(r.start_url)+' · started by '+esc(r.by_name||"a schedule")+' '+ago(r.created_at)
     +(s.pages?' · '+s.pages+' pages · '+(s.viewports||[]).join(", ")+' · '+(s.languages||[]).join(", ").toUpperCase()+' · '+dur(s.durationMs):'')+(s.ai?' · with AI review':'')+'</div></div><div class="sp">'
     +(r.status==="running"||r.status==="queued"?'<button class="btn d" id="cancel">Stop</button>':'')
     +(r.status==="done"?'<a class="btn" href="'+A+'/runs/'+r.id+'/export/pptx" download>⬇ PowerPoint</a><a class="btn" href="'+A+'/runs/'+r.id+'/export/docx" download>⬇ Word Report</a><a class="btn" href="'+A+'/runs/'+r.id+'/export/xlsx" download>⬇ Excel</a>':'')
     +(hi?'<button class="btn p" id="fileHi">File '+hi+' High And Critical</button>':'')
     +(r.status!=="running"?'<button class="btn d" id="del">Delete Run</button>':'')+'</div></div>';
+  h+='<div class="rd">'+lensRail(sc,F,state.filter.lens)+'<div class="runmain">';
   if(r.status==="running"||r.status==="queued"){var p=r.progress||{},pct=p.total?Math.round(100*p.done/p.total):0;h+='<div style="margin:14px 0"><div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase" style="margin-top:6px">'+esc(r.status==="queued"?"Waiting for an agent to pick this up":(p.phase||"")+" · "+(p.current||"")+" · "+(p.findings||0)+" found so far")+'</div></div>'}
   if(r.status==="failed")h+='<p class="msg">'+esc(r.error)+'</p>';
   if(avg!=null){h+='<div class="scores"><button class="sc all" data-lens="" aria-pressed="'+(state.filter.lens===""?"true":"false")+'">'+ring(avg,48,true)+'<span>Overall Health</span></button>'
@@ -337,6 +391,7 @@ function paintDetail(scroll){
   if(c){h+='<div class="cmp">'+(c.prevRun?'<span class="phase" style="align-self:center">Compared with run #'+c.prevRun+':</span>':'<span class="phase" style="align-self:center">First run for this address, so everything is new.</span>')
     +'<button class="chip newc" data-trend="new" aria-pressed="'+(state.filter.trend==="new")+'"><b>'+c.new+'</b>New</button><button class="chip" data-trend="recurring" aria-pressed="'+(state.filter.trend==="recurring")+'"><b>'+c.recurring+'</b>Still There</button><span class="chip fixc" style="cursor:default"><b>'+c.fixed.length+'</b>Fixed</span></div>'}
   if(s.notes&&s.notes.length)h+='<p class="phase">'+s.notes.map(esc).join(" ")+'</p>';
+  h+=cwvCard(s);
   var mn=s.menu||{},mk=Object.keys(mn).filter(function(k){return k.indexOf("mobile:")<0});
   if(mk.length){h+='<details class="menuv"><summary class="l" style="cursor:pointer;margin-bottom:8px">Menu Structure The Agents Found</summary>'+mk.map(function(k){return '<div class="mlang">'+esc(k.toUpperCase())+'</div><div class="mtree">'+mn[k].filter(function(n){return n.label}).map(function(n){return '<div class="mcol"><b dir="auto">'+esc(n.label)+'</b><small>'+(n.opens==="none"?(n.href?"Direct link":"Nothing opens"):"Opens on "+esc(n.opens)+" · "+n.children.length+" links")+'</small>'+n.children.slice(0,16).map(function(c){return '<span dir="auto" class="'+(c.href?"":"nolink")+'" title="'+esc(c.href||"No address")+'">'+esc(c.label)+'</span>'}).join("")+(n.children.length>16?'<span>+'+(n.children.length-16)+' more</span>':'')+'</div>'}).join("")+'</div>'}).join("")
     +Object.keys(mn).filter(function(k){return k.indexOf("mobile:")===0}).map(function(k){var m=mn[k];return '<p class="phase">Phone menu ('+esc(k.split(":")[1].toUpperCase())+'): '+(m.found?m.links.length+" items open from the menu button":"no menu button found")+'</p>'}).join("")+'</details>'}
@@ -350,8 +405,10 @@ function paintDetail(scroll){
     h+='<details class="ckl"><summary class="l" style="cursor:pointer">Launch Readiness Checklist <span class="ckc"><b class="ok">'+tot.Passed+' passed</b> <b class="bad">'+tot.Failed+' failed</b> <b class="part">'+tot["Partly checked"]+' partly checked</b> <b class="man">'+tot["Needs a person"]+' need a person</b></span></summary>'
       +state.checklist.map(function(g){return '<h4>'+esc(g.category)+'</h4><table class="ckt"><tbody>'+g.items.map(function(i){var cls={Passed:"ok",Failed:"bad","Partly checked":"part","Needs a person":"man","Not checked":"man"}[i.status];return '<tr><td><span class="cks '+cls+'">'+esc(i.status)+(i.count?" ("+i.count+")":"")+'</span></td><td>'+esc(i.text)+(i.note?'<div class="ckn">'+esc(i.note)+'</div>':'')+(i.findings.length?'<div class="ckn">'+i.findings.slice(0,3).map(esc).join(" · ")+'</div>':'')+'</td></tr>'}).join("")+'</tbody></table>'}).join("")+'</details>'}
   if(c&&c.fixed.length)h+='<details class="fixed"><summary class="l" style="cursor:pointer">Fixed Since Run #'+c.prevRun+' ('+c.fixed.length+')</summary><ul>'+c.fixed.map(function(x){return '<li><span class="sev '+x.severity+'">'+x.severity+'</span> '+esc(x.title)+(x.issue_id?' · ISS-'+String(x.issue_id).padStart(4,"0")+(x.verified?" closed after retest":""):"")+'</li>'}).join("")+'</ul></details>';
+  h+='</div></div>';
   d.innerHTML=h;paintList();
-  Array.prototype.forEach.call(d.querySelectorAll(".sc"),function(b){b.onclick=function(){state.filter.lens=b.getAttribute("data-lens");paintDetail()}});
+  Array.prototype.forEach.call(d.querySelectorAll(".sc,.lr"),function(b){b.onclick=function(){state.filter.lens=b.getAttribute("data-lens");paintDetail()}});
+  if($("crumbAll"))$("crumbAll").onclick=function(e){e.preventDefault();location.hash=""};
   Array.prototype.forEach.call(d.querySelectorAll("[data-trend]"),function(b){b.onclick=function(){var t=b.getAttribute("data-trend");state.filter.trend=state.filter.trend===t?"":t;paintDetail()}});
   [["fsev","sev"],["fstate","state"],["fvp","vp"],["flang","lang"]].forEach(function(x){$(x[0]).onchange=function(){state.filter[x[1]]=this.value;paintList()}});
   $("fq").oninput=function(){state.filter.q=this.value.toLowerCase();paintList()};
