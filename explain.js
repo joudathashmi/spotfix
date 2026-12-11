@@ -135,6 +135,7 @@ const named = (ctx, t, url) => String(t || '').replace(/(^|[\s("'])(\/(?:en|ar)(
 // Replace every bare address (/en/..., /ar/..., /llms.txt) in a text with the full address.
 const fullify = (ctx, t) => String(t || '').replace(/(^|[\s("'→:])(\/\/?[a-z0-9-]+(?:\.[a-z0-9-]+)+\/[^\s,;)"']*)/gi, (m, a, p) => a + full(ctx, p)).replace(/(^|[\s("'→:])(\/(?:en|ar)(?:\/[^\s,;)"']*)?|\/[\w.-]+\.(?:txt|xml))(?=$|[\s,;)"'.])/g, (m, a, p) => a + full(ctx, p));
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const OWNER_RULE = { 'rtl-align': 'dev', 'ar-broken': 'content', 'ar-mixed': 'content', 'ar-punctuation': 'content', 'ai-translation': 'content', 'heading-hierarchy': 'design', 'line-length': 'design', 'line-height': 'design', 'sticky-tall': 'design', 'https-redirect': 'server', 'mixed-content': 'dev', 'soft-404': 'dev', 'favicon-missing': 'dev', 'anchor-missing': 'dev' };
 const ownerOfLens = { nav: 'dev', visual: 'dev', content: 'content', links: 'dev', seo: 'seo', a11y: 'dev', perf: 'dev' };
 
 
@@ -172,6 +173,20 @@ const MEANING = {
   'offensive-word': 'An offensive word is profanity, an insult or abusive language, in English or Arabic.',
   'name-inconsistent': 'A name of a place, person or organisation should be spelled the same way everywhere on the site. Here one name is spelled in different ways on different pages.',
   'content-placeholder': 'Placeholder text is temporary text left by designers or developers (for example "lorem ipsum", "TODO", "{{name}}" or "undefined") that should never reach visitors.',
+  'heading-hierarchy': 'Headings come in levels: H1 is the page title, H2 a main section, H3 a sub-section. Each level should look smaller than the one above it, so readers see what matters most.',
+  'line-length': 'Line length is how many characters fit on one line of a paragraph. Around 60 to 90 is comfortable; much longer lines are hard to follow.',
+  'line-height': 'Line height is the space between lines of a paragraph. About 1.5 times the text size is comfortable to read.',
+  'sticky-tall': 'Some bars (header, menu, notices) stay fixed on screen while the visitor scrolls. On a phone they should take only a small part of the screen.',
+  'rtl-align': 'Arabic is written and read from right to left, so Arabic paragraphs should start at the right edge.',
+  'ar-punctuation': 'Arabic uses its own punctuation: ؟ for a question mark and ، for a comma.',
+  'ar-broken': 'Arabic letters join to each other inside a word. When they show as separate letters, or with spaces between them, the word cannot be read properly.',
+  'ar-mixed': 'An Arabic word should contain only Arabic letters. Here English letters are mixed into Arabic words.',
+  'ai-translation': 'The Arabic page should say the same thing as the English page. The AI translator compared both and found a passage where the Arabic is wrong, missing or reads like a poor machine translation.',
+  'anchor-missing': 'Some links jump to a section further down the same page (their address ends with #name). The section they point to must exist.',
+  'mixed-content': 'A secure page (https) must load all its files securely too. Files loaded over plain http break the security of the page.',
+  'https-redirect': 'Every site has an insecure address (http://) and a secure one (https://). Visitors who use the insecure one should be moved to the secure one automatically.',
+  'soft-404': 'When someone opens an address that does not exist, the site should answer "page not found" (error 404). Here it shows a normal page instead.',
+  'favicon-missing': 'A favicon is the small logo shown in the browser tab, bookmarks and history.',
   spelling: 'A word on the page is not in the dictionary. It may be a typing mistake, or a correct name the dictionary does not know.',
   'repeated-word': 'The same word appears twice in a row, for example "the the".',
   'punctuation-spacing': 'In English, there is no space before a question mark, comma or full stop.',
@@ -241,7 +256,7 @@ function explain(f, ctx) {
   head = named(ctx, head); if (!/^\S+\.\w{2,4}\b/.test(head)) head = head.charAt(0).toUpperCase() + head.slice(1);
   const meaning = (axeId && AXE_MEANING[axeId]) || MEANING[f.rule] || '';
   const what = (r.what && r.what(firstName)) || (ax ? ax[1] : f.detail && !/^page\.goto/.test(f.detail) ? f.detail : f.why || f.title);
-  const owner = OWNER[r.owner || (ax && ax[3]) || ownerOfLens[f.lens] || 'dev'];
+  const owner = OWNER[r.owner || (ax && ax[3]) || OWNER_RULE[f.rule] || ownerOfLens[f.lens] || 'dev'];
   const why = f.why || (ax ? ax[1] : '');
   const fix = (ax && ax[2]) || f.fix || '';
   // Where: every page as its full address, name and how to reach it.

@@ -202,6 +202,15 @@ async function runAudit(job, hooks = {}) {
   const devHost = /(^|[.-])(dev|dv|stg|stage|staging|uat|test|qa|preview|sandbox)([.-]|\d|$)/i.test(host);
   let sitemapUrls = [];
   const siteChecks = (async () => {
+  // ----- launch basics: a missing page must say "not found", http must move to https -----
+  if (lens('links')) {
+    const lp = (new URL(start).pathname.match(/^\/(en|ar)(\/|$)/i) || [])[1];
+    const probe = origin + (lp ? '/' + lp : '') + '/spotfix-check-' + Math.random().toString(36).slice(2, 8);
+    const nf = await get(probe, { timeout: 25000 });
+    if (nf.status === 200) F.add({ rule: 'soft-404', scope: 'site', key: 'soft404', url: probe, title: 'An address that does not exist shows a normal page instead of "page not found"', evidence: { probe, status: nf.status, landed: nf.url } });
+    if (origin.startsWith('https:')) { const h = await get(origin.replace(/^https:/, 'http:') + '/', { redirect: 'manual', body: false, timeout: 15000 }); const loc = h.headers && h.headers.get ? h.headers.get('location') || '' : '';
+      if (h.status === 200 || (h.status >= 300 && h.status < 400 && /^http:/i.test(loc))) F.add({ rule: 'https-redirect', scope: 'site', key: 'https', url: origin.replace(/^https:/, 'http:') + '/', title: 'The insecure address (http://) does not move visitors to the secure site (https://)', evidence: { status: h.status, location: loc } }); }
+  }
   if (lens('seo')) {
     const robots = await get(origin + '/robots.txt');
     if (robots.status === 200) {
@@ -272,6 +281,8 @@ async function runAudit(job, hooks = {}) {
   const contacts = { tel: new Map(), mail: new Map(), social: new Map() };
   const integrations = new Set(); const keyboard = {}; const formsSeen = { count: 0, pages: new Set() };
   const vitals = []; const vitalsSeen = new Set(); // Core Web Vitals, one row per page+device+language
+  let faviconChecked = false;
+  const enText = new Map();   // English text of each page, to compare with its Arabic translation (AI review)
   const nameSeen = new Map();  // capitalised word -> { pages, n, text }, for spelling consistency across pages
   const titles = new Map();    // lang|title -> [paths]
   const rawDone = new Set();
@@ -375,6 +386,20 @@ async function runAudit(job, hooks = {}) {
           const res = add({ rule: id, scope: 'element', key: h.key + '|' + h.text.slice(0, 40), selector: h.sel, title: h.what + ': "' + h.text.slice(0, 70) + '"', evidence: { text: h.text } });
           if (res.isNew) await shotFor(res, [Object.assign({ label: h.what }, await locate(page, h.sel) || h.rect)]);
         }
+        const pq = full.polish;
+        if (pq && isMain) {
+          for (const h of pq.hierarchy) { const res = add({ rule: 'heading-hierarchy', scope: 'element', key: h.upper + h.lower, selector: h.sel, title: h.lower + ' headings look bigger than ' + h.upper + ' headings (' + h.lowerSize + ' px against ' + h.upperSize + ' px)', evidence: h }); if (res.isNew) await shotFor(res, [Object.assign({ label: h.lower + ' bigger than ' + h.upper }, await locate(page, h.sel) || h.rect)]); }
+          if (pq.longLines.length && vp === mainVp) { const l = pq.longLines[0]; const res = add({ rule: 'line-length', scope: 'element', key: 'all', many: 'Lines of text are too long to read comfortably on {n} pages', selector: l.sel, title: 'Lines of text are about ' + l.chars + ' characters long', evidence: { samples: pq.longLines.map(x => x.text) } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Long lines' }, await locate(page, l.sel) || l.rect)]); }
+          if (pq.tight.length) { const l = pq.tight[0]; const res = add({ rule: 'line-height', scope: 'element', key: 'all', many: 'Text lines are packed too tightly on {n} pages', selector: l.sel, title: 'Text lines are packed too tightly (line height ' + l.ratio + ' times the text size)', evidence: { samples: pq.tight.map(x => x.text) } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Tight lines' }, await locate(page, l.sel) || l.rect)]); }
+          if (L === 'ar' && pq.rtlAlign.length) { const l = pq.rtlAlign[0]; const res = add({ rule: 'rtl-align', scope: 'page', selector: l.sel, title: plural(pq.rtlAlign.length, 'Arabic text block') + ' ' + l.how + ' on the Arabic page', evidence: { samples: pq.rtlAlign.map(x => x.text + ' (' + x.how + ')') } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Arabic ' + l.how }, await locate(page, l.sel) || l.rect)]); }
+          if (L === 'ar' && pq.arPunct.length) { const l = pq.arPunct[0]; const res = add({ rule: 'ar-punctuation', scope: 'element', key: 'all', many: 'English punctuation inside Arabic text on {n} pages', selector: l.sel, title: 'English punctuation ("' + l.mark + '") inside Arabic text', evidence: { samples: pq.arPunct.map(x => x.text) } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Punctuation' }, await locate(page, l.sel) || l.rect)]); }
+          if (L === 'ar' && pq.arBroken.length) { const l = pq.arBroken[0]; const res = add({ rule: 'ar-broken', scope: 'page', selector: l.sel, title: 'Arabic letters are not joined properly in ' + plural(pq.arBroken.length, 'text'), evidence: { samples: pq.arBroken.map(x => x.text) } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Broken Arabic' }, await locate(page, l.sel) || l.rect)]); }
+          if (L === 'ar' && pq.arMixed.length) { const l = pq.arMixed[0]; const res = add({ rule: 'ar-mixed', scope: 'page', selector: l.sel, title: 'English letters mixed into Arabic words, e.g. "' + l.bit + '"', evidence: { samples: pq.arMixed.map(x => x.text) } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Mixed letters' }, await locate(page, l.sel) || l.rect)]); }
+          for (const a of pq.anchors.slice(0, 3)) add({ rule: 'anchor-missing', scope: 'element', key: a.id, selector: a.sel, title: 'Link "' + (a.text || '#' + a.id) + '" jumps to a section that does not exist (#' + a.id + ')', evidence: a }, false);
+          if (pq.mixed.length) add({ rule: 'mixed-content', scope: 'element', key: 'all', many: 'Insecure (http) files on secure pages on {n} pages', title: plural(pq.mixed.length, 'file') + ' loaded over insecure http on a secure page', evidence: { files: pq.mixed } }, false);
+          if (!pq.favicon && !faviconChecked) { faviconChecked = true; const fv = await get(origin + '/favicon.ico', { body: false, timeout: 15000 }); if (fv.status !== 200) add({ rule: 'favicon-missing', scope: 'site', key: 'favicon', title: 'No browser tab icon (favicon)' }, false); }
+        }
+        if (isMobile && full.stickyTall && full.stickyTall.length) { const st = full.stickyTall[0]; const res = add({ rule: 'sticky-tall', scope: 'element', key: st.where, selector: st.sel, title: 'A fixed bar covers ' + st.share + '% of the phone screen at the ' + st.where, evidence: st }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Fixed bar' }, st.rect)]); }
         for (const o of (full.offensive || []).slice(0, 5)) { const res = add({ rule: 'offensive-word', scope: 'element', key: o.word.toLowerCase(), selector: o.sel, severity: 'critical', title: 'Offensive word on the page: "' + o.word + '"', evidence: { word: o.word, text: o.text } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Offensive word' }, await locate(page, o.sel) || o.rect)]); }
         if (isMain && full.properNames) for (const [w, info] of Object.entries(full.properNames)) { const e = nameSeen.get(w) || { pages: new Set(), n: 0, text: info.text }; e.pages.add(pathOf(url)); e.n += info.n; nameSeen.set(w, e); }
       }
@@ -657,6 +682,16 @@ async function runAudit(job, hooks = {}) {
           const text = await page.evaluate(() => (document.body.innerText || '').replace(/\n{3,}/g, '\n\n').slice(0, 7000)).catch(() => '');
           state.aiCalls++;
           const probs = await ai.contentReview(cfg.ai, text, { url, lang: L }).catch(e => { notes.push('Language agent: ' + e.message); return []; });
+          const base = pathOf(url).replace(/^\/(en|ar)(?=\/|$)/i, '') || '/';
+          if (L !== 'ar') enText.set(base, text);
+          else if (enText.has(base) && ai.translationReview) {
+            state.aiCalls++;
+            const tp = await ai.translationReview(cfg.ai, enText.get(base), text, { url }).catch(e => { notes.push('Translation agent: ' + e.message); return []; });
+            for (const t of tp) {
+              const res = add({ rule: 'ai-translation', scope: 'page', key: t.arabic.slice(0, 60), severity: t.severity, title: t.title + ': "' + t.arabic.slice(0, 60) + '"', detail: t.detail + (t.english ? ' English original: "' + t.english + '".' : ''), fix: t.suggestion ? 'Change to: "' + t.suggestion + '"' : '', source: 'ai', confidence: t.confidence, evidence: t });
+              if (res.isNew) { const b = await page.getByText(t.arabic, { exact: false }).first().evaluate(el => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, null, { timeout: 2000 }).catch(() => null); await shotFor(res, b ? [Object.assign({ label: 'Translation' }, b)] : []); }
+            }
+          }
           for (const p of probs) {
             const res = add({ rule: 'ai-content', scope: 'page', key: p.quote.slice(0, 60), severity: p.severity, title: p.title + ': "' + p.quote.slice(0, 60) + '"', detail: p.detail, fix: p.suggestion ? 'Change to: "' + p.suggestion + '"' : '', source: 'ai', confidence: p.confidence, evidence: p });
             if (res.isNew) { const b = await page.getByText(p.quote, { exact: false }).first().evaluate(el => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, null, { timeout: 2000 }).catch(() => null); await shotFor(res, b ? [Object.assign({ label: 'Text' }, b)] : []); }

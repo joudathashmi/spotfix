@@ -245,6 +245,8 @@ function scan(opts) {
 
   // ----- 7. Phone checks: small tap targets and small text -----
   if (opts.mobile) {
+    // Fixed or sticky bars that take a big part of a phone screen leave little room for content.
+    out.stickyTall = []; for (const el of document.querySelectorAll('header,nav,[class*="header" i],[class*="banner" i],[class*="bar" i],div')) { if (out.stickyTall.length) break; const st = css(el); if (!/fixed|sticky/.test(st.position) || !visible(el, st)) continue; const r = el.getBoundingClientRect(); if (r.width >= W * 0.9 && r.height > H * 0.25 && (r.top <= 1 || r.bottom >= H - 1) && r.height < H * 0.95) out.stickyTall.push({ share: Math.round(r.height / H * 100), sel: sel(el), rect: R(r), where: r.top <= 1 ? 'top' : 'bottom' }); }
     const seen = new Set();
     for (const el of document.querySelectorAll(INTERACTIVE)) {
       const s = css(el); if (!visible(el, s) || !fullyVisible(el)) continue;
@@ -339,6 +341,37 @@ function scan(opts) {
     if (lang.startsWith('en')) for (const c of cands) { if (!c.t || c.el.closest('script,style,code,pre,nav,[translate=no]')) continue;
       for (const m of c.t.replace(/https?:\/\/\S+|\S+@\S+/g, ' ').matchAll(/(?:^|[^\w'’-])([A-Z][a-z]+(?:['’][a-z]+)?(?:-[A-Z][a-z]+)?)(?=$|[^\w'’])/g)) { const w = m[1]; if (w.length < 4) continue; if (!names[w]) { if (Object.keys(names).length > 2500) break; names[w] = { n: 0, text: c.t.slice(0, 120), sel: sel(c.el) }; } names[w].n++; } }
     out.properNames = names;
+    // ----- launch polish: text hierarchy, readability, Arabic layout and translation quality, page basics -----
+    const q = {};
+    // Visual hierarchy: a lower heading level should never look bigger than a higher one.
+    const hs = { 1: [], 2: [], 3: [], 4: [] };
+    for (const h of document.querySelectorAll('h1,h2,h3,h4')) { if (!visible(h) || !(h.innerText || '').trim()) continue; hs[+h.tagName[1]].push({ fs: parseFloat(css(h).fontSize), t: (h.innerText || '').trim().slice(0, 60), el: h }); }
+    const med = a => { if (!a.length) return 0; const v = a.map(x => x.fs).sort((x, y) => x - y); return v[Math.floor(v.length / 2)]; };
+    q.hierarchy = [];
+    for (const [hi, lo] of [[1, 2], [2, 3], [3, 4]]) { const m = med(hs[hi]); if (!m) continue; const big = hs[lo].filter(x => x.fs > m * 1.08); if (big.length && q.hierarchy.length < 4) q.hierarchy.push({ upper: 'H' + hi, lower: 'H' + lo, upperSize: Math.round(m), lowerSize: Math.round(big[0].fs), text: big[0].t, count: big.length, sel: sel(big[0].el), rect: R(big[0].el.getBoundingClientRect()) }); }
+    // Readability: lines that are too long, and lines packed too tightly.
+    q.longLines = []; q.tight = [];
+    for (const c of cands) { if (!/^(P|LI|DD|BLOCKQUOTE)$/.test(c.el.tagName) || !c.t || c.t.length < 220) continue; const fs = parseFloat(c.s.fontSize) || 16, lh = parseFloat(c.s.lineHeight) || fs * 1.4;
+      const perLine = c.r.width / (fs * (AR.test(c.t) ? 0.45 : 0.5)); if (perLine > 115 && q.longLines.length < 6) q.longLines.push({ chars: Math.round(perLine), text: c.t.slice(0, 80), sel: sel(c.el), rect: R(c.r) });
+      if (lh / fs < 1.25 && q.tight.length < 6) q.tight.push({ ratio: Math.round(lh / fs * 100) / 100, text: c.t.slice(0, 80), sel: sel(c.el), rect: R(c.r) }); }
+    // Arabic: text aligned left, or written left to right, inside the Arabic page.
+    q.rtlAlign = []; q.arPunct = []; q.arBroken = []; q.arMixed = [];
+    if (lang.startsWith('ar')) for (const c of cands) {
+      if (!c.t || c.el.closest('code,pre,[dir=ltr] input,script,style')) continue; const t = c.t;
+      if (AR.test(t) && t.length > 30 && /^(P|LI|H[1-6]|DD|TD|SPAN|DIV|A)$/.test(c.el.tagName) && c.r.width > 200 && (c.s.direction === 'ltr' || c.s.textAlign === 'left') && q.rtlAlign.length < 8) q.rtlAlign.push({ text: t.slice(0, 80), how: c.s.direction === 'ltr' ? 'written left to right' : 'aligned left', sel: sel(c.el), rect: R(c.r) });
+      // English punctuation inside Arabic sentences: "?" instead of "؟", "," instead of "،".
+      const pm = /[ء-ي][ً-ْ]*\s?([?,;])(\s|$)/.exec(t); if (pm && !/\d[,.]\d/.test(t) && q.arPunct.length < 8) q.arPunct.push({ mark: pm[1], text: t.slice(0, 90), sel: sel(c.el), rect: R(c.r) });
+      // Broken Arabic: letters shown in their separate (unjoined) forms, or letters spaced apart one by one, typical of copied PDFs and bad machine output.
+      if ((/[ﭐ-﷿ﹰ-ﻼ]{2,}/.test(t) || /(?:^|\s)(?:[ء-ي]\s){4,}/.test(t)) && q.arBroken.length < 8) q.arBroken.push({ text: t.slice(0, 90), sel: sel(c.el), rect: R(c.r) });
+      // Latin letters glued inside an Arabic word.
+      const mm = /[ء-ي][A-Za-z]{1,3}[ء-ي]|(?:^|\s)[ء-ي]+[A-Za-z]+(?=\s|$)/.exec(t); if (mm && q.arMixed.length < 8) q.arMixed.push({ text: t.slice(0, 90), bit: mm[0].trim(), sel: sel(c.el), rect: R(c.r) });
+    }
+    // Basics: links to a section of the page that does not exist, and insecure (http) files on a secure page.
+    q.anchors = []; const seenA = new Set();
+    for (const a of document.querySelectorAll('a[href^="#"]')) { const id = decodeURIComponent((a.getAttribute('href') || '').slice(1)); if (!id || /^(top|main|content|!|\/)/i.test(id) || seenA.has(id) || !visible(a)) continue; seenA.add(id); if (!document.getElementById(id) && !document.getElementsByName(id).length && q.anchors.length < 8) q.anchors.push({ id, text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 60), sel: sel(a) }); }
+    q.mixed = location.protocol === 'https:' ? [...document.querySelectorAll('img[src^="http:"],script[src^="http:"],link[rel=stylesheet][href^="http:"],iframe[src^="http:"],video[src^="http:"],source[src^="http:"]')].slice(0, 8).map(e => (e.getAttribute('src') || e.getAttribute('href')).slice(0, 200)) : [];
+    q.favicon = !!document.querySelector('link[rel~="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"]');
+    out.polish = q;
     out.words = words; out.design = { fonts, sizes: Object.keys(sizes).map(Number), buttons }; out.navSig = navSig; out.counts = counts;
     const h1 = [...document.querySelectorAll('h1')].filter(h => visible(h));
     out.meta = { title: document.title, h1: h1.length, h1Text: h1.map(h => h.innerText.trim().slice(0, 100)), textLength: (document.body.innerText || '').length, domSize: all.length,
