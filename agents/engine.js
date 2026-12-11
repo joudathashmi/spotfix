@@ -281,6 +281,7 @@ async function runAudit(job, hooks = {}) {
   const contacts = { tel: new Map(), mail: new Map(), social: new Map() };
   const integrations = new Set(); const keyboard = {}; const formsSeen = { count: 0, pages: new Set() };
   const vitals = []; const vitalsSeen = new Set(); // Core Web Vitals, one row per page+device+language
+  const srv = { fails: 0, backoffUntil: 0, retry: new Map(), retrying: false, recovered: new Set(), stillDown: new Set() }; // server health during the run
   let faviconChecked = false;
   const enText = new Map();   // English text of each page, to compare with its Arabic translation (AI review)
   const nameSeen = new Map();  // capitalised word -> { pages, n, text }, for spelling consistency across pages
@@ -309,11 +310,18 @@ async function runAudit(job, hooks = {}) {
     try {
       const t1 = Date.now();
       let resp = null;
-      try { resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }); } catch (e) { add({ rule: 'page-error', scope: 'page', title: 'Page did not open: ' + pathOf(url), detail: String(e.message).split('\n')[0].slice(0, 200), evidence: { error: String(e.message).slice(0, 300) } }, false); return; }
+      // A busy server gets breathing room: after several failures in a row, wait before the next page.
+      if (Date.now() < srv.backoffUntil) await sleep(srv.backoffUntil - Date.now());
+      const rkey = url + '|' + vp + '|' + lang + '|' + eng, final = srv.retrying;
+      const failOnce = why => { srv.fails++; if (srv.fails >= 3) srv.backoffUntil = Date.now() + Math.min(60000, 10000 * (srv.fails - 2));
+        if (!final) { srv.retry.set(rkey, [entry, vp, lang, eng, why]); return true; } return false; }; // the first failure is not proof: retry at the end
+      try { resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }); } catch (e) { if (failOnce('no answer')) return; add({ rule: 'page-error', scope: 'page', title: 'Page did not open: ' + pathOf(url), detail: 'No answer within 45 seconds, also on a second, slower try.', evidence: { error: String(e.message).slice(0, 300), retried: true } }, false); return; }
       const ttfb = Date.now() - t1, status = resp ? resp.status() : 0;
+      if (status >= 500 && failOnce('error ' + status)) return;
+      if (status < 500) srv.fails = 0; if (final && status >= 400) srv.stillDown.add(pathOf(url));
       if (status >= 400) {
         if (lang !== (primary || 'default') && lens('content')) add({ rule: 'missing-translation', scope: 'page', title: (L === 'ar' ? 'Arabic' : 'English') + ' version does not open (' + status + '): ' + pathOf(url), evidence: { status, from: entry.url } }, false);
-        else add({ rule: 'page-error', scope: 'page', title: 'Page returns ' + status + ': ' + pathOf(url), evidence: { status } }, false);
+        else add({ rule: 'page-error', scope: 'page', title: 'Page returns ' + status + ': ' + pathOf(url), detail: status >= 500 ? 'The server answered with an error, also on a second, slower try.' : '', evidence: { status, retried: status >= 500 } }, false);
         return;
       }
       await page.waitForLoadState('load', { timeout: 20000 }).catch(() => {});
@@ -744,7 +752,15 @@ async function runAudit(job, hooks = {}) {
     const crawled = new Set();
     while (!stop()) {
       const batch = [...pages.values()].filter(p => !crawled.has(p.url)).slice(0, cfg.concurrency);
-      if (!batch.length) break;
+      if (!batch.length) {
+        // Pages that failed while exploring are retried now, one at a time, so the links on them are still found.
+        const again = [...srv.retry.entries()].filter(([k, v]) => v[1] === mainVp && v[2] === (primary || 'default') && v[3] === 'chromium' && !v.crawlRetried);
+        if (!again.length || stop()) break;
+        await sleep(10000); srv.fails = 0;
+        for (const [k, v] of again) { v.crawlRetried = true; srv.retry.delete(k); srv.retrying = true; await render(v[0], mainVp, primary || 'default', true, 0).catch(e => log('retry failed', e.message)); srv.retrying = false;
+          const p = pathOf(v[0].url); if (!srv.stillDown.has(p)) srv.recovered.add(p); await sleep(2500); }
+        continue;
+      }
       batch.forEach(p => crawled.add(p.url));
       state.total = Math.max(state.total, pages.size * vps.length * langs.length);
       await Promise.all(batch.map((p, i) => render(p, mainVp, primary || 'default', true, i).catch(e => log('render failed', p.url, e.message)).then(() => { state.done++; state.pages = crawled.size; progress(); })));
@@ -764,6 +780,19 @@ async function runAudit(job, hooks = {}) {
     let ji = 0;
     await Promise.all(Array.from({ length: cfg.concurrency }, async (_, w) => { while (ji < jobs.length && !stop()) { const [p, vp, lang, eng] = jobs[ji++]; await render(p, vp, lang, false, w, eng).catch(e => log('render failed', p.url, vp, lang, e.message)); state.done++; progress(); } }));
 
+    // ----- second chance: pages that failed once are tried again, one at a time, after a pause -----
+    const retriedEarly = srv.recovered.size;
+    if ((srv.retry.size || retriedEarly) && !stop()) {
+      state.phase = 'Re-checking pages that did not open'; state.total = srv.retry.size; state.done = 0; progress(true);
+      srv.retrying = true; srv.fails = 0; await sleep(15000);
+      for (const [k, [entry, vp, lang, eng]] of [...srv.retry]) { if (stop()) break; const before = F.list().length; await render(entry, vp, lang, false, 0, eng).catch(e => log('retry failed', e.message)); state.done++; progress();
+        const p = pathOf(lang === (primary || 'default') ? entry.url : (entry.alts[lang] || swapLang(entry.url, lang) || entry.url)); if (!srv.stillDown.has(p)) srv.recovered.add(p); await sleep(2500); }
+      srv.retrying = false;
+      if (srv.recovered.size) F.add({ rule: 'server-unstable', scope: 'site', key: 'unstable', url: start, title: srv.recovered.size + (srv.recovered.size === 1 ? ' page address' : ' page addresses') + ' failed at first and opened on a second, slower try',
+        detail: 'The agents use at most three browsers at a time. A server that fails under that light load is likely to fail when real visitors arrive together.', evidence: { pages: [...srv.recovered].slice(0, 60) } });
+      const g = F.map.get(sha('server-unstable|site|unstable')); if (g) srv.recovered.forEach(p => g.pages.add(p));
+      notes.push((srv.retry.size + retriedEarly) + ' page views failed at first and were re-checked slowly; ' + srv.recovered.size + ' page addresses opened on the second try and were tested normally.');
+    }
     // ----- links found on every page -----
     if (lens('links') && !stop()) {
       state.phase = 'Checking links'; progress(true);
@@ -776,6 +805,7 @@ async function runAudit(job, hooks = {}) {
         // Only the status line is needed: the body is not downloaded.
         let r = await get(href, { body: false, timeout: 25000 });
         if (r.status === 0 || r.status >= 500) { await sleep(4000); r = await get(href, { body: false, timeout: 30000 }); } // a busy server gets a second chance
+        if ((r.status === 0 || r.status >= 500) && !ext && !info.final) { slowLinks.push([href, info]); return; } // confirmed later, one at a time
         const verifyBlocked = ext && [401, 403, 405, 429, 999].includes(r.status), slow = r.status === 0 && /timeout|abort/i.test(r.error || '');
         if ((r.status >= 400 && !verifyBlocked) || (r.status === 0 && !ext)) {
           const inMenu = menuHrefs.get(href) || menuHrefs.get(href.replace(/\/$/, ''));
@@ -786,7 +816,9 @@ async function runAudit(job, hooks = {}) {
           const g = F.map.get(sha((ext ? 'broken-link-external' : 'broken-link') + '|' + href)); if (g) info.from.forEach(p => g.pages.add(p));
         }
       };
+      const slowLinks = [];
       await pool(internal, 4, x => stop() ? null : check(x, false)); await pool(external, 6, x => stop() ? null : check(x, true)); // gentle on the site under test
+      if (slowLinks.length && !stop()) { await sleep(10000); for (const [href, info] of slowLinks.slice(0, 80)) { if (stop()) break; info.final = true; await check([href, info], false); await sleep(1500); } } // only links that still fail are reported
     }
     // ----- after every page: menu consistency and parity, EN/AR content parity, design consistency -----
     if (lens('nav')) {

@@ -56,13 +56,28 @@ function facts(run, findings, filter) {
 function whereRows(g, max, ctx) {
   const rows = [];
   if (g.key === 'menu-dead' && g.menuRows) return g.menuRows.slice(0, max || 1e6);
-  if (g.members.length === 1) { const x = g.members[0].x; for (const r of x.rows) rows.push(Object.assign({ detail: x.target && x.target.url ? x.target.label + ': ' + x.target.url + (x.target.status ? ' (' + x.target.status + ')' : '') : '' }, r)); }
-  else for (const { f, x } of g.members) { const r = x.rows[0]; const st = x.target && x.target.status; rows.push(Object.assign({ detail: x.target && x.target.url ? x.target.label + ': ' + x.target.url + (st ? ' (' + st + ')' : '') : (+st ? 'Server answered error ' + st : x.target && x.target.label === 'Server answer' ? 'No answer within 45 seconds' : cut(x.head, 90)) }, r, { more: x.pageCount > 1 ? x.pageCount - 1 : 0 })); }
+  // Problems about a thing on the page (a link, a file, an image, a video): the thing leads the row, then the page it is on.
+  // One row per broken thing, so three broken links on the home page are three different rows, never "home page" three times.
+  const thingOf = x => x.target && x.target.url && x.target.label !== 'Server answer' ? x.target : null;
+  if (g.members.some(m => thingOf(m.x))) {
+    for (const { f, x } of g.members) { const t = thingOf(x), on = x.rows.slice(0, 4);
+      const tt = t && t.text ? String(t.text).replace(/\s+/g, ' ').trim() : '';
+      const label = t ? (tt ? (/^https?:/i.test(tt) ? 'Link written as "' + tt.slice(0, 38) + '…" (malformed address)' : /link/i.test(t.label) ? 'Link "' + cut(tt, 60) + '"' : '"' + cut(tt, 60) + '"') : t.label.replace(/ (that fails|points to)$/, '')) : cut(x.head, 70);
+      rows.push({ thing: true, name: label, url: t ? t.url : (on[0] || {}).url || '', status: t && t.status ? (+t.status ? 'error ' + t.status : String(t.status) === '0' ? 'no answer' : String(t.status)) : '',
+        from: on.length ? 'On ' + on.map(r => r.name + ' (' + r.url + ')').join(', ') + (x.rows.length > on.length ? ' and ' + (x.rows.length - on.length) + ' more pages' : '') : '', pageName: (on[0] || {}).name || '', pageUrl: (on[0] || {}).url || '',
+        detail: (t && t.status ? (+t.status ? 'Error ' + t.status : 'No answer') : '') }); }
+    return rows.slice(0, max || 1e6);
+  }
+  if (g.members.length === 1) { const x = g.members[0].x; for (const r of x.rows) rows.push(Object.assign({ detail: '' }, r)); }
+  else for (const { f, x } of g.members) { const r = x.rows[0]; const st = x.target && x.target.status; rows.push(Object.assign({ detail: +st ? 'Server answered error ' + st : x.target && x.target.label === 'Server answer' ? 'No answer within 45 seconds' : cut(x.head, 90) }, r, { more: x.pageCount > 1 ? x.pageCount - 1 : 0 })); }
   return rows.slice(0, max || 1e6);
 }
 const firstShot = g => (g.members.find(m => m.f.shot) || {}).f;
 const meaningOf = g => g.members[0].x.meaning;
-const foundOf = g => g.menuRows ? g.what : g.members.length > 1 ? g.what + ' Found ' + g.members.length + ' times across ' + new Set(g.members.flatMap(m => m.x.rows.map(r => r.path))).size + ' page addresses.' : g.members[0].x.what;
+const foundOf = g => { if (g.menuRows) return g.what; if (g.members.length === 1) return g.members[0].x.what;
+  const pages = new Set(g.members.flatMap(m => m.x.rows.map(r => r.path))).size, things = g.members.filter(m => m.x.target && m.x.target.url && m.x.target.label !== 'Server answer').length;
+  const noun = /link/i.test(g.head) ? 'broken links' : /image|picture/i.test(g.head) ? 'images' : /file|data/i.test(g.head) ? 'files' : 'cases';
+  return g.what + ' ' + (things ? g.members.length + ' ' + noun + ', found on ' + pages + (pages === 1 ? ' page address' : ' page addresses') + '. Each one is listed below with its page.' : 'Found on ' + pages + (pages === 1 ? ' page address.' : ' page addresses.')); };
 const whyOf = g => g.why || g.members[0].x.why;
 const seenOn = g => { const sc = new Set(), lg = new Set(); g.members.forEach(m => { (m.f.viewports || []).forEach(v => sc.add(v)); (m.f.langs || []).filter(Boolean).forEach(l => lg.add(LANGS[l] || l.toUpperCase())); }); return [[...sc].join(', '), [...lg].join(', ')]; };
 
@@ -141,8 +156,9 @@ async function toDocx(run, findings, filter) {
       if (g.fix) c.push(L('How to fix', g.fix, { bold: true }));
       const rows = whereRows(g, 40), more = whereRows(g).length - rows.length;
       c.push(H3('Where It Happens'));
+      if (rows.length && rows[0].thing) c.push(T([2300, 3000, 2600, 1400], [/link/i.test(g.head) ? 'Broken link' : 'What fails', 'Full address it points to', 'Page it is on', 'Result'], rows.map(r => [r.name, r.url, r.pageName + (r.pageUrl ? ': ' + r.pageUrl : ''), r.status || ''])));
       const hasDetail = rows.some(r => r.detail);
-      c.push(hasDetail ? T([2000, 2800, 2300, 2200], [g.menuRows ? 'Menu link' : 'Page', g.menuRows ? 'Menu shown on' : 'Full address', g.menuRows ? 'Where it sits in the menu' : 'How visitors reach it', 'What fails'], rows.map(r => [r.name + (r.more ? ' (and ' + r.more + ' more pages)' : ''), r.url, r.from, r.detail || '']))
+      if (!(rows.length && rows[0].thing)) c.push(hasDetail ? T([2000, 2800, 2300, 2200], [g.menuRows ? 'Menu link' : 'Page', g.menuRows ? 'Menu shown on' : 'Full address', g.menuRows ? 'Where it sits in the menu' : 'How visitors reach it', 'What fails'], rows.map(r => [r.name + (r.more ? ' (and ' + r.more + ' more pages)' : ''), r.url, r.from, r.detail || '']))
         : T([2500, 3600, 3200], ['Page', 'Full address', 'How visitors reach it'], rows.map(r => [r.name + (r.more ? ' (and ' + r.more + ' more pages)' : ''), r.url, r.from])));
       if (more > 0) c.push(P('And ' + more + ' more. The Excel file lists all of them.', { run: { italics: true, size: 18 } }));
       const st = g.members[0].x.steps; if (st.length) { c.push(H3('How To Check')); c.push(...steps(st)); }
@@ -252,12 +268,17 @@ async function toPptx(run, findings, filter) {
     const fs = rw > 8 ? 11.5 : 10.5, lim = rw > 8 ? 330 : 230, parts = [];
     const add = (h, t) => { if (!t) return; parts.push({ text: h, options: { bold: true, color: INK, fontSize: fs + 0.5, breakLine: true } }); parts.push({ text: cut(t, lim), options: { color: '344054', fontSize: fs, breakLine: true, paraSpaceAfter: 6 } }); };
     add('What it means', meaningOf(g)); add('The problem found', foundOf(g)); add('Why it matters', whyOf(g)); add('How to fix', g.fix);
-    sl.addText(parts, { x: rx, y: 1.65, w: rw, h: 3.6, fontFace: FONT, valign: 'top', margin: 0 });
-    // where it happens: boxed rows with the full address
-    const rows = whereRows(g), show = rows.slice(0, 3);
-    sl.addText('Where it happens' + (rows.length > 3 ? ' (first 3 of ' + rows.length + ')' : ''), { x: 0.6, y: 5.35, w: 12.1, h: 0.28, fontFace: FONT, fontSize: 11, bold: true, color: INK });
-    show.forEach((r, i) => { const y = 5.66 + i * 0.43; box(sl, 0.6, y, 12.1, 0.38);
-      sl.addText([{ text: cut(r.name, 55) + '   ', options: { bold: true, color: INK } }, { text: cut(r.url, 95), options: { color: '1F4E9E', hyperlink: { url: r.url } } }, { text: '   ·   ' + cut(r.from, 120 - Math.min(95, r.url.length)), options: { color: MUTED } }], { x: 0.72, y, w: 11.9, h: 0.38, fontFace: FONT, fontSize: 9.5, valign: 'middle', margin: 0 }); });
+    if (d) sl.addText(parts, { x: rx, y: 1.65, w: rw, h: 3.6, fontFace: FONT, valign: 'top', margin: 0 });
+    // where it happens: boxed rows. For links, files and images the broken thing leads the row: its text, full address, result, and the page it is on.
+    const rows = whereRows(g), noShot = !d, lines = parts.reduce((a, p) => a + (p.options.bold ? 1 : Math.ceil(String(p.text).length / 165)), 0);
+    const y0 = noShot ? Math.max(2.9, Math.min(4.05, 1.75 + lines * 0.24 + 0.15)) : 5.35, n = noShot ? Math.max(3, Math.min(8, Math.floor((6.85 - y0 - 0.32) / 0.5))) : 3, show = rows.slice(0, n);
+    if (noShot) sl.addText(parts, { x: 0.6, y: 1.65, w: 12.1, h: 2.3, fontFace: FONT, valign: 'top', margin: 0, fit: 'shrink' });
+    sl.addText('Where it happens' + (rows.length > n ? ' (first ' + n + ' of ' + rows.length + ', all in the Word and Excel files)' : ''), { x: 0.6, y: y0, w: 12.1, h: 0.28, fontFace: FONT, fontSize: 11, bold: true, color: INK });
+    show.forEach((r, i) => { const y = y0 + 0.32 + i * 0.5; box(sl, 0.6, y, 12.1, 0.45);
+      const runs = r.thing
+        ? [{ text: cut(r.name, 85) + (r.status ? '  (' + r.status + ')' : '') + '   ', options: { bold: true, color: INK } }, { text: cut(r.url, 80), options: { color: '1F4E9E', hyperlink: { url: r.url } } }, { text: '   ·   on ' + cut(r.pageName, 40) + ' ' + cut(r.pageUrl, 60), options: { color: MUTED } }]
+        : [{ text: cut(r.name, 55) + '   ', options: { bold: true, color: INK } }, { text: cut(r.url, 95), options: { color: '1F4E9E', hyperlink: { url: r.url } } }, { text: '   ·   ' + cut(r.from, 120 - Math.min(95, r.url.length)), options: { color: MUTED } }];
+      sl.addText(runs, { x: 0.72, y, w: 11.9, h: 0.45, fontFace: FONT, fontSize: 9.5, valign: 'middle', margin: 0 }); });
   }
   const lows = R.groups.filter(g => g.severity === 'low');
   if (lows.length) { sl = pptx.addSlide(); frame(sl, 'Low Severity: Polish (' + lows.length + ')');

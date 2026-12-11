@@ -135,7 +135,7 @@ const named = (ctx, t, url) => String(t || '').replace(/(^|[\s("'])(\/(?:en|ar)(
 // Replace every bare address (/en/..., /ar/..., /llms.txt) in a text with the full address.
 const fullify = (ctx, t) => String(t || '').replace(/(^|[\s("'→:])(\/\/?[a-z0-9-]+(?:\.[a-z0-9-]+)+\/[^\s,;)"']*)/gi, (m, a, p) => a + full(ctx, p)).replace(/(^|[\s("'→:])(\/(?:en|ar)(?:\/[^\s,;)"']*)?|\/[\w.-]+\.(?:txt|xml))(?=$|[\s,;)"'.])/g, (m, a, p) => a + full(ctx, p));
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-const OWNER_RULE = { 'rtl-align': 'dev', 'ar-broken': 'content', 'ar-mixed': 'content', 'ar-punctuation': 'content', 'ai-translation': 'content', 'heading-hierarchy': 'design', 'line-length': 'design', 'line-height': 'design', 'sticky-tall': 'design', 'https-redirect': 'server', 'mixed-content': 'dev', 'soft-404': 'dev', 'favicon-missing': 'dev', 'anchor-missing': 'dev' };
+const OWNER_RULE = { 'server-unstable': 'server', 'rtl-align': 'dev', 'ar-broken': 'content', 'ar-mixed': 'content', 'ar-punctuation': 'content', 'ai-translation': 'content', 'heading-hierarchy': 'design', 'line-length': 'design', 'line-height': 'design', 'sticky-tall': 'design', 'https-redirect': 'server', 'mixed-content': 'dev', 'soft-404': 'dev', 'favicon-missing': 'dev', 'anchor-missing': 'dev' };
 const ownerOfLens = { nav: 'dev', visual: 'dev', content: 'content', links: 'dev', seo: 'seo', a11y: 'dev', perf: 'dev' };
 
 
@@ -173,6 +173,7 @@ const MEANING = {
   'offensive-word': 'An offensive word is profanity, an insult or abusive language, in English or Arabic.',
   'name-inconsistent': 'A name of a place, person or organisation should be spelled the same way everywhere on the site. Here one name is spelled in different ways on different pages.',
   'content-placeholder': 'Placeholder text is temporary text left by designers or developers (for example "lorem ipsum", "TODO", "{{name}}" or "undefined") that should never reach visitors.',
+  'server-unstable': 'A reliable website opens every page on the first try. Here some pages first returned an error or no answer, then opened when the agents tried again a little later.',
   'heading-hierarchy': 'Headings come in levels: H1 is the page title, H2 a main section, H3 a sub-section. Each level should look smaller than the one above it, so readers see what matters most.',
   'line-length': 'Line length is how many characters fit on one line of a paragraph. Around 60 to 90 is comfortable; much longer lines are hard to follow.',
   'line-height': 'Line height is the space between lines of a paragraph. About 1.5 times the text size is comfortable to read.',
@@ -341,8 +342,9 @@ function runHealth(findings, ctx) {
   const side = findings.filter(f => (f.x ? /server|images|links-slow/.test(f.x.cause || '') : false) || (f.rule === 'failed-request' && isServerFail((f.evidence || {}).status)) || (f.rule === 'broken-link' && /did not respond/.test(f.title)) || ((f.rule === 'page-error' || f.rule === 'missing-translation') && isServerFail((f.evidence || {}).status)) || f.rule === 'broken-image');
   const unstable = down.size >= 5 || (total && down.size / total >= 0.15);
   const c = {}; SEV.forEach(x => c[x] = findings.filter(f => f.severity === x).length);
-  let level, verdict;
+  let level, verdict, rec;
   if (unstable) { level = 'bad'; verdict = 'Not ready, and this test needs repeating. The website\'s server stopped answering for ' + down.size + ' of ' + total + ' page addresses during the test. About ' + side.length + ' of the ' + findings.length + ' findings (pages, files, images and links that failed) are side effects of that outage, not separate problems. Fix the server first, then run the test again to see the real picture.'; }
+  else if ((rec = findings.find(f => f.rule === 'server-unstable')) && (rec.pages || []).length >= 5) { level = 'bad'; verdict = 'Not ready. The server is unreliable: ' + rec.pages.length + ' page addresses failed at first and only opened on a second, slower try. They were tested on the second try, so the results below are complete, but visitors would see these errors. Fix the server and load-test it before launch.' + (c.critical ? ' There are also ' + plural(c.critical, 'critical problem') + '.' : ''); }
   else if (c.critical) { level = 'bad'; verdict = 'Not ready for launch. ' + plural(c.critical, 'problem') + ' stop visitors from using parts of the site and must be fixed first.'; }
   else if (c.high) { level = 'warn'; verdict = 'Close to ready. ' + plural(c.high, 'serious problem') + ' should be fixed before launch.'; }
   else { level = 'ok'; verdict = 'Ready. Only minor polish was found.'; }
