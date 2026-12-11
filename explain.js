@@ -151,6 +151,7 @@ const MEANING = {
   'claim-outdated': 'Super Bot found an official source for this figure, but a newer official value has since been published.',
   'claim-unverified': 'Super Bot searched for an official source for each of these figures and could not find one. That does not mean they are wrong, only that a person must confirm them.',
   'acct-wrong': 'Super Bot did this task as the role would, in the test environment, then compared what the system showed with the correct answer worked out by fixed accounting rules (not by AI).',
+  'acct-zatca': 'Super Bot checked the invoice against Saudi e-invoicing (ZATCA) rules. The QR code was read by code, not by AI, and each of its fields was compared with the invoice: seller name, seller VAT number, date and time, total with VAT and VAT total. VAT numbers must be 15 digits starting and ending with 3, and credit notes must refer to the original invoice.',
   'acct-control': 'An accounting system must refuse some actions: entries where debits and credits differ, approving your own entry, or posting into a closed period. Super Bot tried one of these and the system allowed it.',
   'task-blocked': 'Super Bot tried to do a normal task for this role, step by step like a person, and could not finish it.',
   'ai-link-label': 'A link\'s label promises where it goes. Super Bot opened the link and compared the label with the title and heading of the page it actually opens.',
