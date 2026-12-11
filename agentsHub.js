@@ -310,6 +310,19 @@ module.exports = function setupAgents(d) {
       return send(res, 200, buf, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' });
     }
     // Word report, PowerPoint deck or Excel list of a run, to share with developers without filing issues.
+    // Independent QA audit workbook (enterprise audit structure), compared with the previous finished run of the same website.
+    if ((mt = /^\/agents\/runs\/(\d+)\/export\/audit$/.exec(ap)) && m === 'GET') {
+      const run = (await q('SELECT * FROM agent_runs WHERE id = $1', [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
+      if (run.status !== 'done') return json(res, 400, { error: 'The audit is ready when the run has finished.' });
+      const fs_ = (await q(`SELECT f.*, CASE WHEN f.issue_id IS NOT NULL THEN 'ISS-' || lpad(f.issue_id::text, 4, '0') END AS issue_code FROM agent_findings f WHERE f.run_id = $1 ORDER BY f.id`, [run.id])).rows;
+      const A = require('./auditReport'); let prev = null;
+      const pr = (await q(`SELECT * FROM agent_runs WHERE status = 'done' AND id < $1 AND start_url = $2 ORDER BY id DESC LIMIT 1`, [run.id, run.start_url])).rows[0];
+      if (pr) { const pf = (await q('SELECT id, run_id, fp, rule, lens, severity, title, detail, pages, viewports, langs, selector, evidence, state, occurrences FROM agent_findings WHERE run_id = $1', [pr.id])).rows; const groups = A.defectIndex(pr, pf); prev = { run: pr, groups, groupIds: groups.map(g => g.id), findings: pf }; }
+      const buf = await A.toAuditXlsx(run, fs_, prev);
+      let h = 'site'; try { h = new URL(run.start_url).host.replace(/[^a-z0-9.-]/gi, ''); } catch {}
+      audit(req, me, 'agents_export', 'Run #' + run.id, 'audit workbook, ' + fs_.length + ' findings');
+      return send(res, 200, Buffer.from(buf), { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': 'attachment; filename="Independent QA Audit ' + h + ' Run ' + run.id + '.xlsx"', 'cache-control': 'no-store' });
+    }
     if ((mt = /^\/agents\/runs\/(\d+)\/export\/(docx|pptx|xlsx)$/.exec(ap)) && m === 'GET') {
       const run = (await q('SELECT * FROM agent_runs WHERE id = $1', [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
       if (run.status !== 'done') return json(res, 400, { error: 'The report is ready when the run has finished.' });

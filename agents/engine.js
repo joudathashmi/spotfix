@@ -8,6 +8,8 @@ const { scan, highlight, clearHighlight } = require('./inpage');
 const { rule, LENSES, SEV } = require('./rules');
 const ai = require('./ai');
 const menuAgent = require('./menu');
+const interact = require('./interact');
+const journeysAgent = require('./journeys');
 // Spelling: US and UK English dictionaries plus common investment and web terms. Names and brands are not checked
 // (only lower-case words are), and a word a person marks as ignored is remembered for the website.
 const ALLOW = new Set(('capita biometric biometrics inclusivity industrials matcher matchmaking geospatial upskilling reskilling onshoring nearshoring offtake offtaker greenfield brownfield electrolyser electrolysers decarbonisation circularity hyperscale hyperscaler hyperscalers datacenter giga gigaprojects fintech fintechs ecommerce startup startups edtech proptech healthtech agritech agrifood biotech medtech cleantech cybersecurity localisation localization localised localized onboarding dashboard dashboards login logout signup webinar webinars roadshow roadshows ecosystem ecosystems upskilling reskilling offtake downstream upstream midstream petrochemical petrochemicals desalination semiconductor semiconductors esg smes saudization saudisation nitaqat iqama zakat sukuk hajj umrah gcc mena misa cookies analytics microsite microsites chatbot chatbots metaverse blockchain hyperscale hyperscaler hyperscalers datacenter datacentres datacenters gigawatt gigawatts megawatt megawatts nearshoring reshoring greenfield brownfield brownfields offshore onshore incentivise incentivize incentivised incentivized licences licenses licence license mobilise mobilize programme programmes centre centres organisation organisations optimise optimize favour favourable colour honour labour behaviour judgement enrol enrolment fulfil fulfilment instalment whilst amongst towards transformative multimodal roadmap roadmaps sectoral subsector subsectors recaptcha investsaudi scalable stakeholder stakeholders workforce nationwide interoperability digitalization digitalisation digitization digitisation geospatial renewables decarbonization decarbonisation electrification gigaproject gigaprojects pharma opex capex headquartered upskill reskill omnichannel cloud saas paas iaas fintech insurtech regtech legaltech logtech foodtech traveltech gametech gaming esports netzero carbon biodiversity circularity recyclability').split(' '));
@@ -281,6 +283,9 @@ async function runAudit(job, hooks = {}) {
   const contacts = { tel: new Map(), mail: new Map(), social: new Map() };
   const integrations = new Set(); const keyboard = {}; const formsSeen = { count: 0, pages: new Set() };
   const vitals = []; const vitalsSeen = new Set(); // Core Web Vitals, one row per page+device+language
+  // Audit registers: tests run per page view (passed, failed, blocked), every image, every numeric claim, interaction tests, journeys.
+  const cov = {}, imageReg = [], claimReg = [], itests = [], tmplSeen = {}; let journeys = [];
+  const tmplOf = p => { const seg = p.split('/').filter(Boolean); return seg.length >= 3 ? '/' + seg.slice(0, -1).join('/') + '/*' : p; };
   const srv = { fails: 0, backoffUntil: 0, retry: new Map(), retrying: false, recovered: new Set(), stillDown: new Set() }; // server health during the run
   let faviconChecked = false;
   const enText = new Map();   // English text of each page, to compare with its Arabic translation (AI review)
@@ -304,7 +309,8 @@ async function runAudit(job, hooks = {}) {
     page.on('pageerror', e => consoleErrors.push(String(e.message || e).slice(0, 400)));
     page.on('response', r => { const s = r.status(); if (s >= 400 && r.request().resourceType() !== 'document') failed.push({ url: r.url().slice(0, 300), status: s, type: r.request().resourceType() }); });
     page.on('requestfailed', r => { const t = r.failure() && r.failure().errorText || ''; if (!/ERR_ABORTED|NS_BINDING_ABORTED|ERR_BLOCKED_BY_CLIENT|cancel/i.test(t)) failed.push({ url: r.url().slice(0, 300), status: t.slice(0, 60), type: r.resourceType() }); });
-    const add = (f, boxes) => { const { group, isNew } = F.add(Object.assign({ url, vp: vpName, lang: L }, f)); if (isNew && boxes !== false) group._wantShot = boxes || (f.rect ? [Object.assign({ label: f.shotLabel || '' }, f.rect)] : []); return { group, isNew }; };
+    const viewLenses = new Set(); let viewLoaded = false, viewBlocked = '', viewNotFound = false;
+    const add = (f, boxes) => { viewLenses.add(rule(f.rule).lens); const { group, isNew } = F.add(Object.assign({ url, vp: vpName, lang: L }, f)); if (isNew && boxes !== false) group._wantShot = boxes || (f.rect ? [Object.assign({ label: f.shotLabel || '' }, f.rect)] : []); return { group, isNew }; };
     const live = (action, extra) => frame(page, slot, Object.assign({ url: pathOf(url), vp: vpName, lang: L, action }, extra || {}));
     const shotFor = async (res, boxes) => { if (res && !res.group.ignored && !res.group.shot) { res.group.shot = await shoot(page, boxes || res.group._wantShot || []); if (res.group.shot) frame(page, slot, { url: pathOf(url), vp: vpName, lang: L, action: 'Found', title: res.group.title, severity: res.group.severity }, res.group.shot); } };
     try {
@@ -315,9 +321,10 @@ async function runAudit(job, hooks = {}) {
       const rkey = url + '|' + vp + '|' + lang + '|' + eng, final = srv.retrying;
       const failOnce = why => { srv.fails++; if (srv.fails >= 3) srv.backoffUntil = Date.now() + Math.min(60000, 10000 * (srv.fails - 2));
         if (!final) { srv.retry.set(rkey, [entry, vp, lang, eng, why]); return true; } return false; }; // the first failure is not proof: retry at the end
-      try { resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }); } catch (e) { if (failOnce('no answer')) return; add({ rule: 'page-error', scope: 'page', title: 'Page did not open: ' + pathOf(url), detail: 'No answer within 45 seconds, also on a second, slower try.', evidence: { error: String(e.message).slice(0, 300), retried: true } }, false); return; }
+      try { resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }); } catch (e) { viewBlocked = 'no answer'; if (failOnce('no answer')) return; add({ rule: 'page-error', scope: 'page', title: 'Page did not open: ' + pathOf(url), detail: 'No answer within 45 seconds, also on a second, slower try.', evidence: { error: String(e.message).slice(0, 300), retried: true } }, false); return; }
       const ttfb = Date.now() - t1, status = resp ? resp.status() : 0;
-      if (status >= 500 && failOnce('error ' + status)) return;
+      if (status >= 500 && failOnce('error ' + status)) { viewBlocked = 'error ' + status + ' (retried later)'; return; }
+      viewLoaded = status < 400; if (!viewLoaded) { viewBlocked = 'error ' + status; viewNotFound = status < 500; }
       if (status < 500) srv.fails = 0; if (final && status >= 400) srv.stillDown.add(pathOf(url));
       if (status >= 400) {
         if (lang !== (primary || 'default') && lens('content')) add({ rule: 'missing-translation', scope: 'page', title: (L === 'ar' ? 'Arabic' : 'English') + ' version does not open (' + status + '): ' + pathOf(url), evidence: { status, from: entry.url } }, false);
@@ -365,7 +372,8 @@ async function runAudit(job, hooks = {}) {
       }
       await scrollTo(page, Math.max(0, docH)); await sleep(900);
       // ----- whole page after everything loaded: empty areas, images, text, language, links, phone checks -----
-      const full = await page.evaluate(scan, { empty: lens('visual'), images: lens('visual'), content: isMain || isMobile, links: isMain && discover, mobile: isMobile && (lens('a11y') || lens('visual')), inventory: eng === 'chromium', names: lens('content') ? KSA_REGIONS : null });
+      const full = await page.evaluate(scan, { registers: isMain, empty: lens('visual'), images: lens('visual'), content: isMain || isMobile, links: isMain && discover, mobile: isMobile && (lens('a11y') || lens('visual')), inventory: eng === 'chromium', names: lens('content') ? KSA_REGIONS : null });
+      if (isMain && full) { for (const im of full.imageList || []) if (imageReg.length < 4000) imageReg.push(Object.assign({ page: pathOf(url), lang: L }, im)); for (const c of full.claims || []) if (claimReg.length < 3000) claimReg.push(Object.assign({ page: pathOf(url), lang: L }, c)); }
       const fullY = await page.evaluate(() => scrollY).catch(() => 0); live('Reading text, images and links');
       if (lens('visual')) {
         for (const e of full.empty.slice(0, 3)) {
@@ -706,8 +714,30 @@ async function runAudit(job, hooks = {}) {
           }
         }
       }
+      // ----- interaction tests: click section links, tabs, expandable items, forms (nothing is sent) and search; up to 3 pages per page template -----
+      if (isMain && viewLoaded) {
+        const p = pathOf(url), tk = tmplOf(p) + '|' + L; tmplSeen[tk] = (tmplSeen[tk] || 0) + 1;
+        if (tmplSeen[tk] <= 3) {
+          live('Testing section links, tabs, forms and search');
+          const recs = [];
+          if (lens('nav')) recs.push(...(await interact.sectionNav(page).catch(() => [])).map(r => Object.assign({ kind: 'Section navigation', rule: 'section-nav' }, r)));
+          if (lens('nav') || lens('visual')) { recs.push(...(await interact.tabs(page).catch(() => [])).map(r => Object.assign({ kind: 'Tabs', rule: 'tab-broken' }, r))); recs.push(...(await interact.accordions(page).catch(() => [])).map(r => Object.assign({ kind: 'Expandable sections', rule: 'accordion-broken' }, r))); }
+          if (lens('links') || lens('a11y')) recs.push(...(await interact.forms(page).catch(() => [])).map(r => Object.assign({ kind: 'Forms', rule: /email/.test(r.test) ? 'form-email-validation' : 'form-no-validation' }, r)));
+          if (lens('nav') && /^\/(en|ar)?\/?$/i.test(p)) { const sr = await interact.search(page, L).catch(() => ({ tests: [] })); recs.push(...sr.tests.map(r => Object.assign({ kind: 'Search', rule: /no matches/.test(r.test) ? 'search-empty-state' : 'search-broken' }, r))); if (!sr.present) itests.push({ page: p, lang: L, vp: vpName, kind: 'Search', test: 'Site search is available', status: 'Not applicable', why: 'No search box or search button was found on the home page.' }); }
+          for (const r of recs) {
+            itests.push({ page: p, lang: L, vp: vpName, kind: r.kind, test: r.test, status: r.pass ? 'Passed' : 'Failed', why: r.pass ? '' : (r.why || ''), active: r.active });
+            if (!r.pass) add({ rule: r.rule, scope: 'element', key: r.item, title: r.test.replace(/ (reaches its section|opens its panel|opens and closes|refuses empty required fields|rejects an invalid email address|shows results|says so)$/, (m) => ({ ' reaches its section': ' does not reach its section properly', ' opens its panel': ' does not open its panel', ' opens and closes': ' does not open', ' refuses empty required fields': ' sends with empty required fields', ' rejects an invalid email address': ' accepts an invalid email address', ' shows results': ' shows no results', ' says so': ' gives no "no results" message' })[m]), detail: r.why, evidence: { test: r.test, item: r.item } }, false);
+          }
+        }
+      }
       state.renders++;
-    } finally { await page.close().catch(() => {}); }
+    } finally {
+      // Test register: every lens checked on this page view passed or failed; a view that did not load is blocked.
+      const p = pathOf(url), cp = cov[p] = cov[p] || { lang: L, views: [], dims: {} };
+      cp.views.push({ vp: vpName, lang: L, loaded: viewLoaded, blocked: viewBlocked, notFound: viewNotFound });
+      for (const l of cfg.lenses) { const d = cp.dims[l] = cp.dims[l] || { run: 0, pass: 0, fail: 0, blocked: 0 }; if (viewNotFound) { if (l === 'links') { d.run++; d.fail++; } continue; } /* a 404 page was tested: it failed the links check; other checks do not apply */ if (!viewLoaded) { if (!srv.retry.has(url + '|' + vp + '|' + lang + '|' + eng)) d.blocked++; } else { d.run++; if (viewLenses.has(l)) d.fail++; else d.pass++; } }
+      await page.close().catch(() => {});
+    }
 
     // Turns raw layout observations into findings and takes their screenshots while the page is in that position.
     async function layoutFindings(r, scrolled, y) {
@@ -806,6 +836,7 @@ async function runAudit(job, hooks = {}) {
         let r = await get(href, { body: false, timeout: 25000 });
         if (r.status === 0 || r.status >= 500) { await sleep(4000); r = await get(href, { body: false, timeout: 30000 }); } // a busy server gets a second chance
         if ((r.status === 0 || r.status >= 500) && !ext && !info.final) { slowLinks.push([href, info]); return; } // confirmed later, one at a time
+        info.status = r.status || r.error || 'no answer'; info.final = info.final; info.checked = true; info.finalUrl = r.url || href;
         const verifyBlocked = ext && [401, 403, 405, 429, 999].includes(r.status), slow = r.status === 0 && /timeout|abort/i.test(r.error || '');
         if ((r.status >= 400 && !verifyBlocked) || (r.status === 0 && !ext)) {
           const inMenu = menuHrefs.get(href) || menuHrefs.get(href.replace(/\/$/, ''));
@@ -820,6 +851,19 @@ async function runAudit(job, hooks = {}) {
       await pool(internal, 4, x => stop() ? null : check(x, false)); await pool(external, 6, x => stop() ? null : check(x, true)); // gentle on the site under test
       if (slowLinks.length && !stop()) { await sleep(10000); for (const [href, info] of slowLinks.slice(0, 80)) { if (stop()) break; info.final = true; await check([href, info], false); await sleep(1500); } } // only links that still fail are reported
     }
+    // ----- the same claim with different figures on different pages (exact same leading words, different value) -----
+    if (lens('content') && claimReg.length) {
+      const by = new Map();
+      for (const c of claimReg) { const lead = c.text.slice(0, c.text.indexOf(c.value)).toLowerCase().replace(/[^a-z\u0600-\u06ff ]+/g, ' ').trim().split(/\s+/).slice(-4).join(' '); if (lead.split(' ').length < 3 || lead.length < 12) continue; const k = c.lang + '|' + lead; if (!by.has(k)) by.set(k, []); by.get(k).push(c); }
+      for (const [k, list] of by) { const vals = [...new Set(list.map(c => c.value.replace(/\s+/g, ' ').toLowerCase()))]; const pagesC = new Set(list.map(c => c.page)); if (vals.length < 2 || pagesC.size < 2 || vals.length > 3) continue;
+        F.add({ rule: 'claim-conflict', scope: 'site', key: k, url: origin + list[0].page, title: 'The same statement gives different figures: "…' + k.split('|')[1] + '" ' + vals.slice(0, 3).map(v => '"' + v + '"').join(' and '), evidence: { claims: list.slice(0, 10).map(c => ({ page: c.page, value: c.value, text: c.text })) } });
+        const g = F.map.get(sha('claim-conflict|site|' + k)); if (g) pagesC.forEach(p => g.pages.add(p)); }
+    }
+    // ----- investor journeys -----
+    if (lens('nav') && !stop()) { state.phase = 'Walking investor journeys'; progress(true);
+      try { const jc = await ctxFor(mainVp, primary || 'default'); journeys = await journeysAgent.runJourneys(jc.ctx, start, origin, { stop });
+        for (const j of journeys) if (j.status === 'Broken') { const st = j.steps[j.steps.length - 1]; F.add({ rule: 'journey-broken', scope: 'site', key: j.id, url: st.from || start, title: 'Investor journey "' + j.objective + '" breaks at "' + st.want + '"', detail: 'The link "' + st.link + '" opens ' + st.url + ', which answers ' + st.http + '.', evidence: { journey: j } }); } }
+      catch (e) { notes.push('Investor journeys: ' + e.message); } }
     // ----- after every page: menu consistency and parity, EN/AR content parity, design consistency -----
     if (lens('nav')) {
       for (const [lg, groups] of Object.entries(navSigs)) { const list = Object.entries(groups).sort((a, b) => b[1].length - a[1].length); if (list.length > 1 && list[0][0]) { const odd = list.slice(1).flatMap(x => x[1]);
@@ -895,7 +939,7 @@ async function runAudit(job, hooks = {}) {
 
   const list = F.list().map(f => { delete f._wantShot; return f; });
   const counts = {}; for (const s of SEV) counts[s] = list.filter(f => f.severity === s && !f.ignored).length;
-  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), pageInfo: Object.fromEntries([...pages.values()].filter(p => p.from).map(p => [pathOf(p.url), { from: p.from.page, text: p.from.text, nav: p.from.nav }])), menu: menuData, integrations: [...integrations], keyboard, forms: { count: formsSeen.count, pages: [...formsSeen.pages] }, webvitals: vitals, contacts: { phones: [...contacts.tel.keys()].slice(0, 20), emails: [...contacts.mail.keys()].slice(0, 20), social: [...contacts.social.keys()].slice(0, 20) }, browsers: cfg.browsers, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
+  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], coverage: cov, images: imageReg, claims: claimReg, interactions: itests, journeys, links: [...linkIndex.entries()].slice(0, 2000).map(([href, i]) => ({ href, text: String(i.text || '').slice(0, 100), from: [...i.from].slice(0, 5), status: i.checked ? i.status : 'Not tested', external: !href.startsWith(origin) })), pagesTested: [...pages.keys()].map(pathOf), pageInfo: Object.fromEntries([...pages.values()].filter(p => p.from).map(p => [pathOf(p.url), { from: p.from.page, text: p.from.text, nav: p.from.nav }])), menu: menuData, integrations: [...integrations], keyboard, forms: { count: formsSeen.count, pages: [...formsSeen.pages] }, webvitals: vitals, contacts: { phones: [...contacts.tel.keys()].slice(0, 20), emails: [...contacts.mail.keys()].slice(0, 20), social: [...contacts.social.keys()].slice(0, 20) }, browsers: cfg.browsers, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
 

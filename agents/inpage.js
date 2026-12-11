@@ -437,6 +437,21 @@ function scan(opts) {
       out.names.push({ found: found.size, total: ref.length, missing, odd: odd.slice(0, 6), sel: sel(box), rect: R(r), absTop: Math.round(r.top + scrollY), kind: box.querySelector('svg path') ? 'map' : 'list' });
     }
   }
+  // ----- registers for the audit workbook (main screen only): every image, and every numeric claim with its sentence -----
+  if (opts.registers) {
+    const heading = el => { let n = el; for (let k = 0; n && k < 12; k++) { let p = n.previousElementSibling; while (p) { if (/^H[1-4]$/.test(p.tagName)) return (p.innerText || '').trim().slice(0, 80); const h = p.querySelector && p.querySelector('h1,h2,h3,h4'); if (h) return (h.innerText || '').trim().slice(0, 80); p = p.previousElementSibling; } n = n.parentElement; } return ''; };
+    out.imageList = [];
+    for (const img of document.images) { if (out.imageList.length >= 120) break; const src = img.currentSrc || img.src || ''; if (!src || /^data:image\/(gif|svg)/.test(src)) continue; const r = img.getBoundingClientRect();
+      out.imageList.push({ src: src.slice(0, 400), alt: img.getAttribute('alt'), nw: img.naturalWidth, nh: img.naturalHeight, rw: Math.round(r.width), rh: Math.round(r.height), loaded: img.complete && img.naturalWidth > 0, visible: r.width > 0 && r.height > 0, lazy: img.loading === 'lazy', section: heading(img), sel: sel(img) }); }
+    for (const el of document.querySelectorAll('*')) { if (out.imageList.length >= 140) break; const bg = getComputedStyle(el).backgroundImage; if (!bg || bg === 'none' || !/url\(/.test(bg)) continue; const r = el.getBoundingClientRect(); if (r.width < 120 || r.height < 80) continue; const m = /url\(["']?([^"')]+)/.exec(bg); if (m && !/^data:/.test(m[1])) out.imageList.push({ src: m[1].slice(0, 400), alt: null, nw: 0, nh: 0, rw: Math.round(r.width), rh: Math.round(r.height), loaded: null, visible: true, lazy: false, background: true, section: heading(el), sel: sel(el) }); }
+    // Numeric claims: a number with a unit or currency, kept with its sentence and section so a person can verify it.
+    out.claims = []; const seenC = new Set(), NUM = /((?:SAR|SR|USD|US\$|\$|€|£|ر\.?س\.?)\s?\d[\d,.]*\s?(?:trillion|billion|million|thousand|bn|mn|m|k)?|\d[\d,.]*\s?(?:%|percent|per cent|trillion|billion|million|thousand|bn|mn|km2|km²|sq\.? ?km|square kilometres|kilometres|km|hectares|ha|tonnes|tons|mw|gw|twh|barrels|years?|months?|days?|hours?|jobs|companies|projects|investors|opportunities|ترليون|مليار|مليون|ألف|٪|كم))/gi;
+    const blocks = [...document.querySelectorAll('p,li,h1,h2,h3,h4,h5,td,th,dd,figcaption,[class*="stat" i],[class*="number" i],[class*="counter" i],[class*="kpi" i]')];
+    for (const el of blocks) { if (out.claims.length >= 120) break; if (!visible(el) || el.closest('nav,footer,script,style')) continue; const t = (el.innerText || '').replace(/\s+/g, ' ').trim(); if (!t || t.length > 400) continue;
+      let card = t; if (t.length < 25 && el.parentElement) card = (el.parentElement.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+      for (const m of t.matchAll(NUM)) { if (/^(19|20)\d\d$/.test(m[0].trim())) continue; const k = m[0] + '|' + card.slice(0, 60); if (seenC.has(k)) continue; seenC.add(k);
+        out.claims.push({ value: m[0].trim(), text: card.slice(0, 260), section: heading(el), sel: sel(el) }); if (out.claims.length >= 120) break; } }
+  }
   return out;
 }
 

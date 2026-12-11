@@ -431,7 +431,7 @@ function paintExports(){var el=$("xps");if(!el||!state.cur)return;var f=state.fi
   var qs=p.length?"?"+p.join("&"):"",lab=p.length?[f.lens?LENS[f.lens]:"",f.sev?f.sev[0].toUpperCase()+f.sev.slice(1):"",f.vp,f.lang?f.lang.toUpperCase():"",f.trend==="new"?"New":f.trend==="recurring"?"Still there":"",f.q?'"'+f.q+'"':""].filter(Boolean).join(", "):"";
   var u=A+"/runs/"+state.cur.id+"/export/";
   var sec='<select id="xsec" aria-label="Section to export" style="padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font-weight:700"><option value="">Whole report</option>'+Object.keys(LENS).map(function(k){return '<option value="'+k+'"'+(f.lens===k?" selected":"")+'>Section: '+esc(LENS[k])+'</option>'}).join("")+'</select>';
-  el.innerHTML=sec+(lab?'<small>Export '+esc(lab)+':</small>':'<small>Export all:</small>')+'<a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a>';
+  el.innerHTML=sec+(lab?'<small>Export '+esc(lab)+':</small>':'<small>Export all:</small>')+'<a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a><a class="btn" href="'+u+'audit" download title="Independent QA audit workbook: dashboard, defect register, tests, links, images, data claims, journeys, coverage and release gates">⬇ QA Audit Workbook</a>';
   $("xsec").onchange=function(){state.filter.lens=this.value;paintDetail()}}
 function paintList(){
   var f=state.filter,q=f.q,list=state.findings.filter(function(x){

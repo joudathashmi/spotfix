@@ -266,7 +266,7 @@ function openInSpotfix(path){var sid=S.run.site_id;if(!sid){window.open(S.origin
   if(S.hosts){window.open("/__review/go?site="+sid+"&to="+encodeURIComponent(path),"_blank");return}
   api("/__review/api/sites/"+sid+"/select",{method:"POST",body:{}}).then(function(){window.open(path,"_blank")}).catch(function(e){alert(e.message)})}
 function paintExports(){var p=[];if(S.area)p.push("lens="+S.area);if(S.sev)p.push("sev="+S.sev);var qs=p.length?"?"+p.join("&"):"",u=A+"/runs/"+S.run.id+"/export/";
-  $("xps").innerHTML='<a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a>'}
+  $("xps").innerHTML='<a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a><a class="btn" href="'+u+'audit" download>⬇ QA Audit Workbook</a>'}
 $("q").oninput=function(){S.q=this.value.toLowerCase().trim();paintTree()};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){var lb=document.querySelector(".lb");if(lb)lb.remove()}});
 window.addEventListener("hashchange",function(){readHash();if(S.run)paintAll()});
