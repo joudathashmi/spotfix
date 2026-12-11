@@ -1,0 +1,5 @@
+digraph G { graph [fontname="Arial", fontsize=11, bgcolor="white", pad=0.2, nodesep=0.3, ranksep=0.4]; node [fontname="Arial", fontsize=10, shape=box, style="filled", fillcolor="white", color="black", penwidth=1, margin="0.12,0.07"]; edge [fontname="Arial", fontsize=8, color="black", arrowsize=0.6]; rankdir=TB; node [width=2.2];
+ start [label="Start page, each language\nand screen size"]; menu [label="Menu agent\nopen every dropdown,\nmap the structure"]; crawl [label="Crawl pages\n(menu links first)"]; multi [label="Each page × 7 widths\n× EN and AR\n× Chrome, Firefox, Safari"];
+ checks [label="Per page: layout, covered,\ncut off, spelling, regions,\nparity, a11y (axe + keyboard),\nspeed, SEO in raw HTML", shape=box]; site [label="Per site: menu consistency,\nEN/AR parity, screen parity,\ncaching, CDN, legal, contacts", shape=box];
+ ck [label="Launch Readiness\nChecklist", shape=box]; out [label="Findings + screenshots\nWord · PowerPoint · Excel", shape=box];
+ start -> menu; start -> crawl -> multi -> checks -> site -> ck -> out; }
