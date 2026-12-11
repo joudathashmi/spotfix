@@ -1,0 +1,2 @@
+{ "name": "spotfix-testbooks", "version": "1.0.0", "private": true, "description": "TestBooks: Saudi-style test accounting system with planted bugs, for testing Spotfix Super Bot.", "main": "testbooks.js",
+  "scripts": { "start": "node testbooks.js" }, "dependencies": { "qrcode": "^1.5.4" }, "engines": { "node": ">=20" } }
