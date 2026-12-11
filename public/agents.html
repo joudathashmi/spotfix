@@ -202,6 +202,48 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 .ckt{width:100%;border-collapse:collapse}.ckt td{padding:6px 8px;border-top:1px solid var(--line);font-size:13px;vertical-align:top}.ckt td:first-child{width:170px}.ckn{color:var(--muted);font-size:12px;margin-top:2px}
 .cks{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:800}.cks.ok,.ckc .ok{color:#17643a}.cks.ok{background:#dcf2e3}.cks.bad,.ckc .bad{color:#9b1c12}.cks.bad{background:#fde0dd}.cks.part,.ckc .part{color:#7a4d00}.cks.part{background:#fbeccb}.cks.man,.ckc .man{color:#3c4a5c}.cks.man{background:#eceff4}
 [hidden]{display:none!important}
+
+/* Super Bot */
+.sb{border:1px solid #c9d3ff;background:linear-gradient(180deg,#f7f8ff,#fff);border-radius:10px;padding:12px 14px}
+.sb h3{margin:0 0 2px;font-size:15px}.sb .sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+.sb .row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:8px 0}
+.sb .row label.l{margin:0}
+.sb input[type=text],.sb input[type=url],.sb input[type=number],.sb input[type=password],.sb select,.sb textarea,.mdl input,.mdl select,.mdl textarea{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff}
+.sb textarea,.mdl textarea{width:100%;min-height:64px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}.pchips .opt small{color:var(--muted);font-weight:500}
+.tenv{border:1px dashed #e0b45a;background:#fffaf0;border-radius:9px;padding:10px 12px;margin-top:8px}
+.tenv .warn{font-size:12.5px;color:#7a4d00;margin:0 0 8px}
+.acct{display:grid;grid-template-columns:140px 1fr 1fr;gap:6px 8px;align-items:center;margin:6px 0}
+.mdl-bg{position:fixed;inset:0;background:rgba(11,18,32,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto}
+.mdl{background:#fff;border-radius:12px;max-width:860px;width:100%;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.mdl h2{margin:0 0 4px;font-size:18px}.mdl .sub{color:var(--muted);margin:0 0 12px;font-size:13px}
+.mdl table{width:100%;border-collapse:collapse;font-size:13px}.mdl td,.mdl th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:start;vertical-align:top}
+.mdl .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.mdl .g2 .full{grid-column:1/-1}
+.mdl label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:6px 0 3px}
+.mdl .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.cap{font-size:12px}.cap b{font-weight:700}.cap .y{color:var(--ok)}.cap .n{color:var(--red)}
+.sbpanel{border:1px solid var(--line);border-radius:12px;margin:14px 0;background:#fff}
+.sbtabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:6px 6px 0;flex-wrap:wrap}
+.sbtabs button{border:0;background:none;padding:8px 12px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+.sbtabs button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
+.sbbody{padding:12px 14px}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.role{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.role h4{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rv{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.rv.Ready{background:#12805c}.rv.Ready.after{background:#b54708}.rv.notready{background:#b42318}.rv.notrun{background:#6b7280}
+.role p{margin:6px 0;font-size:12.5px;color:var(--muted)}
+.tasks{margin:6px 0 0;padding:0;list-style:none;font-size:12.5px}.tasks li{padding:4px 0;border-top:1px dashed var(--line)}
+.tasks .ok{color:var(--ok);font-weight:700}.tasks .bad{color:var(--red);font-weight:700}
+.vt{width:100%;border-collapse:collapse;font-size:12.5px}.vt th,.vt td{border-bottom:1px solid var(--line);padding:6px;text-align:start;vertical-align:top}
+.vs{font-weight:700;font-size:11.5px;padding:1px 7px;border-radius:999px;white-space:nowrap}.vs.verified{background:#dcf2e3;color:#17643a}.vs.conflict,.vs.outdated{background:#fde0dd;color:#9b1c12}.vs.unverified,.vs.error{background:#eceff4;color:#3c4a5c}
+.prop{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:8px 0}.prop .k{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+.prop .cmp2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}.prop .cmp2 div{background:#f6f7f9;border-radius:7px;padding:7px 9px;font-size:13px}
+.prop .cmp2 .new{background:#eef7f0}.prop.approved{border-color:#9fd3b3}.prop.rejected{opacity:.6}
+.rvbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:12px 0;background:#fff;font-size:13px}
+.vbadge{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px}.vbadge.confirmed{background:#dcf2e3;color:#17643a}.vbadge.nr{background:#eceff4;color:#5b6475}.vbadge.appr{background:#e0e7ff;color:#1a3cff}.vbadge.rej{background:#fde0dd;color:#9b1c12}
+.stages{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.stages span{font-size:11px;padding:2px 8px;border-radius:999px;background:#eceff4;color:#5b6475}.stages span.d{background:#dcf2e3;color:#17643a}.stages span.c{background:#e0e7ff;color:#1a3cff}
+.pill.paused{background:#efe4ff;color:#5b21b6}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
 </head>
@@ -241,6 +283,21 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
           <label class="opt"><input type="checkbox" value="a11y" checked>Accessibility</label>
           <label class="opt"><input type="checkbox" value="perf" checked>Speed</label></div></div>
         <div class="full"><label class="opt" id="aiOpt"><input type="checkbox" id="ai">Vision And Language AI <small id="aiHint">reviews screenshots and text like a person would</small></label></div>
+        <div class="full sb" id="sbBox"><label class="opt" style="border-color:#1a3cff"><input type="checkbox" id="sbOn"><b>Super Bot</b> <small>your own AI key: checks figures on the web, proposes content, tests as each role, re-checks every finding</small></label>
+          <div id="sbOpts" hidden>
+            <div class="row"><label class="l" for="sbKey">AI Key</label><select id="sbKey"></select><button class="btn s" type="button" id="sbKeys">Manage AI Keys</button><span class="cap" id="sbCap"></span></div>
+            <div class="row" style="align-items:flex-start"><span class="l" style="min-width:70px">Roles</span><div class="pchips" id="sbPersonas"></div><button class="btn s" type="button" id="sbPMgr">Manage Personas</button></div>
+            <div class="row"><label class="opt"><input type="checkbox" id="sbValidate" checked>Check figures on the web (official sources first)</label><label class="opt"><input type="checkbox" id="sbEnrich" checked>Propose missing content</label><label class="opt"><input type="checkbox" id="sbSuggest" checked>Suggest better wording</label><label class="opt"><input type="checkbox" id="sbJudge" checked>AI judgement (pictures, links, completeness)</label><label class="opt"><input type="checkbox" id="sbVerify" checked>Re-check every finding</label></div>
+            <div class="row"><label class="l" for="sbCapUsd">Spending Limit (US$)</label><input id="sbCapUsd" type="number" min="0.5" max="500" step="0.5" value="5" style="width:90px"><label class="l" for="sbPages">Pages For AI</label><input id="sbPages" type="number" min="1" max="40" value="10" style="width:70px"><label class="l" for="sbClaims">Figures To Check</label><input id="sbClaims" type="number" min="1" max="150" value="25" style="width:70px"></div>
+            <details><summary class="l" style="cursor:pointer">More Super Bot Options</summary>
+              <div class="row"><label class="l" for="sbDomains" style="min-width:140px">Extra Official Sources</label><input id="sbDomains" type="text" style="flex:1" placeholder="e.g. mewa.gov.sa, moenergy.gov.sa (Saudi government sites, GASTAT, SAMA, IMF and World Bank are already official)"></div>
+              <div class="row" style="align-items:flex-start"><label class="l" for="sbFramework" style="min-width:140px">Content Framework</label><textarea id="sbFramework" placeholder="One part per line, used to check sector and opportunity pages. Leave empty for the standard list (overview, key figures with sources, opportunities, incentives, regulations, success stories, next step, related links)."></textarea></div>
+            </details>
+            <div class="tenv" id="sbEnv" hidden><p class="warn"><b>Test environment for the doer roles.</b> These roles create real test data (invoices, journals, payments). Use only a test or staging system, never production. Passwords are stored encrypted, typed by code and never shown to the AI.</p>
+              <div class="row"><label class="l" for="sbEnvBase">Test System Address</label><input id="sbEnvBase" type="url" style="flex:1" placeholder="https://erp-test.example.com"><label class="l" for="sbEnvLogin">Sign-In Page</label><input id="sbEnvLogin" type="url" style="flex:1" placeholder="https://erp-test.example.com/login"></div>
+              <div id="sbAccts"></div>
+              <label class="opt" style="margin-top:6px"><input type="checkbox" id="sbEnvOk">This is a test environment, and I am allowed to create test data in it.</label></div>
+          </div></div>
         <div><label class="l" for="auto">File To The Issue Board</label><select id="auto"><option value="off">No, I will review first</option><option value="critical">Automatically: critical</option><option value="high">Automatically: high and critical</option><option value="medium">Automatically: medium and above</option></select></div>
         <div><label class="l" for="repeat">Repeat</label><select id="repeat"><option value="">Once</option><option value="twice">Twice a day</option><option value="daily">Every day</option><option value="weekly">Every week</option></select></div>
         <div class="full"><details><summary class="l" style="cursor:pointer">More Options</summary><div class="grid" style="margin-top:8px">
@@ -283,13 +340,13 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)}, A="/__review/api/admin/agents";
-var LENS={nav:"Menu",visual:"Visual",content:"Arabic And Content",links:"Links",seo:"Search And AI",a11y:"Accessibility",perf:"Speed"};
-var LENSICON={nav:"☰",visual:"👁",content:"ﻉ",links:"🔗",seo:"🔎",a11y:"♿",perf:"⚡"};
-var LENSSUB={nav:"Menus & dropdowns",visual:"Layout & images",content:"Spelling & RTL",links:"Broken & redirects",seo:"SEO & AI discovery",a11y:"WCAG checks",perf:"Core Web Vitals"};
+var LENS={nav:"Menu",visual:"Visual",content:"Arabic And Content",links:"Links",seo:"Search And AI",a11y:"Accessibility",perf:"Speed",security:"Security And Privacy",business:"Business Workflows",accuracy:"Content Accuracy"};
+var LENSICON={nav:"☰",visual:"👁",content:"ﻉ",links:"🔗",seo:"🔎",a11y:"♿",perf:"⚡",security:"🔒",business:"🧾",accuracy:"✓"};
+var LENSSUB={nav:"Menus & dropdowns",visual:"Layout & images",content:"Spelling & RTL",links:"Broken & redirects",seo:"SEO & AI discovery",a11y:"WCAG checks",perf:"Core Web Vitals",security:"Headers, cookies, PDPL",business:"Role tasks",accuracy:"Figures vs official sources"};
 // Core Web Vitals thresholds (good / needs-improvement boundaries), mirroring web.dev.
 function cwvClass(k,v){var t={lcp:[2500,4000],fcp:[1800,3000],tbt:[200,600],cls:[0.1,0.25]}[k];if(!t||v==null)return"";return v<=t[0]?"good":v<=t[1]?"avg":"poor"}
 function secs(ms){return ms==null?"—":(ms/1000).toFixed(2)}
-var SEV=["critical","high","medium","low"], state={runs:[],sites:[],cur:null,findings:[],filter:{lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:""}}, timer=null, detailTimer=null;
+var SEV=["critical","high","medium","low"], state={runs:[],sites:[],cur:null,findings:[],keys:[],personas:null,personasList:[],proposals:[],sbTab:"roles",filter:{lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:"",role:"",review:""}}, timer=null, detailTimer=null;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function api(path,opt){opt=opt||{};return fetch(A+path,{method:opt.method||"GET",headers:opt.body?{"content-type":"application/json"}:{},body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("Error "+r.status));return j})})}
 function ago(t){if(!t)return"";var s=(Date.now()-new Date(t))/1000;if(s<60)return"just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return new Date(t).toLocaleDateString()}
@@ -307,10 +364,117 @@ $("start").oninput=hint;
 $("launch").onclick=function(){
   var vals=function(id){return Array.prototype.filter.call($(id).querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})};
   var body={browsers:vals("brs").filter(Boolean),site_id:+$("site").value,start_url:$("start").value,max_pages:+$("pages").value,viewports:vals("vps"),lenses:vals("lenses"),ai:$("ai").checked,auto_file:$("auto").value,repeat:$("repeat").value,include:$("inc").value,exclude:$("exc").value,budget_min:+$("budget").value||60,ai_pages:+$("aiPages").value||10};
+  var sbb=sbBody();if(sbb&&sbb.error){$("lmsg").className="msg";$("lmsg").textContent=sbb.error;return}if(sbb)body.superbot=sbb;
   if(!body.viewports.length||!body.lenses.length){$("lmsg").textContent="Choose at least one screen and one agent.";return}
   $("launch").disabled=true;$("lmsg").className="msg";$("lmsg").textContent="";
   api("/runs",{method:"POST",body:body}).then(function(j){$("lmsg").className="msg ok";$("lmsg").textContent="Run #"+j.id+" is queued"+(j.schedule?" and will repeat.":".")+(j.site_added?" "+j.site_name+" was added as a new website.":"");location.hash="run="+j.id;var keep=$("start").value;state.sites=[];load().then(function(){$("start").value=keep;hint()})}).catch(function(e){$("lmsg").textContent=e.message}).then(function(){$("launch").disabled=false});
 };
+
+
+// ----- Super Bot -----
+function lensScore(F,k){var w={critical:25,high:10,medium:4,low:1},t=0;F.forEach(function(f){if(f.lens===k&&f.state!=="ignored"&&!f.noise)t+=w[f.severity]||0});return Math.max(0,100-t)}
+var STAGEN={audit:"Website audit",capabilities:"AI key",pages:"Key pages",security:"Security and privacy",validate:"Figures on the web",content:"Proposed content",judge:"AI judgement",personas:"Persona reviews",doers:"Persona tasks",verify:"Re-check"};
+function sbStages(r){var d=r.stages_done||{},p=r.progress||{};return '<div class="stages">'+["audit","capabilities","security","validate","content","judge","personas","doers","verify"].map(function(k){return '<span class="'+(d[k]?"d":p.stage===k?"c":"")+'">'+(d[k]?"✓ ":"")+STAGEN[k]+'</span>'}).join("")+(p.spent!=null?'<span>AI spent US$ '+(+p.spent).toFixed(2)+(p.cap?' of '+(+p.cap).toFixed(2):'')+'</span>':'')+(r.pause&&r.status==="running"?'<span class="c">Pausing after this stage</span>':'')+'</div>'}
+function sbFillKeys(){var el=$("sbKey");if(!el)return;var cur=el.value;el.innerHTML=state.keys.length?state.keys.map(function(k){return '<option value="'+k.id+'">'+esc(k.name)+' ('+esc(k.provider)+', '+esc(k.model)+', '+esc(k.key_hint||"no key")+')</option>'}).join(""):'<option value="">No keys yet: add one with Manage AI Keys</option>';if(cur)el.value=cur;sbCapLine()}
+function sbCapLine(){var k=state.keys.filter(function(x){return x.id==$("sbKey").value})[0],c=k&&k.last_check;$("sbCap").innerHTML=!k?"":!c?'Not tested yet':c.ok?'Reads pictures: <b class="'+(c.vision?"y":"n")+'">'+(c.vision?"yes":"no")+'</b> · Web search: <b class="'+(c.webSearch?"y":"n")+'">'+(c.webSearch?"yes":"no")+'</b>'+(c.webSearch?"":" (figures cannot be checked on the web; add a Brave or Tavily search key)"):'<b class="n">Key did not work: '+esc(c.error||"")+'</b>'}
+function sbLoadPersonas(){return api("/personas").then(function(j){state.personas=j;sbPaintPersonas()})}
+function sbAllPersonas(){var j=state.personas||{builtIn:[],custom:[]};return j.builtIn.concat(j.custom)}
+function sbPaintPersonas(){var el=$("sbPersonas");if(!el)return;var on={};Array.prototype.forEach.call(el.querySelectorAll("input:checked"),function(i){on[i.value]=1});var first=!el.children.length;
+  el.innerHTML=sbAllPersonas().map(function(p){var chk=first?["ceo","cto","cdo","security","designer","developer"].indexOf(p.id)>=0:on[p.id];return '<label class="opt" title="'+esc(p.summary||"")+'"><input type="checkbox" value="'+esc(p.id)+'" data-kind="'+p.kind+'"'+(chk?" checked":"")+'>'+esc(p.name)+' <small>'+(p.kind==="doer"?"does tasks":"reviews")+(p.custom?", custom":"")+'</small></label>'}).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("input"),function(i){i.onchange=sbEnvShow});sbEnvShow()}
+function sbChosen(){return Array.prototype.filter.call($("sbPersonas").querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})}
+function sbEnvShow(){var all=sbAllPersonas(),doers=sbChosen().map(function(id){return all.filter(function(p){return p.id===id})[0]}).filter(function(p){return p&&p.kind==="doer"});$("sbEnv").hidden=!doers.length;
+  var keep={};Array.prototype.forEach.call($("sbAccts").querySelectorAll("input"),function(i){keep[i.id]=i.value});
+  $("sbAccts").innerHTML=doers.map(function(p){var r=p.role||p.id;return '<div class="acct"><b>'+esc(p.name)+'</b><input id="acU_'+esc(r)+'" type="text" placeholder="Test user name or email" autocomplete="off"><input id="acP_'+esc(r)+'" type="password" placeholder="Test password" autocomplete="new-password"></div>'}).join("");
+  Object.keys(keep).forEach(function(k){if($(k))$(k).value=keep[k]})}
+function sbBody(){if(!$("sbOn").checked)return null;if(!$("sbKey").value)return {error:"Choose an AI key for Super Bot, or add one with Manage AI Keys."};
+  var b={enabled:true,key_id:+$("sbKey").value,personas:sbChosen(),validate:$("sbValidate").checked,enrich:$("sbEnrich").checked,suggest:$("sbSuggest").checked,judge:$("sbJudge").checked,verify:$("sbVerify").checked,spend_cap:+$("sbCapUsd").value,pages:+$("sbPages").value,max_claims:+$("sbClaims").value,official_domains:$("sbDomains").value,framework:$("sbFramework").value};
+  if(!$("sbEnv").hidden&&$("sbEnvBase").value.trim()){if(!$("sbEnvOk").checked)return {error:"Confirm that the address is a test environment where you may create test data."};var acc={};Array.prototype.forEach.call($("sbAccts").querySelectorAll("input[id^=acU_]"),function(i){var r=i.id.slice(4);if(i.value.trim())acc[r]={username:i.value.trim(),password:$("acP_"+r).value}});b.test_env={base_url:$("sbEnvBase").value.trim(),login_url:$("sbEnvLogin").value.trim(),confirmed:true,accounts:acc}}
+  return b}
+$("sbOn").onchange=function(){$("sbOpts").hidden=!this.checked;if(this.checked&&!state.personas)sbLoadPersonas()};
+$("sbKey").onchange=sbCapLine;
+// ----- modal helper -----
+function modal(html){$("mdlRoot").innerHTML='<div class="mdl-bg" id="mdlBg"><div class="mdl" role="dialog" aria-modal="true">'+html+'</div></div>';$("mdlBg").onclick=function(e){if(e.target.id==="mdlBg")closeModal()};document.addEventListener("keydown",escClose);var f=$("mdlRoot").querySelector("input,select,textarea,button");if(f)f.focus()}
+function escClose(e){if(e.key==="Escape")closeModal()}
+function closeModal(){$("mdlRoot").innerHTML="";document.removeEventListener("keydown",escClose)}
+// ----- AI keys -----
+$("sbKeys").onclick=keysModal;
+function keysModal(){api("/keys").then(function(j){
+  modal('<h2>AI Keys</h2><p class="sub">Keys are stored encrypted, shown only by their last four characters, and used only by Super Bot runs. A test costs about one cent.</p>'
+    +(j.canStore?'':'<p class="msg">Keys cannot be stored until SUPERBOT_SECRET (or AGENT_TOKEN) is set on this server.</p>')
+    +'<table><thead><tr><th>Name</th><th>Provider and model</th><th>Key</th><th>What it can do</th><th></th></tr></thead><tbody>'+(j.keys.length?j.keys.map(function(k){var c=k.last_check;return '<tr><td><b>'+esc(k.name)+'</b><br><small>'+(k.last_used?"last used "+ago(k.last_used):"not used yet")+'</small></td><td>'+esc(k.provider)+'<br><small>'+esc(k.model)+(k.base?'<br>'+esc(k.base):'')+'</small></td><td>'+esc(k.key_hint||"")+(k.search_hint?'<br><small>search: '+esc(k.search_provider)+' '+esc(k.search_hint)+'</small>':'')+'</td><td class="cap" id="kc'+k.id+'">'+(c?(c.ok?'Works · pictures: <b class="'+(c.vision?"y":"n")+'">'+(c.vision?"yes":"no")+'</b> · web search: <b class="'+(c.webSearch?"y":"n")+'">'+(c.webSearch?"yes":"no")+'</b>':'<b class="n">'+esc(c.error||"did not work")+'</b>'):'Not tested')+'</td><td style="white-space:nowrap"><button class="btn s" data-kt="'+k.id+'">Test</button> <button class="btn s d" data-kd="'+k.id+'">Delete</button></td></tr>'}).join(""):'<tr><td colspan="5">No keys yet.</td></tr>')+'</tbody></table>'
+    +'<h2 style="margin-top:16px;font-size:15px">Add A Key</h2><div class="g2"><div><label class="l" for="kName">Name</label><input id="kName" placeholder="e.g. MISA Claude key"></div><div><label class="l" for="kProv">Provider</label><select id="kProv"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI</option><option value="gemini">Gemini (Google)</option><option value="compatible">Any OpenAI-compatible model (for example one hosted in the Kingdom)</option></select></div>'
+    +'<div><label class="l" for="kModel">Model</label><input id="kModel" placeholder="'+esc(j.defaults.anthropic)+'"></div><div><label class="l" for="kKey">API Key</label><input id="kKey" type="password" autocomplete="off" placeholder="Paste the key"></div>'
+    +'<div class="full"><label class="l" for="kBase">Custom Endpoint (Optional; required for a compatible model)</label><input id="kBase" style="width:100%" placeholder="e.g. https://my-resource.openai.azure.com/openai/v1, or https://llm.example.sa/v1"></div>'
+    +'<div><label class="l" for="kSP">Separate Web Search (Optional)</label><select id="kSP"><option value="">None: use the model\'s own search</option><option value="brave">Brave Search</option><option value="tavily">Tavily</option></select></div><div><label class="l" for="kSK">Search Key</label><input id="kSK" type="password" autocomplete="off" placeholder="Only for models without web search"></div></div>'
+    +'<div class="acts"><span class="msg" id="kMsg"></span><button class="btn" id="kClose">Close</button><button class="btn p" id="kSave">Save Key</button></div>');
+  $("kProv").onchange=function(){$("kModel").placeholder=j.defaults[this.value]||"model name"};
+  $("kClose").onclick=function(){closeModal();load()};
+  $("kSave").onclick=function(){var b=this;b.disabled=true;api("/keys",{method:"POST",body:{name:$("kName").value,provider:$("kProv").value,model:$("kModel").value,key:$("kKey").value,base:$("kBase").value,search_provider:$("kSP").value,search_key:$("kSK").value}}).then(function(){load();keysModal()}).catch(function(e){$("kMsg").textContent=e.message;b.disabled=false})};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-kt]"),function(b){b.onclick=function(){var id=b.getAttribute("data-kt");b.disabled=true;$("kc"+id).textContent="Testing…";api("/keys/"+id+"/test",{method:"POST"}).then(function(c){$("kc"+id).innerHTML=c.ok?'Works · pictures: <b class="'+(c.vision?"y":"n")+'">'+(c.vision?"yes":"no")+'</b> · web search: <b class="'+(c.webSearch?"y":"n")+'">'+(c.webSearch?"yes":"no")+'</b> · test cost US$ '+(c.cost||0).toFixed(3):'<b class="n">'+esc(c.error||"did not work")+'</b>';b.disabled=false;load()}).catch(function(e){$("kc"+id).textContent=e.message;b.disabled=false})}});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-kd]"),function(b){b.onclick=function(){if(confirm("Delete this key? Runs that are queued with it will fail."))api("/keys/"+b.getAttribute("data-kd"),{method:"DELETE"}).then(function(){load();keysModal()})}});
+})}
+// ----- persona packs -----
+$("sbPMgr").onclick=personasModal;
+function personasModal(){sbLoadPersonas().then(function(){var j=state.personas;
+  modal('<h2>Personas</h2><p class="sub">Each persona tests the product the way that role would. Built-in personas can be copied and changed; custom personas appear in the Roles list.</p>'
+    +'<table><thead><tr><th>Role</th><th>Kind</th><th>What it does</th><th></th></tr></thead><tbody>'+j.builtIn.concat(j.custom).map(function(p,i){return '<tr><td><b>'+esc(p.name)+'</b>'+(p.custom?' <small>custom</small>':'')+'</td><td>'+(p.kind==="doer"?"Does tasks ("+(p.tasks||[]).length+")":"Reviews")+'</td><td><small>'+esc(p.summary||"")+'</small></td><td style="white-space:nowrap">'+(p.custom?'<button class="btn s" data-pe="'+i+'">Edit</button> <button class="btn s d" data-pd="'+p.dbId+'">Delete</button>':'<button class="btn s" data-pe="'+i+'">View Or Copy</button>')+'</td></tr>'}).join("")+'</tbody></table>'
+    +'<div class="acts"><button class="btn" id="pClose">Close</button><button class="btn p" id="pNew">New Persona</button></div>');
+  var all=j.builtIn.concat(j.custom);
+  $("pClose").onclick=closeModal;$("pNew").onclick=function(){personaEditor({name:"",kind:"reviewer",summary:"",goals:[],lenses:["content"],standards:[],rubric:[],pages:"key",tasks:[],report:{}},null)};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pe]"),function(b){b.onclick=function(){var p=all[+b.getAttribute("data-pe")];personaEditor(p,p.custom?p.dbId:null)}});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pd]"),function(b){b.onclick=function(){if(confirm("Delete this persona?"))api("/personas/"+b.getAttribute("data-pd"),{method:"DELETE"}).then(personasModal)}});
+})}
+function personaEditor(p,dbId){var j=state.personas,ln=function(a){return esc((a||[]).join("\n"))};
+  var taskTpl=JSON.stringify([{id:"create-order",name:"Create a purchase order",goal:"Create a purchase order for supplier \"{supplier}\" with these lines: {lines}. Save it. Then read the order number and total.",data:{supplier:"Spotfix Test Supplier",lines:[{item:"Laptops",qty:2,price:4500}]},read:["number","total"],oracle:"none",severity:"high"}],null,2);
+  modal('<h2>'+(dbId?"Edit Persona":p.custom===undefined&&p.id?"Copy Of "+esc(p.name):"New Persona")+'</h2><p class="sub">'+(p.id&&!p.custom&&!dbId&&p.name?"Built-in personas cannot be changed; saving creates your own copy.":"Write goals, questions and standards in plain words, one per line.")+'</p>'
+    +'<div class="g2"><div><label class="l" for="peName">Name</label><input id="peName" value="'+esc(p.name)+'"></div><div><label class="l" for="peKind">Kind</label><select id="peKind"><option value="reviewer"'+(p.kind==="reviewer"?" selected":"")+'>Reviewer: judges pages and findings</option><option value="doer"'+(p.kind==="doer"?" selected":"")+'>Doer: performs tasks in a test environment</option></select></div>'
+    +'<div class="full"><label class="l" for="peSum">Summary</label><input id="peSum" style="width:100%" value="'+esc(p.summary||"")+'"></div>'
+    +'<div><label class="l" for="peGoals">What This Role Cares About</label><textarea id="peGoals">'+ln(p.goals)+'</textarea></div><div><label class="l" for="peRub">Questions It Judges Each Page By</label><textarea id="peRub">'+ln(p.rubric)+'</textarea></div>'
+    +'<div><label class="l" for="peStd">Standards</label><textarea id="peStd">'+ln(p.standards)+'</textarea></div><div><label class="l" for="pePages">Pages To Review</label><select id="pePages">'+[["key","Key pages (home and main menu)"],["figures","Pages with the most figures"],["all","All pages read by Super Bot"],["none","None: findings only"],["tasks","Tasks only"]].map(function(o){return '<option value="'+o[0]+'"'+(p.pages===o[0]?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select>'
+    +'<label class="l">Areas That Matter To This Role</label><div class="pchips">'+j.lenses.map(function(l){return '<label class="opt"><input type="checkbox" class="peL" value="'+l+'"'+((p.lenses||[]).indexOf(l)>=0?" checked":"")+'>'+esc(LENS[l]||l)+'</label>'}).join("")+'</div></div>'
+    +'<div><label class="l" for="peAud">Report Audience</label><input id="peAud" value="'+esc((p.report||{}).audience||"")+'"></div><div><label class="l" for="peQ">The Question This Role Answers</label><input id="peQ" value="'+esc((p.report||{}).question||"")+'"></div>'
+    +'<div class="full" id="peTaskBox"><label class="l" for="peTasks">Tasks (Doer Only)</label><textarea id="peTasks" style="min-height:180px;font-family:monospace;font-size:12px">'+esc(p.tasks&&p.tasks.length?JSON.stringify(p.tasks,null,2):taskTpl)+'</textarea><small>Each task: a goal in plain words (use {name} for values from data), the values to read, and the rule that decides pass or fail: '+j.oracles.join(", ")+'. "none" records the outcome without an automatic pass or fail.</small></div></div>'
+    +'<div class="acts"><span class="msg" id="peMsg"></span><button class="btn" id="peBack">Back</button><button class="btn p" id="peSave">Save Persona</button></div>');
+  var kind=function(){$("peTaskBox").hidden=$("peKind").value!=="doer"};$("peKind").onchange=kind;kind();
+  $("peBack").onclick=personasModal;
+  $("peSave").onclick=function(){var tasks=[];if($("peKind").value==="doer"){try{tasks=JSON.parse($("peTasks").value)}catch(e){$("peMsg").textContent="The tasks are not valid JSON: "+e.message;return}}
+    var pack={id:dbId?p.id:"",name:$("peName").value,kind:$("peKind").value,summary:$("peSum").value,goals:$("peGoals").value,rubric:$("peRub").value,standards:$("peStd").value,pages:$("pePages").value,lenses:Array.prototype.filter.call(document.querySelectorAll(".peL"),function(i){return i.checked}).map(function(i){return i.value}),tasks:tasks,report:{audience:$("peAud").value,question:$("peQ").value}};
+    api("/personas",{method:"POST",body:{pack:pack,db_id:dbId}}).then(function(){state.personas=null;sbLoadPersonas().then(personasModal)}).catch(function(e){$("peMsg").textContent=e.message})}}
+// ----- the Super Bot panel on a run -----
+function sbPanel(r){var sb=r.summary.superbot,t=state.sbTab;var vc=(sb.validation||[]).length;
+  var tabs=[["roles","Roles ("+state.personasList.length+")"],["figures","Figures Checked ("+vc+")"],["content","Proposed Content ("+(r.proposals||0)+")"],["security","Security"],["ai","AI Use"]];
+  var h='<div class="sbpanel"><div class="sbtabs" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-sbt="'+x[0]+'" aria-selected="'+(t===x[0])+'">'+esc(x[1])+'</button>'}).join("")+'</div><div class="sbbody" id="sbBody">';
+  if(t==="roles"){h+=state.personasList.length?'<div class="roles">'+state.personasList.map(function(p){var cls=p.verdict==="Ready"?"Ready":p.verdict==="Ready after fixes"?"Ready after":p.verdict==="Not run"?"notrun":"notready";
+      return '<div class="role"><h4>'+esc(p.name)+'<span class="rv '+cls+'">'+esc(p.verdict)+'</span></h4><p>'+esc(p.question||"")+'</p><p><b>'+esc(p.why)+'</b>'+(p.score!=null?' Page review score: '+p.score+'/10.':'')+'</p>'+(p.aiVerdict?'<p>'+esc(p.aiVerdict)+'</p>':'')+(p.note?'<p><i>'+esc(p.note)+'</i></p>':'')
+        +((p.tasks||[]).length?'<ul class="tasks">'+p.tasks.map(function(tk){return '<li><span class="'+(tk.pass===true?"ok":"bad")+'">'+(tk.pass===true?"Passed":tk.pass===false?"Failed":tk.status==="failed"?"Not finished":esc(tk.status))+'</span> '+esc(tk.name)+(tk.pass===false?'<br><small>'+esc(tk.checks.filter(function(k){return !k.pass}).map(function(k){return k.name+": expected "+k.expected+", shown "+k.actual}).join("; "))+'</small>':tk.status==="failed"&&tk.note?'<br><small>'+esc(tk.note)+'</small>':'')+'</li>'}).join("")+'</ul>':'')
+        +(p.total?'<p><button class="btn s" data-rolef="'+esc(p.id)+'">'+(p.total===1?"Show its finding":"Show its "+p.total+" findings")+'</button> <a class="btn s" href="'+A+'/runs/'+r.id+'/export/docx?persona='+encodeURIComponent(p.id)+'" download>⬇ Word</a> <a class="btn s" href="'+A+'/runs/'+r.id+'/export/pdf?persona='+encodeURIComponent(p.id)+'" download>⬇ PDF</a></p>':'')+'</div>'}).join("")+'</div>':'<p class="phase">No roles were chosen for this run.</p>'}
+  else if(t==="figures"){var V=sb.validation||[];h+=V.length?'<p class="phase">Each figure was looked up on the internet, official sources first. Verified means an official source states the same figure; without an official source a figure stays Unverified for a business owner to confirm.</p><table class="vt"><thead><tr><th>Claim</th><th>Result</th><th>Official value and explanation</th><th>Sources</th></tr></thead><tbody>'+V.map(function(v){return '<tr><td dir="auto">'+esc(v.claim)+'<br><small>'+esc((v.pages||[]).join(", "))+'</small></td><td><span class="vs '+esc(v.status)+'">'+esc({verified:"Verified",conflict:"Differs",outdated:"Out of date",unverified:"Unverified",error:"Error"}[v.status]||v.status)+'</span>'+(v.confidence?'<br><small>'+Math.round(v.confidence*100)+'% sure</small>':'')+'</td><td>'+esc((v.officialValue?v.officialValue+". ":"")+(v.note||""))+'</td><td>'+(v.sources||[]).slice(0,4).map(function(so){return (so.official?'<b>Official</b> ':'')+'<a href="'+esc(so.url)+'" target="_blank" rel="noopener">'+esc(so.url.replace(/^https?:\/\//,"").slice(0,60))+'</a>'}).join("<br>")+'</td></tr>'}).join("")+'</tbody></table>':'<p class="phase">'+esc((sb.skipped||[]).filter(function(x){return /validation/i.test(x)})[0]||"No figures were checked in this run.")+'</p>'}
+  else if(t==="content"){h+='<div id="propList"><p class="phase">Loading proposals…</p></div>'}
+  else if(t==="security"){var S=sb.security;h+=S&&S.checks?'<table class="vt"><thead><tr><th>Check (passive only)</th><th>Result</th><th>Detail</th></tr></thead><tbody>'+S.checks.map(function(k){return '<tr><td>'+esc(k.name)+'</td><td><span class="vs '+(k.pass?"verified":"conflict")+'">'+(k.pass?"Pass":"Attention")+'</span></td><td>'+esc(k.detail||"")+'</td></tr>'}).join("")+'</tbody></table>'+(S.network&&S.network.length?'<h4 style="margin:12px 0 4px">Speed And Privacy (Fresh Page Loads)</h4><table class="vt"><thead><tr><th>Page</th><th>Server answer</th><th>Download</th><th>Requests</th><th>Trackers before consent</th><th>Privacy link</th></tr></thead><tbody>'+S.network.map(function(n){return '<tr><td>'+esc(n.url)+'</td><td>'+(n.ttfb!=null?(n.ttfb/1000).toFixed(2)+" s":"")+'</td><td>'+(n.bytes/1e6).toFixed(1)+' MB</td><td>'+n.requests+'</td><td>'+esc((n.trackers||[]).join(", ")||"none")+'</td><td>'+(n.privacy?"yes":"no")+'</td></tr>'}).join("")+'</tbody></table>':'')+'<p class="phase">Only ordinary page loads and requests were used. Active testing (trying to break in) needs written authorization and is not done.</p>':'<p class="phase">Security checks run when the Cybersecurity, CTO or Chief Data Officer role is chosen.</p>'}
+  else if(t==="ai"){var c=sb.capabilities||{},sp=sb.spend||{};h+='<table class="vt"><tbody><tr><th>Model</th><td>'+esc((c.provider||"")+" "+(c.model||""))+(c.ok?"":' <b style="color:var(--red)">key did not work: '+esc(c.error||"")+'</b>')+'</td></tr><tr><th>Reads pictures</th><td>'+(c.vision?"Yes":"No")+'</td></tr><tr><th>Web search</th><td>'+(c.webSearch?"Yes ("+esc(c.searchVia||"")+")":"No")+'</td></tr><tr><th>Spending</th><td>US$ '+(sp.spentUsd||0).toFixed(2)+' of US$ '+(sp.capUsd||0).toFixed(2)+' · '+(sp.calls||0)+' AI calls · '+(sp.webSearches||0)+' web searches'+(sp.stoppedAtCap?' · <b style="color:var(--red)">limit reached, some AI checks did not run</b>':'')+'</td></tr>'
+      +((sb.skipped||[]).length?'<tr><th>Skipped</th><td>'+sb.skipped.map(esc).join("<br>")+'</td></tr>':'')+((sb.notes||[]).length?'<tr><th>Notes</th><td>'+sb.notes.map(esc).join("<br>")+'</td></tr>':'')+(sb.verifyCounts?'<tr><th>Re-check</th><td>'+sb.verifyCounts.confirmed+' confirmed, '+sb.verifyCounts.notReproduced+' did not happen again (not counted), '+sb.verifyCounts.notRechecked+' not re-checked</td></tr>':'')+'</tbody></table>'
+      +(sp.byTask?'<h4 style="margin:12px 0 4px">Cost By Task</h4><table class="vt"><thead><tr><th>Task</th><th>AI calls</th><th>US$</th></tr></thead><tbody>'+Object.keys(sp.byTask).map(function(k){return '<tr><td>'+esc(k)+'</td><td>'+sp.byTask[k].calls+'</td><td>'+sp.byTask[k].usd.toFixed(3)+'</td></tr>'}).join("")+'</tbody></table>':'')}
+  return h+'</div></div>'}
+function reviewBar(F){var n={pending:0,approved:0,rejected:0};F.forEach(function(f){if(f.state!=="ignored")n[f.review||"pending"]++});
+  return '<div class="rvbar"><b>Human review</b><span class="vbadge appr">'+n.approved+' approved</span><span class="vbadge rej">'+n.rejected+' rejected</span><span class="vbadge nr">'+n.pending+' waiting</span><span class="phase">Approved findings are the ones that go to developers. The "Approved only" export holds just those.</span>'
+    +(n.pending?'<button class="btn s p" id="rvAll" title="Approves every waiting finding that the re-check confirmed">Approve All Confirmed</button>':'')+(n.approved?'<a class="btn s" href="'+A+'/runs/'+state.cur.id+'/export/docx?review=approved" download>⬇ Approved Only (Word)</a><a class="btn s" href="'+A+'/runs/'+state.cur.id+'/export/xlsx?review=approved" download>⬇ Approved Only (Excel)</a>':'')+'</div>'}
+function sbWire(r){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sbt]"),function(b){b.onclick=function(){state.sbTab=b.getAttribute("data-sbt");paintDetail()}});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-rolef]"),function(b){b.onclick=function(){state.filter.role=b.getAttribute("data-rolef");state.filter.state="open";paintDetail();var l=$("flist");if(l)l.scrollIntoView({behavior:"smooth"})}});
+  if($("rvAll"))$("rvAll").onclick=function(){var b=this;b.disabled=true;api("/runs/"+r.id+"/review",{method:"POST",body:{decision:"approved"}}).then(openRun)};
+  if($("sbPause"))$("sbPause").onclick=function(){this.disabled=true;api("/runs/"+r.id+"/pause",{method:"POST"}).then(openRun)};
+  if($("sbResume"))$("sbResume").onclick=function(){this.disabled=true;api("/runs/"+r.id+"/resume",{method:"POST"}).then(function(){openRun();load()}).catch(function(e){alert(e.message)})};
+  if(state.sbTab==="content"&&$("propList"))loadProposals(r)}
+function loadProposals(r){(state.proposals?Promise.resolve({proposals:state.proposals}):api("/runs/"+r.id+"/proposals")).then(function(j){state.proposals=j.proposals;var P=j.proposals,el=$("propList");if(!el)return;
+  if(!P.length){el.innerHTML='<p class="phase">No content proposals in this run.</p>';return}
+  var st={proposed:0,approved:0,rejected:0};P.forEach(function(p){st[p.status]++});
+  el.innerHTML='<p class="phase">Proposals only: nothing on the site was changed. Approve, edit or reject each one; approved text goes in the exports for the content team. '+st.approved+' approved, '+st.rejected+' rejected, '+st.proposed+' waiting. <a class="btn s" href="'+A+'/runs/'+r.id+'/export/proposals" download>⬇ Proposed Content (CSV)</a></p>'
+    +P.map(function(p){return '<div class="prop '+esc(p.status)+'"><div class="k">'+esc({correct:"Correction",enrich:"Missing content",suggest:"Suggestion"}[p.kind]||p.kind)+' · '+esc(p.page)+(p.lang?' · '+esc(p.lang.toUpperCase()):'')+(p.confidence!=null?' · '+Math.round(p.confidence*100)+'% sure':'')+(p.needs_source?' · <b style="color:var(--red)">needs a source before use</b>':'')+'</div><b dir="auto">'+esc(p.title)+'</b>'
+      +'<div class="cmp2"><div dir="auto"><small>Now on the page</small><br>'+(p.current?esc(p.current):'<i>(new addition)</i>')+'</div><div class="new" dir="auto"><small>Proposed</small><br><textarea data-pt="'+p.id+'" dir="auto" style="width:100%;min-height:60px;border:0;background:transparent">'+esc(p.edited||p.proposed)+'</textarea></div></div><small>'+esc(p.reason)+'</small>'
+      +'<div style="margin-top:6px;display:flex;gap:6px;align-items:center">'+(p.status!=="approved"?'<button class="btn s p" data-pa="approved" data-id="'+p.id+'">Approve</button>':'<span class="vbadge appr">Approved'+(p.decided_name?' by '+esc(p.decided_name):'')+'</span>')+(p.status!=="rejected"?'<button class="btn s" data-pa="rejected" data-id="'+p.id+'">Reject</button>':'<span class="vbadge rej">Rejected</span>')+(p.status!=="proposed"?'<button class="btn s" data-pa="proposed" data-id="'+p.id+'">Undo</button>':'')+'</div></div>'}).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("[data-pa]"),function(b){b.onclick=function(){var id=b.getAttribute("data-id"),ta=el.querySelector('[data-pt="'+id+'"]'),pr=P.filter(function(x){return x.id==id})[0];b.disabled=true;
+    api("/proposals/"+id,{method:"POST",body:{status:b.getAttribute("data-pa"),edited:ta&&ta.value!==pr.proposed?ta.value:""}}).then(function(){state.proposals=null;loadProposals(r)}).catch(function(e){alert(e.message);b.disabled=false})}})})}
 
 // ----- runs -----
 function load(){
@@ -320,6 +484,7 @@ function load(){
     var w=j.worker;$("wdot").className="dot"+(w.online?" on":"");
     $("wtext").textContent=!w.configured?"Agents are not set up on this server yet (AGENT_TOKEN).":w.online?"Agents online"+(w.name?" ("+w.name+")":""):"Agents offline"+(w.lastSeen?", last seen "+ago(w.lastSeen):"")+". Queued runs start when an agent connects.";
     $("ai").disabled=!j.aiReady;$("aiOpt").style.opacity=j.aiReady?1:.55;$("aiHint").textContent=j.aiReady?"reviews screenshots and text like a person would":"set up an AI service in Admin Panel > Settings to use this";
+    state.keys=j.keys||[];sbFillKeys();if(!state.personas)sbLoadPersonas();
     paintRuns();paintSched(j.schedules);
     var busy=j.runs.some(function(r){return r.status==="running"||r.status==="queued"});clearTimeout(timer);timer=setTimeout(load,busy?3000:20000);
   }).catch(function(e){$("runs").innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
@@ -330,9 +495,9 @@ function paintRuns(){
   $("runs").innerHTML=state.runs.map(function(r){
     var p=r.progress||{},pct=r.status==="done"?100:p.total?Math.round(100*p.done/p.total):0,s=r.summary||{},sc=s.scores,avg=sc?Math.round(Object.keys(sc).reduce(function(a,k){return a+sc[k]},0)/Object.keys(sc).length):null;
     return '<div class="card run'+(cur==r.id?" on":"")+'" data-id="'+r.id+'" tabindex="0" role="button" aria-label="Open run '+r.id+'">'
-      +'<div class="top"><b>Run #'+r.id+'</b><span class="pill '+r.status+'">'+r.status+'</span>'+(r.schedule_id?'<span class="pill">repeats</span>':'')+'<span class="t">'+ago(r.created_at)+'</span></div>'
+      +'<div class="top"><b>Run #'+r.id+'</b><span class="pill '+r.status+'">'+r.status+'</span>'+(r.schedule_id?'<span class="pill">repeats</span>':'')+((r.config||{}).superbot?'<span class="pill" style="background:#e0e7ff;color:#1a3cff">Super Bot</span>':'')+'<span class="t">'+ago(r.created_at)+'</span></div>'
       +'<div class="url">'+esc(r.site_name||"")+' · '+esc(r.start_url)+'</div>'
-      +(r.status==="running"||r.status==="queued"?'<div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase">'+esc(r.status==="queued"?"Waiting for an agent":(p.phase||"Starting")+(p.total?" · "+p.done+" of "+p.total:"")+(p.findings!=null?" · "+p.findings+" found":""))+'</div>'
+      +(r.status==="paused"?'<div class="phase">Paused after: '+esc(Object.keys(r.stages_done||{}).join(", ")||"the start")+'. Open the run to resume.</div>':r.status==="running"||r.status==="queued"?'<div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase">'+esc(r.status==="queued"?"Waiting for an agent":(p.phase||"Starting")+(p.total?" · "+p.done+" of "+p.total:"")+(p.findings!=null?" · "+p.findings+" found":""))+'</div>'
         :'<div style="display:flex;gap:12px;align-items:center">'+(avg!=null?ring(avg,46):'')+'<div><div class="counts">'+(r.status==="failed"?'<span class="phase">'+esc(r.error)+'</span>':counts(r.live_counts))+'</div><div class="phase" style="margin-top:4px">'+(s.pages?s.pages+" pages · ":"")+(s.durationMs?dur(s.durationMs):"")+(r.filed?" · "+r.filed+" filed":"")+'</div></div></div>')
       +'</div>'}).join("");
   Array.prototype.forEach.call(document.querySelectorAll(".run"),function(el){el.onclick=function(){location.hash="run="+el.getAttribute("data-id")};el.onkeydown=function(e){if(e.key==="Enter")el.onclick()}});
@@ -351,13 +516,14 @@ function openRun(){
   var id=curId();clearTimeout(detailTimer);if(!id){$("detail").hidden=true;liveStop();return}
   api("/runs/"+id).then(function(j){
     var changed=!state.cur||state.cur.id!==j.run.id;state.cur=j.run;state.findings=j.findings;state.checklist=j.checklist;state.health=j.health;
-    if(changed){state.filter={lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:""}}
+    if(changed){state.filter={lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:"",role:"",review:""};state.proposals=null}
+    state.personasList=j.personas||[];
     paintDetail(changed);paintRuns();
     if(j.run.status==="running"||j.run.status==="queued"){liveStart(j.run);detailTimer=setTimeout(openRun,8000)}else if(live.id===j.run.id||live.id)liveStop();
   }).catch(function(e){$("detail").hidden=false;$("detail").innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
 }
 function lensRail(sc,F,fl){
-  var keys=Object.keys(LENS),total=F.filter(function(f){return f.state!=="ignored"&&!f.noise}).length;
+  var keys=Object.keys(LENS).filter(function(k){return ["security","business","accuracy"].indexOf(k)<0||F.some(function(f){return f.lens===k})}),total=F.filter(function(f){return f.state!=="ignored"&&!f.noise}).length;
   var h='<nav class="lensrail" aria-label="Issue categories"><button class="lr allrow" data-lens="" aria-pressed="'+(fl===""?"true":"false")+'"><span class="ic">▦</span><span class="nm">All Issues<small>Every category</small></span><span class="ct'+(total?" has":"")+'">'+total+'</span></button>';
   h+=keys.map(function(k){var n=F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length;var score=sc[k]==null?null:sc[k];
     return '<button class="lr" data-lens="'+k+'" aria-pressed="'+(fl===k?"true":"false")+'"><span class="ic">'+LENSICON[k]+'</span><span class="nm">'+LENS[k]+'<small>'+(score==null?LENSSUB[k]:"Score "+score+" · "+LENSSUB[k])+'</small></span><span class="ct'+(n?" has":"")+'">'+n+'</span></button>'}).join("");
@@ -380,24 +546,29 @@ function cwvCard(s){
 }
 function paintDetail(scroll){
   var r=state.cur,s=r.summary||{},sc=s.scores||{},c=r.compare||null,F=state.findings,d=$("detail");d.hidden=false;
-  var keys=Object.keys(LENS),avg=Object.keys(sc).length?Math.round(keys.reduce(function(a,k){return a+(sc[k]==null?100:sc[k])},0)/keys.length):null;
+  var keys=Object.keys(LENS),shown=keys.filter(function(k){return sc[k]!=null||F.some(function(f){return f.lens===k})}),avg=Object.keys(sc).length?Math.round(shown.reduce(function(a,k){return a+(sc[k]==null?lensScore(F,k):sc[k])},0)/Math.max(1,shown.length)):null;
   var open=F.filter(function(f){return f.state==="open"}),hi=open.filter(function(f){return f.severity==="critical"||f.severity==="high"}).length;
   var h='<div class="crumbs"><a href="#" id="crumbAll">All Scans</a><span class="sep">›</span><span>'+esc(r.site_name||(r.start_url||"").replace(/^https?:\/\//,""))+'</span><span class="sep">›</span><b>Run #'+r.id+' · '+esc(new Date(r.created_at).toLocaleString())+'</b></div>'
     +'<div class="dhead"><div><h2>Run #'+r.id+' <span class="pill '+r.status+'">'+r.status+'</span></h2><div class="meta">'+esc(r.site_name||"")+' · '+esc(r.start_url)+' · started by '+esc(r.by_name||"a schedule")+' '+ago(r.created_at)
     +(s.pages?' · '+s.pages+' pages · '+(s.viewports||[]).join(", ")+' · '+(s.languages||[]).join(", ").toUpperCase()+' · '+dur(s.durationMs):'')+(s.ai?' · with AI review':'')+'</div></div><div class="sp">'
+    +((r.status==="running"||r.status==="queued")&&(r.config||{}).superbot&&!r.pause?'<button class="btn" id="sbPause" title="Pauses at the end of the current stage">Pause</button>':'')
+    +(r.status==="paused"?'<button class="btn p" id="sbResume">Resume</button>':'')
     +(r.status==="running"||r.status==="queued"?'<button class="btn d" id="cancel">Stop</button>':'')
-    +(r.status==="done"?'<a class="btn p" href="/__review/report/'+encodeURIComponent((function(){try{return new URL(r.start_url).host}catch(e){return ""}})())+'/run/'+r.id+'" target="_blank" rel="noopener">Open HTML Report</a><span class="xps" id="xps"></span>':'')
+    +(r.status==="done"||r.status==="paused"?'<a class="btn p" href="/__review/report/'+encodeURIComponent((function(){try{return new URL(r.start_url).host}catch(e){return ""}})())+'/run/'+r.id+'" target="_blank" rel="noopener">Open HTML Report</a><span class="xps" id="xps"></span>':'')
     +(hi?'<button class="btn p" id="fileHi">File '+hi+' High And Critical</button>':'')
     +(r.status!=="running"?'<button class="btn d" id="del">Delete Run</button>':'')+'</div></div>';
   h+='<div class="rd">'+lensRail(sc,F,state.filter.lens)+'<div class="runmain">';
   if(r.status==="running"||r.status==="queued"){var p=r.progress||{},pct=p.total?Math.round(100*p.done/p.total):0;h+='<div style="margin:14px 0"><div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase" style="margin-top:6px">'+esc(r.status==="queued"?"Waiting for an agent to pick this up":(p.phase||"")+" · "+(p.current||"")+" · "+(p.findings||0)+" found so far")+'</div></div>'}
+  if((r.config||{}).superbot&&(r.status==="running"||r.status==="queued"||r.status==="paused"))h+=sbStages(r);
   if(r.status==="failed")h+='<p class="msg">'+esc(r.error)+'</p>';
   if(r.status==="done"&&state.health)h+='<div class="verdict '+esc(state.health.level)+'" role="status">'+esc(state.health.verdict)+'</div>';
   if(avg!=null){h+='<div class="scores"><button class="sc all" data-lens="" aria-pressed="'+(state.filter.lens===""?"true":"false")+'">'+ring(avg,48,true)+'<span>Overall Health</span></button>'
-    +keys.map(function(k){return '<button class="sc" data-lens="'+k+'" aria-pressed="'+(state.filter.lens===k)+'">'+ring(sc[k]==null?100:sc[k],44)+'<span>'+LENS[k]+'<br>'+F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length+' found</span></button>'}).join("")+'</div>'}
+    +keys.filter(function(k){return sc[k]!=null||F.some(function(f){return f.lens===k})}).map(function(k){return '<button class="sc" data-lens="'+k+'" aria-pressed="'+(state.filter.lens===k)+'">'+ring(sc[k]==null?lensScore(F,k):sc[k],44)+'<span>'+LENS[k]+'<br>'+F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length+' found</span></button>'}).join("")+'</div>'}
   if(c){h+='<div class="cmp">'+(c.prevRun?'<span class="phase" style="align-self:center">Compared with run #'+c.prevRun+':</span>':'<span class="phase" style="align-self:center">First run for this address, so everything is new.</span>')
     +'<button class="chip newc" data-trend="new" aria-pressed="'+(state.filter.trend==="new")+'"><b>'+c.new+'</b>New</button><button class="chip" data-trend="recurring" aria-pressed="'+(state.filter.trend==="recurring")+'"><b>'+c.recurring+'</b>Still There</button><span class="chip fixc" style="cursor:default"><b>'+c.fixed.length+'</b>Fixed</span></div>'}
   if(s.notes&&s.notes.length)h+='<p class="phase">'+s.notes.map(esc).join(" ")+'</p>';
+  if(s.superbot)h+=sbPanel(r);
+  if((r.status==="done"||r.status==="paused")&&F.length)h+=reviewBar(F);
   h+=cwvCard(s);
   var mn=s.menu||{},mk=Object.keys(mn).filter(function(k){return k.indexOf("mobile:")<0});
   if(mk.length){h+='<details class="menuv"><summary class="l" style="cursor:pointer;margin-bottom:8px">Menu Structure The Agents Found</summary>'+mk.map(function(k){return '<div class="mlang">'+esc(k.toUpperCase())+'</div><div class="mtree">'+mn[k].filter(function(n){return n.label}).map(function(n){return '<div class="mcol"><b dir="auto">'+esc(n.label)+'</b><small>'+(n.opens==="none"?(n.href?"Direct link":"Nothing opens"):"Opens on "+esc(n.opens)+" · "+n.children.length+" links")+'</small>'+n.children.slice(0,16).map(function(c){return '<span dir="auto" class="'+(c.href?"":"nolink")+'" title="'+esc(c.href||"No address")+'">'+esc(c.label)+'</span>'}).join("")+(n.children.length>16?'<span>+'+(n.children.length-16)+' more</span>':'')+'</div>'}).join("")+'</div>'}).join("")
@@ -407,6 +578,8 @@ function paintDetail(scroll){
     +'<select id="fstate" aria-label="State"><option value="open"'+(state.filter.state==="open"?" selected":"")+'>To review</option><option value="filed"'+(state.filter.state==="filed"?" selected":"")+'>Filed to the board</option><option value="ignored"'+(state.filter.state==="ignored"?" selected":"")+'>Ignored</option><option value="noise"'+(state.filter.state==="noise"?" selected":"")+'>Not counted (not real problems)</option><option value="all"'+(state.filter.state==="all"?" selected":"")+'>Everything</option></select>'
     +'<select id="fvp" aria-label="Screen"><option value="">All screens</option>'+vps.map(function(x){return '<option'+(state.filter.vp===x?" selected":"")+'>'+esc(x)+'</option>'}).join("")+'</select>'
     +'<select id="flang" aria-label="Language"><option value="">All languages</option>'+langs.map(function(x){return '<option value="'+esc(x)+'"'+(state.filter.lang===x?" selected":"")+'>'+esc(x.toUpperCase())+'</option>'}).join("")+'</select>'
+    +(state.personasList.length?'<select id="frole" aria-label="Role"><option value="">All roles</option>'+state.personasList.map(function(p){return '<option value="'+esc(p.id)+'"'+(state.filter.role===p.id?" selected":"")+'>'+esc(p.name)+' view</option>'}).join("")+'</select>':'')
+    +'<select id="freview" aria-label="Review"><option value="">Any review state</option><option value="pending"'+(state.filter.review==="pending"?" selected":"")+'>Waiting for review</option><option value="approved"'+(state.filter.review==="approved"?" selected":"")+'>Approved</option><option value="rejected"'+(state.filter.review==="rejected"?" selected":"")+'>Rejected</option></select>'
     +'<input id="fq" type="search" placeholder="Search findings, pages, elements" value="'+esc(state.filter.q)+'" aria-label="Search"></div><div class="list" id="flist"></div>';
   if(state.checklist&&r.status==="done"){var tot={Passed:0,Failed:0,"Partly checked":0,"Needs a person":0,"Not checked":0};state.checklist.forEach(function(g){g.items.forEach(function(i){tot[i.status]++})});
     h+='<details class="ckl"><summary class="l" style="cursor:pointer">Launch Readiness Checklist <span class="ckc"><b class="ok">'+tot.Passed+' passed</b> <b class="bad">'+tot.Failed+' failed</b> <b class="part">'+tot["Partly checked"]+' partly checked</b> <b class="man">'+tot["Needs a person"]+' need a person</b></span></summary>'
@@ -417,7 +590,8 @@ function paintDetail(scroll){
   Array.prototype.forEach.call(d.querySelectorAll(".sc,.lr"),function(b){b.onclick=function(){state.filter.lens=b.getAttribute("data-lens");paintDetail()}});
   if($("crumbAll"))$("crumbAll").onclick=function(e){e.preventDefault();location.hash=""};
   Array.prototype.forEach.call(d.querySelectorAll("[data-trend]"),function(b){b.onclick=function(){var t=b.getAttribute("data-trend");state.filter.trend=state.filter.trend===t?"":t;paintDetail()}});
-  [["fsev","sev"],["fstate","state"],["fvp","vp"],["flang","lang"]].forEach(function(x){$(x[0]).onchange=function(){state.filter[x[1]]=this.value;paintList()}});
+  [["fsev","sev"],["fstate","state"],["fvp","vp"],["flang","lang"],["frole","role"],["freview","review"]].forEach(function(x){if($(x[0]))$(x[0]).onchange=function(){state.filter[x[1]]=this.value;paintList()}});
+  sbWire(r);
   $("fq").oninput=function(){state.filter.q=this.value.toLowerCase();paintList()};
   if($("cancel"))$("cancel").onclick=function(){api("/runs/"+r.id+"/cancel",{method:"POST"}).then(openRun)};
   if($("del"))$("del").onclick=function(){if(confirm("Delete run #"+r.id+" and its findings? Issues already filed stay on the board."))api("/runs/"+r.id,{method:"DELETE"}).then(function(){location.hash="";load()})};
@@ -427,16 +601,19 @@ function paintDetail(scroll){
 function linkify(t){return esc(t||"").replace(/(https?:\/\/[^\s,;)"'<&]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'})}
 // Export buttons follow the current view: with a category, severity, screen, language or search chosen, the files hold only that section.
 function paintExports(){var el=$("xps");if(!el||!state.cur)return;var f=state.filter,p=[];
-  ["lens","sev","trend","vp","lang","q"].forEach(function(k){if(f[k])p.push(k+"="+encodeURIComponent(f[k]))});if(f.state&&f.state!=="open"&&f.state!=="noise")p.push("state="+f.state);
+  ["lens","sev","trend","vp","lang","q"].forEach(function(k){if(f[k])p.push(k+"="+encodeURIComponent(f[k]))});if(f.role)p.push("persona="+encodeURIComponent(f.role));if(f.review==="approved")p.push("review=approved");if(f.state&&f.state!=="open"&&f.state!=="noise")p.push("state="+f.state);
   var qs=p.length?"?"+p.join("&"):"",lab=p.length?[f.lens?LENS[f.lens]:"",f.sev?f.sev[0].toUpperCase()+f.sev.slice(1):"",f.vp,f.lang?f.lang.toUpperCase():"",f.trend==="new"?"New":f.trend==="recurring"?"Still there":"",f.q?'"'+f.q+'"':""].filter(Boolean).join(", "):"";
   var u=A+"/runs/"+state.cur.id+"/export/";
   var sec='<select id="xsec" aria-label="Section to export" style="padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font-weight:700"><option value="">Whole report</option>'+Object.keys(LENS).map(function(k){return '<option value="'+k+'"'+(f.lens===k?" selected":"")+'>Section: '+esc(LENS[k])+'</option>'}).join("")+'</select>';
   el.innerHTML=sec+(lab?'<small>Export '+esc(lab)+':</small>':'<small>Export all:</small>')+'<a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a><a class="btn" href="'+u+'audit" download title="Independent QA audit workbook: dashboard, defect register, tests, links, images, data claims, journeys, coverage and release gates">⬇ QA Audit Workbook</a>';
+  if(state.cur.summary&&state.cur.summary.superbot){var pq=f.role?"?persona="+encodeURIComponent(f.role):"";el.insertAdjacentHTML("beforeend",'<a class="btn" href="'+u+'pdf'+pq+'" download>⬇ PDF Summary</a><a class="btn" href="'+u+'csv'+pq+'" download>⬇ CSV</a><a class="btn" href="'+u+'json" download>⬇ JSON</a><a class="btn p" href="'+u+'zip" download title="Every report, the audit workbook, role reports, proposals, figures checked and screenshots in one file">⬇ Complete Package (ZIP)</a>')}
   $("xsec").onchange=function(){state.filter.lens=this.value;paintDetail()}}
 function paintList(){
   var f=state.filter,q=f.q,list=state.findings.filter(function(x){
     if(f.lens&&x.lens!==f.lens)return false;if(f.sev&&x.severity!==f.sev)return false;if(f.state==="noise"){if(!x.noise)return false}else{if(f.state!=="all"&&x.state!==f.state)return false;if(f.state!=="all"&&x.noise)return false}if(f.trend&&x.trend!==f.trend)return false;
     if(f.vp&&(x.viewports||[]).indexOf(f.vp)<0)return false;if(f.lang&&(x.langs||[]).indexOf(f.lang)<0)return false;
+    if(f.role){var pr=state.personasList.filter(function(p){return p.id===f.role})[0];if(!pr||pr.ids.indexOf(x.id)<0)return false}
+    if(f.review&&(x.review||"pending")!==f.review)return false;
     if(q&&(x.title+" "+x.detail+" "+(x.pages||[]).join(" ")+" "+x.selector+" "+x.rule+" "+(x.x?x.x.head+" "+x.x.rows.map(function(r){return r.name+" "+r.url}).join(" "):"")).toLowerCase().indexOf(q)<0)return false;return true});
   paintExports();
   if(!list.length){$("flist").innerHTML='<div class="empty">'+(state.findings.length?"Nothing matches these filters.":state.cur.status==="done"?"The agents found no problems.":"Findings are listed here when the run finishes. Watch them appear live above.")+'</div>';return}
@@ -447,7 +624,7 @@ function paintList(){
     var link=function(u){return /^https?:/.test(u||"")?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u)+'</a>':esc(u||"")};
     return '<article class="f'+(x.state==="ignored"?" ignored":"")+(x.noise?" noise":"")+'">'
       +(x.has_shot?'<img class="shot" loading="lazy" src="'+A+'/shot/'+x.id+'" alt="Screenshot of: '+esc(P.head)+'" data-zoom="1">':'<div class="noshot">'+(x.rule==="page-error"||x.rule==="missing-translation"?"No screenshot: the page did not open":x.lens==="seo"||x.lens==="perf"||x.lens==="links"?"Measured in the page code or network, nothing to point at on screen":"No screenshot")+'</div>')
-      +'<div><div class="tags"><span class="sev '+x.severity+'">'+x.severity+'</span><span class="lens">'+(LENS[x.lens]||x.lens)+'</span>'+(P.owner?'<span class="owner">'+esc(P.owner)+'</span>':'')+(x.noise?'<span class="noisy">Not counted</span>':'')+(x.trend==="new"&&state.cur.compare&&state.cur.compare.prevRun?'<span class="trend">New</span>':x.trend==="recurring"?'<span class="trend recurring">Still there</span>':'')+(x.source==="ai"?'<span class="ai">AI'+(x.confidence?" "+Math.round(x.confidence*100)+"%":"")+'</span>':'')+'</div>'
+      +'<div><div class="tags"><span class="sev '+x.severity+'">'+x.severity+'</span><span class="lens">'+(LENS[x.lens]||x.lens)+'</span>'+(P.owner?'<span class="owner">'+esc(P.owner)+'</span>':'')+(x.noise?'<span class="noisy">Not counted</span>':'')+(x.source==="ai"||x.source==="persona"?'<span class="lens">'+(x.source==="persona"?"Persona":"AI")+(x.confidence!=null?" "+Math.round(x.confidence*100)+"%":"")+'</span>':'')+(x.verify?'<span class="vbadge '+(x.verify.status==="confirmed"?"confirmed":"nr")+'" title="'+esc(x.verify.how)+'">'+(x.verify.status==="confirmed"?"Re-checked":x.verify.status==="not-reproduced"?"Did not happen again":"Not re-checked")+'</span>':'')+(x.review==="approved"?'<span class="vbadge appr">Approved</span>':x.review==="rejected"?'<span class="vbadge rej">Rejected</span>':'')+(x.trend==="new"&&state.cur.compare&&state.cur.compare.prevRun?'<span class="trend">New</span>':x.trend==="recurring"?'<span class="trend recurring">Still there</span>':'')+(x.source==="ai"?'<span class="ai">AI'+(x.confidence?" "+Math.round(x.confidence*100)+"%":"")+'</span>':'')+'</div>'
       +'<h3 dir="auto">'+esc(P.head)+'</h3><div class="where">'+where+(seen?' · '+esc(seen):'')+'</div>'
       +(x.noise?'<p class="tech" style="margin:6px 0 0"><b>Why it is not counted:</b> '+esc(x.noise)+'</p>':'')
       +'<div class="plain">'+(P.meaning?'<div><b>What it means</b>'+esc(P.meaning)+'</div>':'')+(P.what?'<div dir="auto"><b>The problem found</b>'+linkify(P.what)+'</div>':'')+'</div>'
@@ -459,7 +636,12 @@ function paintList(){
       +'<div class="tech"><b>Technical details</b>'+linkify(P.technical||x.title)+(x.selector?'<br>Element: <code>'+esc(x.selector)+'</code>':'')+'<br>Check: <code>'+esc(x.rule)+'</code> · seen '+x.occurrences+' time'+(x.occurrences===1?"":"s")+(x.ref?' · Reference: '+esc(x.ref):'')+'</div>'
       +'</div></details>'
       +'<div class="acts">'+(x.issue_id?'<a class="btn s" href="/__review/work#i='+x.issue_id+'" target="_blank">'+esc(x.issue_code)+(x.issue_status?" · "+esc(x.issue_status.replace(/_/g," ")):"")+'</a>':x.state==="ignored"?'<button class="btn s" data-act="reopen" data-id="'+x.id+'">Bring Back</button>':'<button class="btn s p" data-act="file" data-id="'+x.id+'">File Issue</button><button class="btn s" data-act="ignore" data-id="'+x.id+'">Ignore</button>')
-      +(first?'<a class="btn s" href="'+esc(first.url)+'" target="_blank" rel="noopener">Open Page</a>':'')+'</div></div></article>'}).join("");
+      +(first?'<a class="btn s" href="'+esc(first.url)+'" target="_blank" rel="noopener">Open Page</a>':'')
+      +(x.review!=="approved"?'<button class="btn s" data-rv="approved" data-id="'+x.id+'">Approve</button>':'')+(x.review!=="rejected"?'<button class="btn s" data-rv="rejected" data-id="'+x.id+'">Reject</button>':'')+(x.review&&x.review!=="pending"?'<button class="btn s" data-rv="pending" data-id="'+x.id+'">Undo Review</button>':'')
+      +(x.verify&&x.verify.how?'<details class="tech" style="margin-top:6px"><summary>How it was re-checked</summary>'+esc(x.verify.how)+'</details>':'')+(x.evidence&&x.evidence.steps?'<details class="tech" style="margin-top:6px"><summary>Steps Super Bot took ('+x.evidence.steps.length+')</summary><ol>'+x.evidence.steps.map(function(st){return '<li>'+esc(st.action)+(st.label?' "'+esc(st.label)+'"':'')+(st.value?' = '+esc(st.value):'')+(st.error?' <b style="color:var(--red)">failed: '+esc(st.error)+'</b>':'')+'</li>'}).join("")+'</ol>'+(x.evidence.checks?'<table class="vt"><tr><th>Check</th><th>Correct answer</th><th>System shows</th></tr>'+x.evidence.checks.map(function(k){return '<tr><td>'+(k.pass?'OK ':'<b style="color:var(--red)">WRONG</b> ')+esc(k.name)+'</td><td>'+esc(k.expected)+'</td><td>'+esc(k.actual)+'</td></tr>'}).join("")+'</table>':'')+'</details>':'')
+      +(x.evidence&&x.evidence.sources?'<details class="tech" style="margin-top:6px"><summary>Sources checked</summary>'+x.evidence.sources.map(function(so){return (so.official?'<b>Official</b> ':'')+'<a href="'+esc(so.url)+'" target="_blank" rel="noopener">'+esc(so.url)+'</a>'}).join("<br>")+'</details>':'')
+      +'</div></div></article>'}).join("");
+  Array.prototype.forEach.call($("flist").querySelectorAll("[data-rv]"),function(b){b.onclick=function(){b.disabled=true;api("/findings/"+b.getAttribute("data-id")+"/review",{method:"POST",body:{decision:b.getAttribute("data-rv")}}).then(openRun).catch(function(e){alert(e.message);b.disabled=false})}});
   Array.prototype.forEach.call($("flist").querySelectorAll("[data-act]"),function(b){b.onclick=function(){
     var act=b.getAttribute("data-act"),id=b.getAttribute("data-id"),body={};
     if(act==="ignore"){var why=prompt("Why ignore this? It will stay ignored on future runs of this website.\n(e.g. false positive, intended design, won't fix)","");if(why===null)return;body.note=why}
@@ -534,5 +716,6 @@ load().then(openRun);
 })();
 </script>
 <script src="/__review/shell.js"></script>
+<div id="mdlRoot"></div>
 </body>
 </html>

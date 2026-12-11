@@ -119,7 +119,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background
 // Left: the website's structure (menu sections and pages) with each page's problem count. Right: the chosen page and its problems; each problem opens to its
 // screenshot, definition, what was found, why it matters, how to fix, who fixes it, every other page with the same problem (click to go there) and how to check.
 var A="/__review/api/admin/agents",SEV=["critical","high","medium","low"];
-var AREA={nav:"Menu And Navigation",visual:"Visual And Responsive",content:"Arabic, RTL And Content",links:"Links And Errors",seo:"Search And AI",a11y:"Accessibility",perf:"Speed"};
+var AREA={nav:"Menu And Navigation",visual:"Visual And Responsive",content:"Arabic, RTL And Content",links:"Links And Errors",seo:"Search And AI",a11y:"Accessibility",perf:"Speed",security:"Security And Privacy",business:"Business Workflows",accuracy:"Content Accuracy"};
 var S={run:null,F:[],health:null,lang:"en",page:"",area:"",sev:"",open:{},hosts:false,q:"",origin:""};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -266,7 +266,7 @@ function openInSpotfix(path){var sid=S.run.site_id;if(!sid){window.open(S.origin
   if(S.hosts){window.open("/__review/go?site="+sid+"&to="+encodeURIComponent(path),"_blank");return}
   api("/__review/api/sites/"+sid+"/select",{method:"POST",body:{}}).then(function(){window.open(path,"_blank")}).catch(function(e){alert(e.message)})}
 function paintExports(){var p=[];if(S.area)p.push("lens="+S.area);if(S.sev)p.push("sev="+S.sev);var qs=p.length?"?"+p.join("&"):"",u=A+"/runs/"+S.run.id+"/export/";
-  $("xps").innerHTML='<a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a><a class="btn" href="'+u+'audit" download>⬇ QA Audit Workbook</a>'}
+  $("xps").innerHTML='<a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a><a class="btn" href="'+u+'audit" download>⬇ QA Audit Workbook</a>'+(S.run&&S.run.summary&&S.run.summary.superbot?'<a class="btn" href="'+u+'pdf" download>⬇ PDF Summary</a><a class="btn" href="'+u+'zip" download>⬇ Complete Package</a>':'')}
 $("q").oninput=function(){S.q=this.value.toLowerCase().trim();paintTree()};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){var lb=document.querySelector(".lb");if(lb)lb.remove()}});
 window.addEventListener("hashchange",function(){readHash();if(S.run)paintAll()});

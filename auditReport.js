@@ -11,7 +11,7 @@ const E = require('./explain');
 
 const SEVS = E.SEV, P = { critical: 'P0 Critical', high: 'P1 High', medium: 'P2 Medium', low: 'P3 Low' };
 const STATUS = ['Open', 'Confirmed', 'Requires Verification', 'Requires Business Decision', 'Blocked', 'Assigned', 'In Progress', 'Vendor Claims Fixed', 'Ready for Retest', 'Retest Passed', 'Retest Failed', 'Reopened', 'Deferred', 'Accepted Risk', 'Closed'];
-const DIM = { nav: 'Navigation and link integrity', visual: 'Visual, layout and responsive', content: 'Content, editorial and Arabic/English', links: 'Functional correctness and technical stability', seo: 'SEO and discoverability', a11y: 'Accessibility', perf: 'Performance' };
+const DIM = { nav: 'Navigation and link integrity', visual: 'Visual, layout and responsive', content: 'Content, editorial and Arabic/English', links: 'Functional correctness and technical stability', seo: 'SEO and discoverability', a11y: 'Accessibility', perf: 'Performance', security: 'Security and privacy (passive)', business: 'Business workflows (persona tasks)', accuracy: 'Content accuracy (web validation)' };
 // Weights from the audit brief, folded onto the dimensions the agents test. Data accuracy, information architecture, image relevance
 // and journey completeness are judged by people; they are listed as not tested and the score is marked provisional.
 const WEIGHT = { links: 17, nav: 12, content: 15, visual: 14, a11y: 4, perf: 3, seo: 0 };

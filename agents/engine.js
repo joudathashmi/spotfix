@@ -943,4 +943,4 @@ async function runAudit(job, hooks = {}) {
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
 
-module.exports = { runAudit, VIEWPORTS };
+module.exports = { runAudit, VIEWPORTS, Findings, normUrl, pathOf };

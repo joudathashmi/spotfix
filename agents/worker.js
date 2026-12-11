@@ -4,6 +4,8 @@
 // optional WORKER_NAME, POLL_SECONDS (default 5), CHROME_PATH.
 const os = require('os');
 const { runAudit } = require('./engine');
+const superbot = require('./superbot');
+const { Meter } = require('./llm');
 
 const BASE = (process.env.SPOTFIX_URL || 'http://localhost:3000').replace(/\/+$/, '') + '/__review/agentapi';
 const TOKEN = process.env.AGENT_TOKEN || '';
@@ -28,10 +30,11 @@ let activeBase = null; // set while a run is in progress, so we can hand it back
 async function runJob(job) {
   log('run', job.org + '/' + job.id, job.startUrl);
   const base = '/runs/' + job.org + '/' + job.id; activeBase = base;
-  let cancel = false, sending = Promise.resolve();
+  let cancel = false, pause = false, sending = Promise.resolve();
   const hooks = {
     shouldStop: () => cancel,
-    onProgress: p => { sending = sending.then(() => api(base + '/progress', { progress: p }, 2).then(r => { if (r && r.cancel) cancel = true; }).catch(e => log('progress', e.message))); },
+    shouldPause: () => pause,
+    onProgress: p => { sending = sending.then(() => api(base + '/progress', { progress: p }, 2).then(r => { if (r && r.cancel) cancel = true; if (r && r.pause) pause = true; }).catch(e => log('progress', e.message))); },
     log: m => log(job.id, m),
     // Live view: frames from each browser and findings as they appear. Frames are sent only while someone watches.
     wantFrames: () => watching,
@@ -41,15 +44,42 @@ async function runJob(job) {
       .then(r => { watching = !!(r && r.watch); }).catch(() => {}); },
   };
   let watching = true; const busy = {};
-  // Keep the heartbeat going even during long single steps.
+  // Findings of one stage are sent together; the first batch replaces anything an earlier attempt of the same stage sent.
+  const sendFindings = async (stage, findings) => {
+    const list = findings.map(f => Object.assign({}, f, { stage, shot: f.shot ? (Buffer.isBuffer(f.shot) ? f.shot.toString('base64') : f.shot) : null }));
+    if (!list.length) return api(base + '/findings', { findings: [], stage, reset: true });
+    for (let i = 0; i < list.length; i += 15) await api(base + '/findings', { findings: list.slice(i, i + 15), stage, reset: i === 0 });
+  };
   const beat = setInterval(() => hooks.onProgress({ phase: 'Working', heartbeat: true }), 60000);
   try {
-    const result = await runAudit(Object.assign({}, job.config, { startUrl: job.startUrl }), hooks);
-    await sending;
-    const list = result.findings.map(f => Object.assign({}, f, { shot: f.shot ? f.shot.toString('base64') : null }));
-    for (let i = 0; i < list.length; i += 15) await api(base + '/findings', { findings: list.slice(i, i + 15) });
-    await api(base + '/finish', { summary: result.summary });
-    log('done', job.id, result.findings.length, 'findings in', Math.round(result.summary.durationMs / 1000), 's');
+    const cp = (job.config && job.config.checkpoint) || { stages: {}, data: {} };
+    // One spending meter for the whole run (page reviews during the audit and every Super Bot stage), carried over a pause.
+    const sbc = job.config && job.config.superbot;
+    if (sbc && sbc.enabled && job.config.ai) { job.config.ai.meter = new Meter(sbc.spendCap || 0); if (cp.data && cp.data.spent) job.config.ai.meter.spent = +cp.data.spent || 0; }
+    let audit = null, summary = cp.data && cp.data.auditSummary;
+    if (!(cp.stages && cp.stages.audit && cp.stages.audit.done)) {
+      audit = await runAudit(Object.assign({}, job.config, { startUrl: job.startUrl }), hooks);
+      await sending; summary = audit.summary;
+      await sendFindings('audit', audit.findings);
+      await api(base + '/checkpoint', { stage: 'audit', data: { auditSummary: summary } });
+    } else log('resuming run', job.id, 'after the website audit');
+    const sb = job.config && job.config.superbot;
+    if (sb && sb.enabled && !cancel) {
+      if (pause) { await api(base + '/finish', { summary, paused: true }); log('paused', job.id); return; }
+      const result = await superbot.run(job, audit || { summary }, Object.assign({}, hooks, {
+        onStage: async (stage, findings, state, extra) => {
+          await sendFindings(stage, findings);
+          if (extra && extra.proposals) for (let i = 0; i < extra.proposals.length || i === 0; i += 40) await api(base + '/proposals', { proposals: extra.proposals.slice(i, i + 40), reset: i === 0 });
+          await api(base + '/checkpoint', { stage, data: { out: state.out, notes: state.notes, spent: state.spent } });
+        },
+        allFindings: async () => (await api(base + '/state', {})).findings || [],
+        onVerify: async map => api(base + '/verify', { verify: map }),
+      }));
+      summary = Object.assign({}, summary, { superbot: result.superbot });
+      if (result.paused && !cancel) { await api(base + '/finish', { summary, paused: true }); log('paused', job.id); return; }
+    }
+    await api(base + '/finish', { summary });
+    log('done', job.id, audit ? audit.findings.length + ' audit findings' : 'resumed', 'in', Math.round(((summary && summary.durationMs) || 0) / 1000), 's');
   } catch (e) {
     log('failed', job.id, e.stack || e.message);
     await api(base + '/finish', { error: String(e.message || e).slice(0, 900) }).catch(() => {});

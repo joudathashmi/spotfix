@@ -7,11 +7,12 @@ const crypto = require('crypto');
 
 module.exports = function setupAgents(d) {
   const { q, inOrg, ORGS, ST, P, json, send, readJson, str, audit, notify, triageSoon, rulesSoon, setting, aiConfig, slaDays, defaultProject, code, guard, addSite } = d;
-  const LENSES = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf'];
+  const LENSES = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf', 'security', 'business', 'accuracy'];
+  const SB = require('./superbotHub')(d); // Super Bot: own AI keys, personas, proposals, review, pause and resume, extra exports
   const MAX_ATTEMPTS = 4; // how many times a run may be (re)started before it is given up as failed
   const VIEWPORTS = ['wide', 'desktop', 'laptop', 'laptop-s', 'tablet', 'mobile', 'phone-s'];
   const SEV = ['critical', 'high', 'medium', 'low'], sevOk = (s, min) => SEV.indexOf(s) >= 0 && SEV.indexOf(s) <= SEV.indexOf(min);
-  const TYPE_OF = { nav: 'functional', visual: 'design', content: 'content', links: 'functional', seo: 'functional', a11y: 'design', perf: 'functional' };
+  const TYPE_OF = { nav: 'functional', visual: 'design', content: 'content', links: 'functional', seo: 'functional', a11y: 'design', perf: 'functional', security: 'functional', business: 'functional', accuracy: 'content' };
   let lastPoll = 0, lastWorker = '';
   // Live view, kept in memory only: the latest frame from each agent's browser and the findings as they appear.
   const LIVE = new Map(); // 'org:run' -> { slots: {n: {frame, meta, at}}, events: [], viewedAt, n }
@@ -37,7 +38,9 @@ module.exports = function setupAgents(d) {
         by_user INT REFERENCES users(id) ON DELETE SET NULL, at TIMESTAMPTZ NOT NULL DEFAULT now(), note TEXT NOT NULL DEFAULT '', PRIMARY KEY (site_id, fp));
       CREATE TABLE IF NOT EXISTS agent_schedules (id SERIAL PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), created_by INT REFERENCES users(id) ON DELETE SET NULL,
         site_id INT REFERENCES sites(id) ON DELETE CASCADE, start_url TEXT NOT NULL, config JSONB NOT NULL DEFAULT '{}', every_hours INT NOT NULL DEFAULT 24, next_at TIMESTAMPTZ NOT NULL,
-        active BOOLEAN NOT NULL DEFAULT TRUE, last_run INT);`);
+        active BOOLEAN NOT NULL DEFAULT TRUE, last_run INT);
+      ALTER TABLE agent_schedules ADD COLUMN IF NOT EXISTS secrets TEXT NOT NULL DEFAULT '';`);
+    await SB.initDb();
   }
 
   // ----- validation of a sweep request (from the page, or from a schedule) -----
@@ -66,15 +69,15 @@ module.exports = function setupAgents(d) {
     if (!raw) throw Object.assign(new Error('Enter the address to test.'), { code: 400 });
     let start; try { start = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); } catch { throw Object.assign(new Error('That is not a valid address. Include https://'), { code: 400 }); }
     if (!/^https?:$/.test(start.protocol)) throw Object.assign(new Error('Only http and https addresses can be tested.'), { code: 400 });
-    if (guard.privateName(start.hostname) || !(await guard.publicHost(start.hostname))) throw Object.assign(new Error('The website must be on a public address.'), { code: 400 });
+    if ((guard.privateName(start.hostname) && !process.env.ALLOW_PRIVATE) || !(await guard.publicHost(start.hostname))) throw Object.assign(new Error('The website must be on a public address.'), { code: 400 });
     start.hash = '';
     let site = chosen && chosen.url.origin === start.origin ? chosen : [...ST().SITES.values()].find(x => x.url.origin === start.origin);
     let added = false;
     if (!site) { site = await addSite(start.origin, me, req); added = true; }
     return { site, url: start.href, added };
   }
-  async function enqueue(siteId, url, config, userId, scheduleId) {
-    return (await q('INSERT INTO agent_runs (created_by, site_id, start_url, config, schedule_id) VALUES ($1,$2,$3,$4,$5) RETURNING id', [userId, siteId, url, JSON.stringify(config), scheduleId || null])).rows[0].id;
+  async function enqueue(siteId, url, config, userId, scheduleId, secrets) {
+    return (await q('INSERT INTO agent_runs (created_by, site_id, start_url, config, schedule_id, secrets) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [userId, siteId, url, JSON.stringify(config), scheduleId || null, secrets || ''])).rows[0].id;
   }
 
   // ----- filing a finding to the issue board -----
@@ -195,17 +198,19 @@ module.exports = function setupAgents(d) {
           if (!r) return null;
           const cfg = r.config || {}, ai = cfg.ai ? await aiConfig() : null;
           const ignore = (await q("SELECT fp FROM agent_memory WHERE site_id = $1 AND decision = 'ignored'", [r.site_id || 0])).rows.map(x => x.fp);
-          return { org: o.id, id: r.id, startUrl: r.start_url, config: Object.assign({}, cfg, { ai: ai ? { provider: ai.provider, base: ai.base, model: ai.model, key: ai.key } : null, ignore }) };
+          const conf = Object.assign({}, cfg, { ai: ai ? { provider: ai.provider, base: ai.base, model: ai.model, key: ai.key } : null, ignore });
+          return { org: o.id, id: r.id, startUrl: r.start_url, config: await SB.jobConfig(r, conf) };
         });
         if (job) return json(res, 200, { job });
       }
       return json(res, 200, { job: null });
     }
-    const m = /^\/runs\/(\d+)\/(\d+)\/(progress|findings|finish|frame|event|relinquish)$/.exec(p); if (!m) return json(res, 404, { error: 'Not found.' });
+    const m = /^\/runs\/(\d+)\/(\d+)\/(progress|findings|finish|frame|event|relinquish|checkpoint|proposals|state|verify)$/.exec(p); if (!m) return json(res, 404, { error: 'Not found.' });
     const org = ORGS.get(+m[1]); if (!org) return json(res, 404, { error: 'Not found.' });
     return inOrg(org.id, async () => {
-      const id = +m[2], run = (await q('SELECT id, status, cancel FROM agent_runs WHERE id = $1', [id])).rows[0];
+      const id = +m[2], run = (await q('SELECT id, status, cancel, pause FROM agent_runs WHERE id = $1', [id])).rows[0];
       if (!run) return json(res, 404, { error: 'Not found.' });
+      if (['checkpoint', 'proposals', 'state', 'verify'].includes(m[3])) return json(res, 200, await SB.worker(m[3], id, b));
       if (m[3] === 'frame' || m[3] === 'event') {
         const L = liveOf(org.id, id), watch = Date.now() - L.viewedAt < 25000;
         if (m[3] === 'frame') { const slot = Math.max(0, Math.min(7, parseInt(b.meta && b.meta.slot, 10) || 0)); if (typeof b.frame === 'string' && b.frame.length < 3e6) L.slots[slot] = { frame: Buffer.from(b.frame, 'base64'), meta: b.meta || {}, at: Date.now() }; }
@@ -214,16 +219,18 @@ module.exports = function setupAgents(d) {
       }
       if (m[3] === 'progress') { lastPoll = Date.now();
         if (b.progress && b.progress.heartbeat) await q("UPDATE agent_runs SET heartbeat = now() WHERE id = $1 AND status = 'running'", [id]);
-        else await q("UPDATE agent_runs SET heartbeat = now(), progress = $1 WHERE id = $2 AND status = 'running'", [JSON.stringify(b.progress || {}), id]); return json(res, 200, { cancel: run.cancel || run.status !== 'running' }); }
+        else await q("UPDATE agent_runs SET heartbeat = now(), progress = $1 WHERE id = $2 AND status = 'running'", [JSON.stringify(b.progress || {}), id]); return json(res, 200, { cancel: run.cancel || run.status !== 'running', pause: !!run.pause }); }
       if (m[3] === 'findings') {
         const list = Array.isArray(b.findings) ? b.findings.slice(0, 50) : [];
+        const stage = str(b.stage, 30) || 'audit';
+        if (b.reset) await q('DELETE FROM agent_findings WHERE run_id = $1 AND stage = $2', [id, stage]);
         for (const f of list) {
           const shot = typeof f.shot === 'string' && f.shot.length < 4e6 ? Buffer.from(f.shot, 'base64') : null;
-          await q(`INSERT INTO agent_findings (run_id, fp, rule, lens, severity, title, detail, why, fix, ref, url, path, viewport, lang, selector, pages, viewports, langs, occurrences, evidence, source, confidence, shot, state)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)`,
+          await q(`INSERT INTO agent_findings (run_id, fp, rule, lens, severity, title, detail, why, fix, ref, url, path, viewport, lang, selector, pages, viewports, langs, occurrences, evidence, source, confidence, shot, state, stage)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
             [id, str(f.fp, 40), str(f.rule, 80), LENSES.includes(f.lens) ? f.lens : 'visual', SEV.includes(f.severity) ? f.severity : 'medium', str(f.title, 400) || 'Finding', str(f.detail, 3000), str(f.why, 1000), str(f.fix, 2000), str(f.ref, 600),
              str(f.url, 2000), str(f.path, 1000), str(f.viewport, 40), str(f.lang, 10), str(f.selector, 2000), JSON.stringify((f.pages || []).slice(0, 300).map(x => str(x, 400))), JSON.stringify((f.viewports || []).slice(0, 6)), JSON.stringify((f.langs || []).slice(0, 4)),
-             Math.min(+f.occurrences || 1, 1e6), JSON.stringify(f.evidence || {}).length < 60000 ? JSON.stringify(f.evidence || {}) : '{"note":"too large"}', f.source === 'ai' ? 'ai' : 'rules', Number.isFinite(+f.confidence) && f.confidence !== null ? +f.confidence : null, shot, f.ignored ? 'ignored' : 'open']);
+             Math.min(+f.occurrences || 1, 1e6), JSON.stringify(f.evidence || {}).length < 60000 ? JSON.stringify(f.evidence || {}) : '{"note":"too large"}', ['ai', 'persona'].includes(f.source) ? f.source : 'rules', Number.isFinite(+f.confidence) && f.confidence !== null ? +f.confidence : null, shot, f.ignored ? 'ignored' : 'open', stage]);
         }
         await q('UPDATE agent_runs SET heartbeat = now() WHERE id = $1', [id]);
         return json(res, 200, { ok: true, saved: list.length });
@@ -238,6 +245,11 @@ module.exports = function setupAgents(d) {
         return json(res, 200, { ok: true });
       }
       // finish
+      if (b.paused && !b.error && !run.cancel) {
+        await q("UPDATE agent_runs SET status = 'paused', summary = $1, heartbeat = now() WHERE id = $2", [JSON.stringify(b.summary || null), id]);
+        const cr = (await q('SELECT created_by FROM agent_runs WHERE id = $1', [id])).rows[0]; if (cr && cr.created_by) await notify(cr.created_by, null, 'agent', 'Run #' + id + ' is paused. Resume it to continue from the last finished stage.', P + '/agents#run=' + id);
+        return json(res, 200, { ok: true });
+      }
       const status = b.error ? 'failed' : run.cancel ? 'cancelled' : 'done';
       await q('UPDATE agent_runs SET status = $1, finished_at = now(), summary = $2, error = $3, heartbeat = now() WHERE id = $4', [status, JSON.stringify(b.summary || null), str(b.error, 1000), id]);
       if (status !== 'failed') await afterRun(id).catch(e => console.error('agents after-run', e.message));
@@ -257,35 +269,41 @@ module.exports = function setupAgents(d) {
       const busy = (await q("SELECT 1 FROM agent_runs WHERE schedule_id = $1 AND status IN ('queued','running')", [s.id])).rows[0];
       await q("UPDATE agent_schedules SET next_at = now() + (every_hours || ' hours')::interval WHERE id = $1", [s.id]);
       if (busy || !ST().SITES.get(s.site_id)) continue;
-      const id = await enqueue(s.site_id, s.start_url, s.config, s.created_by, s.id);
+      const id = await enqueue(s.site_id, s.start_url, s.config, s.created_by, s.id, s.secrets);
       await q('UPDATE agent_schedules SET last_run = $1 WHERE id = $2', [id, s.id]);
     }
   }
 
   // ----- administrator API: /api/admin/agents/... -----
-  const RUN_COLS = `r.id, r.created_at, r.site_id, r.start_url, r.config, r.status, r.progress, r.summary, r.compare, r.error, r.started_at, r.finished_at, r.schedule_id, r.cancel,
+  const RUN_COLS = `r.id, r.created_at, r.site_id, r.start_url, r.config, r.status, r.progress, r.summary, r.compare, r.error, r.started_at, r.finished_at, r.schedule_id, r.cancel, r.pause, (r.checkpoint->'stages') AS stages_done,
     (SELECT display_name FROM users WHERE id = r.created_by) AS by_name, (SELECT name FROM sites WHERE id = r.site_id) AS site_name,
     (SELECT json_object_agg(severity, n) FROM (SELECT severity, count(*)::int AS n FROM agent_findings WHERE run_id = r.id AND state <> 'ignored' GROUP BY severity) x) AS live_counts,
-    (SELECT count(*)::int FROM agent_findings WHERE run_id = r.id AND state = 'filed') AS filed`;
+    (SELECT count(*)::int FROM agent_findings WHERE run_id = r.id AND state = 'filed') AS filed,
+    (SELECT count(*)::int FROM agent_proposals WHERE run_id = r.id) AS proposals,
+    (SELECT json_object_agg(review, n) FROM (SELECT review, count(*)::int AS n FROM agent_findings WHERE run_id = r.id AND state <> 'ignored' GROUP BY review) y) AS reviews`;
   const F_COLS = `f.id, f.run_id, f.fp, f.rule, f.lens, f.severity, f.title, f.detail, f.why, f.fix, f.ref, f.url, f.path, f.viewport, f.lang, f.selector, f.pages, f.viewports, f.langs, f.occurrences, f.evidence, f.source, f.confidence,
-    (f.shot IS NOT NULL) AS has_shot, f.state, f.issue_id, f.trend, (SELECT status FROM issues WHERE id = f.issue_id) AS issue_status`;
+    (f.shot IS NOT NULL) AS has_shot, f.state, f.issue_id, f.trend, (SELECT status FROM issues WHERE id = f.issue_id) AS issue_status,
+    f.stage, f.verify, f.review, f.reviewed_at, f.review_note, (SELECT display_name FROM users WHERE id = f.reviewed_by) AS reviewed_name`;
   async function admin(req, res, u, ap, me, m) {
     let mt;
+    const handled = await SB.admin(req, res, u, ap, me, m); if (handled !== false) return handled;
     if (ap === '/agents' && m === 'GET') {
       const runs = (await q(`SELECT ${RUN_COLS} FROM agent_runs r ORDER BY r.id DESC LIMIT 60`)).rows;
       const schedules = (await q(`SELECT s.*, (SELECT name FROM sites WHERE id = s.site_id) AS site_name FROM agent_schedules s ORDER BY s.id`)).rows;
       const sites = [...ST().SITES.values()].map(s => ({ id: s.id, name: s.name, origin: s.url.origin }));
-      return json(res, 200, { runs, schedules, sites, worker: { online: Date.now() - lastPoll < 90e3, lastSeen: lastPoll ? new Date(lastPoll).toISOString() : null, name: lastWorker, configured: !!TOKEN() }, aiReady: !!(await aiConfig()) });
+      const keys = (await q('SELECT id, name, provider, model, key_hint, last_check FROM agent_keys ORDER BY id')).rows;
+      return json(res, 200, { runs, schedules, sites, keys, worker: { online: Date.now() - lastPoll < 90e3, lastSeen: lastPoll ? new Date(lastPoll).toISOString() : null, name: lastWorker, configured: !!TOKEN() }, aiReady: !!(await aiConfig()) });
     }
     if (ap === '/agents/runs' && m === 'POST') {
       const b = await readJson(req); const { site, url, added } = await siteAndUrl(b, me, req); const cfg = cleanConfig(b);
       if (cfg.ai && !(await aiConfig())) cfg.ai = false;
-      const id = await enqueue(site.id, url, cfg, me.id, null);
+      const sbc = await SB.cleanSuperbot(b); if (sbc.config) { cfg.superbot = sbc.config; cfg.ai = true; }
+      const id = await enqueue(site.id, url, cfg, me.id, null, sbc.secrets);
       let schedule = null;
       const every = { daily: 24, weekly: 168, twice: 12 }[b.repeat];
-      if (every) schedule = (await q("INSERT INTO agent_schedules (created_by, site_id, start_url, config, every_hours, next_at, last_run) VALUES ($1,$2,$3,$4,$5, now() + ($5 || ' hours')::interval, $6) RETURNING id", [me.id, site.id, url, JSON.stringify(cfg), every, id])).rows[0].id;
+      if (every) schedule = (await q("INSERT INTO agent_schedules (created_by, site_id, start_url, config, every_hours, next_at, last_run, secrets) VALUES ($1,$2,$3,$4,$5, now() + ($5 || ' hours')::interval, $6, $7) RETURNING id", [me.id, site.id, url, JSON.stringify(cfg), every, id, sbc.secrets || ''])).rows[0].id;
       await q('UPDATE agent_runs SET schedule_id = $1 WHERE id = $2', [schedule, id]);
-      audit(req, me, 'agents_run', 'Run #' + id, url + ' · ' + cfg.maxPages + ' pages · ' + cfg.viewports.join(',') + ' · ' + cfg.lenses.join(',') + (schedule ? ' · repeats every ' + every + ' h' : ''));
+      audit(req, me, 'agents_run', 'Run #' + id, url + ' · ' + cfg.maxPages + ' pages · ' + cfg.viewports.join(',') + ' · ' + cfg.lenses.join(',') + (cfg.superbot ? ' · Super Bot: ' + (cfg.superbot.personas.join(',') || 'no personas') + ', cap $' + cfg.superbot.spendCap : '') + (schedule ? ' · repeats every ' + every + ' h' : ''));
       return json(res, 200, { id, schedule, site_id: site.id, site_added: added, site_name: site.name });
     }
     if ((mt = /^\/agents\/runs\/(\d+)$/.exec(ap)) && m === 'GET') {
@@ -294,7 +312,9 @@ module.exports = function setupAgents(d) {
       // Plain words for every finding (full addresses, how to reach the page, what it means), noise set apart, and the verdict.
       let health = null; try { const X = require('./explain').prepare(run, findings, { state: 'all' }); health = X.health; } catch (e) { console.error('explain', e.message); }
       let checklist = null; try { checklist = require('./agents/checklist').evaluate(findings.filter(f => !f.noise), ((run.summary || {}).lenses) || (run.config || {}).lenses); } catch {}
-      return json(res, 200, { run, checklist, health, findings: findings.map(f => Object.assign(f, { issue_code: f.issue_id ? code(f.issue_id) : null })) });
+      let personas = []; try { personas = SB.personaSummary(run, findings); } catch (e) { console.error('personas', e.message); }
+      if (run.config && run.config.superbot) run.config = Object.assign({}, run.config, { superbot: Object.assign({}, run.config.superbot, { customPersonas: undefined }) });
+      return json(res, 200, { run, checklist, health, personas, findings: findings.map(f => Object.assign(f, { issue_code: f.issue_id ? code(f.issue_id) : null })) });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/live$/.exec(ap)) && m === 'GET') {
       const id = +mt[1], run = (await q('SELECT status, progress, started_at FROM agent_runs WHERE id = $1', [id])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
@@ -327,13 +347,19 @@ module.exports = function setupAgents(d) {
       const run = (await q('SELECT * FROM agent_runs WHERE id = $1', [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
       if (run.status !== 'done') return json(res, 400, { error: 'The report is ready when the run has finished.' });
       // A section of the run can be exported on its own: the same filters as the run screen (area, severity, state, trend, screen, language, search).
-      const sp = u.searchParams, all = sp.get('all') === '1', LENS_OK = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf'];
+      const sp = u.searchParams, all = sp.get('all') === '1', LENS_OK = LENSES;
       const filter = { lens: LENS_OK.includes(sp.get('lens')) ? sp.get('lens') : '', sev: SEV.includes(sp.get('sev')) ? sp.get('sev') : '', state: all ? 'all' : (['open', 'filed', 'ignored', 'all'].includes(sp.get('state')) ? sp.get('state') : ''),
         trend: ['new', 'recurring'].includes(sp.get('trend')) ? sp.get('trend') : '', vp: str(sp.get('vp') || '', 40), lang: str(sp.get('lang') || '', 5), q: str(sp.get('q') || '', 100) };
       if (filter.state === 'open') filter.state = ''; // "to review" on screen means everything not ignored in a report
-      const fs_ = (await q(`SELECT f.*, CASE WHEN f.issue_id IS NOT NULL THEN 'ISS-' || lpad(f.issue_id::text, 4, '0') END AS issue_code FROM agent_findings f WHERE f.run_id = $1 ORDER BY f.id`, [run.id])).rows;
+      let fs_ = (await q(`SELECT f.*, CASE WHEN f.issue_id IS NOT NULL THEN 'ISS-' || lpad(f.issue_id::text, 4, '0') END AS issue_code FROM agent_findings f WHERE f.run_id = $1 ORDER BY f.id`, [run.id])).rows;
+      // Super Bot sections: one role's report, only approved findings, or only what the re-check confirmed.
+      const persona = str(sp.get('persona') || '', 40), review = sp.get('review'), verified = sp.get('verified') === '1';
+      if (persona) { const PL = require('./agents/personas'), pk = PL.byId(persona, ((run.config || {}).superbot || {}).customPersonas); if (pk) { fs_ = fs_.filter(f => PL.personasFor(f, [pk]).includes(pk.id)); filter.persona = pk.name; } }
+      if (review === 'approved') { fs_ = fs_.filter(f => f.review === 'approved'); filter.review = 'approved'; }
+      if (verified) { fs_ = fs_.filter(f => !f.verify || f.verify.status === 'confirmed'); filter.verified = true; }
       const R = require('./agentsReport'), kind = mt[2];
-      const buf = kind === 'docx' ? await R.toDocx(run, fs_, filter) : kind === 'pptx' ? await R.toPptx(run, fs_, filter) : await R.toXlsx(run, fs_, filter);
+      const extra = { proposals: (await q('SELECT p.*, (SELECT display_name FROM users WHERE id = p.decided_by) AS decided_name FROM agent_proposals p WHERE run_id = $1 ORDER BY page, id', [run.id])).rows };
+      const buf = kind === 'docx' ? await R.toDocx(run, fs_, filter, extra) : kind === 'pptx' ? await R.toPptx(run, fs_, filter, extra) : await R.toXlsx(run, fs_, filter, extra);
       let h = 'site'; try { h = new URL(run.start_url).host.replace(/[^a-z0-9.-]/gi, ''); } catch {}
       const sec = require('./explain').describeFilter(filter).replace(/[^A-Za-z0-9 ,.-]+/g, ' ').replace(/,/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
       const name = 'Spotfix Test Report ' + h + ' Run ' + run.id + (sec ? ' ' + sec : '') + '.' + kind;

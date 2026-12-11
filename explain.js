@@ -7,8 +7,8 @@
 // Used by the run screen (agentsHub.js) and by the Word, PowerPoint and Excel exports (agentsReport.js).
 
 const SEV = ['critical', 'high', 'medium', 'low'];
-const AREA = { nav: 'Menu And Navigation', visual: 'Visual And Responsive', content: 'Arabic, RTL And Content', links: 'Links And Errors', seo: 'Search And AI Discoverability', a11y: 'Accessibility', perf: 'Speed' };
-const OWNER = { server: 'Server and hosting team', dev: 'Website developer', content: 'Content team', seo: 'SEO and marketing team', design: 'Design team' };
+const AREA = { nav: 'Menu And Navigation', visual: 'Visual And Responsive', content: 'Arabic, RTL And Content', links: 'Links And Errors', seo: 'Search And AI Discoverability', a11y: 'Accessibility', perf: 'Speed', security: 'Security And Privacy', business: 'Business Workflows', accuracy: 'Content Accuracy' };
+const OWNER = { server: 'Server and hosting team', dev: 'Website developer', content: 'Content team', seo: 'SEO and marketing team', design: 'Design team', security: 'Security team', finance: 'Finance system developer and finance team', data: 'Data owner and content team', privacy: 'Data protection officer and website developer' };
 const LANG_NAME = { en: 'English', ar: 'Arabic' };
 
 // What an HTTP status means, for people who do not know the numbers.
@@ -136,11 +136,26 @@ const named = (ctx, t, url) => String(t || '').replace(/(^|[\s("'])(\/(?:en|ar)(
 const fullify = (ctx, t) => String(t || '').replace(/(^|[\s("'→:])(\/\/?[a-z0-9-]+(?:\.[a-z0-9-]+)+\/[^\s,;)"']*)/gi, (m, a, p) => a + full(ctx, p)).replace(/(^|[\s("'→:])(\/(?:en|ar)(?:\/[^\s,;)"']*)?|\/[\w.-]+\.(?:txt|xml))(?=$|[\s,;)"'.])/g, (m, a, p) => a + full(ctx, p));
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const OWNER_RULE = { 'server-unstable': 'server', 'rtl-align': 'dev', 'ar-broken': 'content', 'ar-mixed': 'content', 'ar-punctuation': 'content', 'ai-translation': 'content', 'heading-hierarchy': 'design', 'line-length': 'design', 'line-height': 'design', 'sticky-tall': 'design', 'https-redirect': 'server', 'mixed-content': 'dev', 'soft-404': 'dev', 'favicon-missing': 'dev', 'anchor-missing': 'dev' };
-const ownerOfLens = { nav: 'dev', visual: 'dev', content: 'content', links: 'dev', seo: 'seo', a11y: 'dev', perf: 'dev' };
+const ownerOfLens = { nav: 'dev', visual: 'dev', content: 'content', links: 'dev', seo: 'seo', a11y: 'dev', perf: 'dev', security: 'security', business: 'finance', accuracy: 'data' };
 
 
 // What a check means, in words anyone can follow, before any "why it matters". Keyed by rule (axe rules by id).
 const MEANING = {
+  'sec-headers': 'Security headers are short instructions the server sends with every page, telling the browser how to protect the visitor: always use the encrypted connection, refuse scripts from unknown places, and do not let other sites show this site inside a frame.',
+  'sec-exposed-file': 'Some files on a web server are for the server only: settings, passwords, source code history. They must never be downloadable. Here one of them answers to anyone who asks for its address.',
+  'sec-cookies': 'Cookies are small notes the site stores in the visitor\'s browser, such as the login session. Three settings protect them: Secure (only sent over encryption), HttpOnly (scripts cannot read it) and SameSite (other sites cannot use it).',
+  'sec-cert': 'The security certificate proves the site is who it says it is and makes the connection encrypted. Browsers block sites whose certificate is invalid or expired.',
+  'consent-before-tracking': 'Analytics and advertising tools record what visitors do. Saudi Arabia\'s Personal Data Protection Law (PDPL) expects visitors to agree before non-essential tracking starts.',
+  'privacy-notice-missing': 'A privacy notice tells visitors what personal data the site collects, why, and how to contact the organisation about it. PDPL requires it.',
+  'claim-wrong': 'Super Bot looked up this figure on the internet, starting with official sources (Saudi government sites, GASTAT, SAMA, IMF, World Bank). The official source gives a different value for the same thing.',
+  'claim-outdated': 'Super Bot found an official source for this figure, but a newer official value has since been published.',
+  'claim-unverified': 'Super Bot searched for an official source for each of these figures and could not find one. That does not mean they are wrong, only that a person must confirm them.',
+  'acct-wrong': 'Super Bot did this task as the role would, in the test environment, then compared what the system showed with the correct answer worked out by fixed accounting rules (not by AI).',
+  'acct-control': 'An accounting system must refuse some actions: entries where debits and credits differ, approving your own entry, or posting into a closed period. Super Bot tried one of these and the system allowed it.',
+  'task-blocked': 'Super Bot tried to do a normal task for this role, step by step like a person, and could not finish it.',
+  'ai-link-label': 'A link\'s label promises where it goes. Super Bot opened the link and compared the label with the title and heading of the page it actually opens.',
+  'ai-image-relevance': 'Super Bot looked at the picture and the heading or text next to it, and the picture does not show what the section is about.',
+  'ai-page-incomplete': 'Pages of this type should cover a standard set of parts (overview, key figures, opportunities, incentives, next step and so on). Super Bot checked the page against that list.',
   'page-error': 'When someone opens a web address, the website\'s server must send the page back. Here the server sent an error (or nothing) instead of the page.',
   'missing-translation': 'Every English page should have an Arabic twin at the same address with /ar instead of /en. Here the Arabic twin sends an error instead of the page.',
   'failed-request': 'A web page is built from many separate files: pictures, program files, style files and data. The page asks the server for each one. Here one of those files came back with an error.',
@@ -242,6 +257,8 @@ const WORDS_OK = new Set('capita per biometric biometrics inclusivity industrial
 // with the reason, and left out of the counts. ctx.devHost: a test or staging address, where some things are normal.
 function noiseReason(f, ctx, health) {
   const ev = f.evidence || {}, dev = ctx.devHost;
+  if (f.verify && f.verify.status === 'not-reproduced') return 'Did not happen again when Super Bot re-checked it: ' + (f.verify.how || 'not reproduced') ;
+  if (f.review === 'rejected') return 'Rejected by a reviewer' + (f.review_note ? ': ' + f.review_note : '.');
   if (dev && ['robots-blocks-all', 'robots-blocks-ai', 'noindex', 'llms-test-content', 'analytics-missing', 'sitemap-missing', 'llms-missing'].includes(f.rule)) return 'Normal on a test site (' + ctx.host + '). Check it again on the live site.';
   if (['design-fonts', 'design-sizes', 'design-buttons'].includes(f.rule)) return 'A design consistency observation, not a fault visitors run into.';
   if (f.rule === 'contact-invalid') { const all = (ev.phones || []).concat(ev.emails || []); const t = all.length ? all : String(f.title).replace(/^.*?:\s*/, '').split(/,\s*/); if (t.every(x => /^\d{3,4}$/.test(String(x).trim()))) return 'These are short service numbers (for example 112, 999, 998 are Saudi emergency numbers), which are valid.'; }
@@ -371,7 +388,7 @@ function filterFindings(findings, q) {
 function describeFilter(q) {
   q = q || {}; const p = [];
   if (q.lens) p.push(AREA[q.lens] || q.lens); if (q.sev) p.push(titleCase(q.sev) + ' severity'); if (q.state && q.state !== 'open' && q.state !== 'all') p.push(q.state === 'filed' ? 'Filed to the board' : titleCase(q.state));
-  if (q.trend) p.push(q.trend === 'new' ? 'New since last run' : 'Still there since last run'); if (q.vp) p.push(q.vp + ' screen'); if (q.lang) p.push(LANG_NAME[q.lang] || q.lang.toUpperCase()); if (q.q) p.push('matching "' + q.q + '"');
+  if (q.trend) p.push(q.trend === 'new' ? 'New since last run' : 'Still there since last run'); if (q.vp) p.push(q.vp + ' screen'); if (q.lang) p.push(LANG_NAME[q.lang] || q.lang.toUpperCase()); if (q.q) p.push('matching "' + q.q + '"'); if (q.persona) p.push(q.persona + ' view'); if (q.review === 'approved') p.push('Approved only'); if (q.verified) p.push('Confirmed by re-check');
   return p.join(', ');
 }
 

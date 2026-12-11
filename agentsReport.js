@@ -47,7 +47,7 @@ function facts(run, findings, filter) {
   const counts = {}; SEV.forEach(x => counts[x] = P.list.filter(f => f.severity === x).length);
   const gcounts = {}; SEV.forEach(x => gcounts[x] = P.groups.filter(g => g.severity === x).length);
   const owners = {}; P.groups.forEach(g => owners[g.owner] = (owners[g.owner] || 0) + 1);
-  const areas = Object.keys(AREA).filter(k => (s.lenses || Object.keys(AREA)).includes(k)).map(k => ({ k, name: AREA[k], findings: P.list.filter(f => f.lens === k).length, problems: P.groups.filter(g => g.lens === k).length }));
+  const areas = Object.keys(AREA).filter(k => (s.lenses || Object.keys(AREA)).includes(k) || P.list.some(f => f.lens === k)).map(k => ({ k, name: AREA[k], findings: P.list.filter(f => f.lens === k).length, problems: P.groups.filter(g => g.lens === k).length }));
   const checklist = CK ? CK.evaluate(P.real, s.lenses || (run.config || {}).lenses) : [];
   const title = 'Website Test Report' + (P.section ? ': ' + P.section : '');
   return Object.assign(P, { s, langs, pagesLine, counts, gcounts, owners, areas, checklist, title, siteHost: host(run.start_url) });
@@ -91,7 +91,8 @@ const whyOf = g => g.why || g.members[0].x.why;
 const seenOn = g => { const sc = new Set(), lg = new Set(); g.members.forEach(m => { (m.f.viewports || []).forEach(v => sc.add(v)); (m.f.langs || []).filter(Boolean).forEach(l => lg.add(LANGS[l] || l.toUpperCase())); }); return [[...sc].join(', '), [...lg].join(', ')]; };
 
 // ---------------------------------------------------------------- Word
-async function toDocx(run, findings, filter) {
+async function toDocx(run, findings, filter, extra) {
+  extra = extra || {};
   const R = facts(run, findings, filter), s = R.s;
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, HeadingLevel, BorderStyle, ShadingType, ImageRun, AlignmentType, PageBreak, Footer, PageNumber, LevelFormat, ExternalHyperlink } = docx;
   const W = 9300, bd = { style: BorderStyle.SINGLE, size: 4, color: '000000' }, borders = { top: bd, bottom: bd, left: bd, right: bd };
@@ -123,6 +124,24 @@ async function toDocx(run, findings, filter) {
   c.push(T([3000, 6300], null, [['What was tested', R.pagesLine + ', on ' + (s.viewports || []).length + ' screen sizes (' + (s.viewports || []).join(', ') + ')'], ['Problems to fix', R.groups.length + ' problems (' + R.list.length + ' individual findings, grouped by cause)'],
     ...SEV.map(x => [[SEV_MEANS[x], SEV_HEX[x]], R.gcounts[x] + ' problems (' + R.counts[x] + ' findings)']), ['Not counted as problems', R.noise.length + ' findings that are expected on a test site, valid, or not reliable (listed in section ' + 'Not Counted' + ')'], ['Test duration', dur(s.durationMs)]]));
   c.push(P(' '), H3('Who Needs To Act'), T([5300, 4000], ['Team', 'Problems to fix'], Object.entries(R.owners).sort((a, b) => b[1] - a[1]).map(([o, n]) => [o, String(n)])));
+
+  // Super Bot: roles, figures, security, spending
+  const SBS = s.superbot;
+  if (SBS) {
+    const roles = extra.personas || require('./agents/personas').personaSummary(run, R.all || findings);
+    if (roles.length) { c.push(brk(), S('Verdict By Role'), P('Each role tested the product its own way. A role is Ready when it has no critical or high problems and all its tasks passed.'));
+      c.push(T([1900, 1700, 5700], ['Role', 'Verdict', 'Why'], roles.map(r => [r.name, [r.verdict, r.verdict === 'Ready' ? '1E7B34' : r.verdict === 'Not run' ? '666666' : r.verdict === 'Ready after fixes' ? 'B54708' : 'B42318'], r.why + (r.score != null ? ' Page review score ' + r.score + '/10.' : '') + (r.aiVerdict ? ' ' + r.aiVerdict : '')])));
+      for (const r of roles.filter(r => (r.tasks || []).length)) { c.push(H2(r.name + ': Tasks Performed'), T([3300, 1500, 4500], ['Task', 'Result', 'What was checked'], r.tasks.map(t => [t.name, [t.pass === true ? 'Passed' : t.pass === false ? 'Failed' : t.status === 'failed' ? 'Not finished' : t.status, t.pass === true ? '1E7B34' : 'B42318'],
+        (t.checks || []).map(k => (k.pass ? 'OK ' : 'WRONG ') + k.name + ': expected ' + k.expected + ', shown ' + k.actual).join('; ') || t.note || '']))); }
+    }
+    const V = SBS.validation || [];
+    if (V.length && (!R.section || (filter || {}).lens === 'accuracy' || (filter || {}).persona)) { const vc = k => V.filter(r => r.status === k).length;
+      c.push(brk(), S('Figures Checked Against Official Sources'), P(V.length + ' figures and claims were looked up on the internet, official sources first. ' + vc('verified') + ' confirmed, ' + vc('conflict') + ' differ from the official source, ' + vc('outdated') + ' out of date, ' + vc('unverified') + ' could not be confirmed (a business owner must check them).'));
+      c.push(T([3000, 1300, 2600, 2400], ['Claim (page)', 'Result', 'Official value and explanation', 'Source'], V.map(r => [r.claim + ' (' + R.ctx.origin + (r.pages || [])[0] + ')', [r.status === 'verified' ? 'Confirmed' : r.status === 'conflict' ? 'Differs' : r.status === 'outdated' ? 'Out of date' : r.status === 'unverified' ? 'Not confirmed' : 'Error', r.status === 'verified' ? '1E7B34' : r.status === 'unverified' ? '666666' : 'B42318'], (r.officialValue ? r.officialValue + '. ' : '') + (r.note || ''), ((r.sources || []).find(x => x.official) || (r.sources || [])[0] || {}).url || 'none found']))); }
+    if (SBS.security && (SBS.security.checks || []).length && (!R.section || (filter || {}).lens === 'security')) { c.push(H2('Security Checks (Passive Only)'), T([5000, 1500, 2800], ['Check', 'Result', 'Detail'], SBS.security.checks.map(k => [k.name, [k.pass ? 'Pass' : 'Attention', k.pass ? '1E7B34' : 'B42318'], k.detail || ''])), P('Only ordinary page loads and requests were used. Active testing (trying to break in) needs written authorization and was not done.', { run: { italics: true, size: 18 } })); }
+    const props = extra.proposals || []; if (props.length && !R.section) { const st = k => props.filter(x => x.status === k).length; c.push(H2('Proposed Content'), P(props.length + ' content corrections, enrichments and suggestions were proposed: ' + st('approved') + ' approved, ' + st('rejected') + ' rejected, ' + st('proposed') + ' waiting. They are proposals only; nothing on the site was changed. The Excel file lists each one.')); }
+    const sp = SBS.spend, cp = SBS.capabilities; if (sp || cp) c.push(P('AI used: ' + (cp ? cp.provider + ' ' + cp.model + (cp.ok ? ' (reads pictures: ' + (cp.vision ? 'yes' : 'no') + ', web search: ' + (cp.webSearch ? 'yes' : 'no') + ')' : ' (key did not work)') : '') + (sp ? '. Spending US$ ' + sp.spentUsd.toFixed(2) + ' of US$ ' + sp.capUsd.toFixed(2) + (sp.stoppedAtCap ? ', limit reached so some AI checks did not run' : '') : '') + '.' + ((SBS.skipped || []).length ? ' Skipped: ' + SBS.skipped.join(' ') : ''), { run: { italics: true, size: 18 } }));
+  }
 
   // 2. server outage
   if (R.health.unstable && !R.section) {
@@ -156,7 +175,9 @@ async function toDocx(run, findings, filter) {
     for (const g of gs) {
       n2++; c.push(H2(n1 + '.' + n2 + ' ' + g.head));
       const [sc, lg] = seenOn(g);
-      c.push(T([2200, 7100], null, [['Severity', [SEV_MEANS[g.severity], SEV_HEX[g.severity]]], ['Who fixes it', g.owner], ['Seen on', [sc, lg].filter(Boolean).join(' · ') || 'Whole site']]));
+      const f0 = g.members[0].f; c.push(T([2200, 7100], null, [['Severity', [SEV_MEANS[g.severity], SEV_HEX[g.severity]]], ['Who fixes it', g.owner], ['Seen on', [sc, lg].filter(Boolean).join(' · ') || 'Whole site'],
+        ...(f0.source === 'ai' || f0.source === 'persona' ? [['Found by', (f0.source === 'persona' ? 'Persona review' : 'AI check') + (f0.confidence != null ? ', ' + Math.round(f0.confidence * 100) + '% sure' : '')]] : []),
+        ...(f0.verify ? [['Re-checked', f0.verify.status === 'confirmed' ? 'Confirmed. ' + f0.verify.how : f0.verify.how]] : []), ...(f0.review && f0.review !== 'pending' ? [['Reviewed', (f0.review === 'approved' ? 'Approved' : 'Rejected') + (f0.reviewed_name ? ' by ' + f0.reviewed_name : '')]] : [])]));
       const shotF = firstShot(g), im = shotF && img(shotF.shot);
       c.push(im || P(g.members[0].f.rule === 'page-error' || g.members[0].f.rule === 'missing-translation' ? 'No screenshot: the page did not open, so there is nothing on screen to show.' : 'No screenshot: this was measured in the page code or the network, not on screen.', { run: { italics: true, size: 18, color: '555555' }, spacing: { before: 80, after: 80 } }));
       if (meaningOf(g)) c.push(L('What it means (definition)', meaningOf(g)));
@@ -206,7 +227,8 @@ async function toDocx(run, findings, filter) {
 }
 
 // ---------------------------------------------------------------- PowerPoint
-async function toPptx(run, findings, filter) {
+async function toPptx(run, findings, filter, extra) {
+  extra = extra || {};
   const R = facts(run, findings, filter), s = R.s, INK = '0B1220', MUTED = '5B6475', LINE = 'D9DEE7', SOFT = 'F6F7FA', FONT = 'Arial';
   const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Spotfix Agents'; pptx.title = R.title + ': ' + R.siteHost;
   let pageNo = 0;
@@ -235,6 +257,29 @@ async function toPptx(run, findings, filter) {
   sl.addText('Who needs to act', { x: 0.6, y: 5.1, w: 6, h: 0.35, fontFace: FONT, fontSize: 13, bold: true, color: INK });
   const ow = Object.entries(R.owners).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = Math.max(1, ...ow.map(o => o[1]));
   ow.forEach(([o, n], i) => { const y = 5.5 + i * 0.28; sl.addText(o, { x: 0.6, y, w: 3.2, h: 0.25, fontFace: FONT, fontSize: 10.5, color: INK, valign: 'middle' }); sl.addShape(pptx.ShapeType.rect, { x: 3.85, y: y + 0.05, w: Math.max(0.05, 7.6 * n / mx), h: 0.16, fill: { color: '5B6B8C' }, line: { color: '5B6B8C', width: 0 } }); sl.addText(String(n) + (n === 1 ? ' problem' : ' problems'), { x: 3.95 + 7.6 * n / mx, y, w: 1.4, h: 0.25, fontFace: FONT, fontSize: 10, color: MUTED, valign: 'middle' }); });
+
+  // Super Bot: verdict by role, figures checked
+  const SBS = s.superbot;
+  if (SBS) {
+    const roles = extra.personas || require('./agents/personas').personaSummary(run, R.all || findings);
+    if (roles.length) { sl = pptx.addSlide(); frame(sl, 'Verdict By Role');
+      const VC = { Ready: '1E7B34', 'Ready after fixes': 'B54708', 'Not ready': 'B42318', 'Not run': '6B7280' };
+      roles.slice(0, 10).forEach((r, i) => { const col = i < 5 ? 0 : 1, y = 1.25 + (i % 5) * 1.12, x = 0.6 + col * 6.15; box(sl, x, y, 5.95, 1.0);
+        sl.addText(r.name, { x: x + 0.15, y: y + 0.08, w: 3.6, h: 0.35, fontFace: FONT, fontSize: 14, bold: true, color: INK });
+        sl.addText(r.verdict, { x: x + 3.85, y: y + 0.1, w: 1.95, h: 0.32, fontFace: FONT, fontSize: 10, bold: true, color: 'FFFFFF', align: 'center', fill: { color: VC[r.verdict] || '6B7280' } });
+        sl.addText(cut(r.why + (r.score != null ? ' Review score ' + r.score + '/10.' : ''), 150), { x: x + 0.15, y: y + 0.45, w: 5.65, h: 0.5, fontFace: FONT, fontSize: 10, color: MUTED, valign: 'top' }); });
+      const tasks = roles.flatMap(r => (r.tasks || []).map(t => Object.assign({ role: r.name }, t)));
+      if (tasks.length) { sl = pptx.addSlide(); frame(sl, 'Tasks Performed In The Test Environment');
+        tasks.slice(0, 10).forEach((t, i) => { const y = 1.2 + i * 0.56; box(sl, 0.6, y, 12.1, 0.5); const ok = t.pass === true;
+          sl.addText(ok ? 'Passed' : t.pass === false ? 'Failed' : 'Not finished', { x: 0.7, y: y + 0.1, w: 1.3, h: 0.3, fontFace: FONT, fontSize: 9.5, bold: true, color: 'FFFFFF', align: 'center', fill: { color: ok ? '1E7B34' : 'B42318' } });
+          sl.addText(cut(t.role + ': ' + t.name, 70), { x: 2.1, y, w: 4.6, h: 0.5, fontFace: FONT, fontSize: 11, bold: true, color: INK, valign: 'middle' });
+          sl.addText(cut((t.checks || []).filter(k => !k.pass).map(k => k.name + ': expected ' + k.expected + ', shown ' + k.actual).join('; ') || (ok ? 'All checks matched the correct answer.' : t.note || ''), 140), { x: 6.8, y, w: 5.8, h: 0.5, fontFace: FONT, fontSize: 9.5, color: MUTED, valign: 'middle' }); }); } }
+    const V = SBS.validation || [];
+    if (V.length && !R.section) { sl = pptx.addSlide(); frame(sl, 'Figures Checked Against Official Sources'); const vc = k => V.filter(r => r.status === k).length;
+      [[vc('verified'), 'Confirmed', '1E7B34'], [vc('conflict'), 'Differ from official', 'B42318'], [vc('outdated'), 'Out of date', 'B54708'], [vc('unverified'), 'Need a business owner', '6B7280']].forEach((k, i) => { const x = 0.6 + i * 3.075; box(sl, x, 1.2, 2.9, 1.2); sl.addText(String(k[0]), { x: x + 0.2, y: 1.25, w: 2.5, h: 0.6, fontFace: FONT, fontSize: 28, bold: true, color: k[2] }); sl.addText(k[1], { x: x + 0.2, y: 1.85, w: 2.6, h: 0.4, fontFace: FONT, fontSize: 11, color: INK }); });
+      V.filter(r => r.status === 'conflict' || r.status === 'outdated').slice(0, 6).forEach((r, i) => { const y = 2.7 + i * 0.7; box(sl, 0.6, y, 12.1, 0.62, 'FFFFFF');
+        sl.addText([{ text: cut(r.claim, 110), options: { bold: true, color: INK, fontSize: 11, breakLine: true } }, { text: cut('Official: ' + (r.officialValue || 'see source') + '. ' + (((r.sources || []).find(x => x.official) || {}).url || ''), 150), options: { color: MUTED, fontSize: 9.5 } }], { x: 0.75, y, w: 11.8, h: 0.62, fontFace: FONT, valign: 'middle' }); }); }
+  }
 
   // server outage
   if (R.health.unstable && !R.section) {
@@ -311,7 +356,8 @@ async function toPptx(run, findings, filter) {
 }
 
 // ---------------------------------------------------------------- Excel
-async function toXlsx(run, findings, filter) {
+async function toXlsx(run, findings, filter, extra) {
+  extra = extra || {};
   const R = facts(run, findings, filter), s = R.s, wb = new ExcelJS.Workbook(); wb.creator = 'Spotfix Agents';
   const head = (ws, n) => { const r = ws.getRow(1); r.font = { bold: true, color: { argb: 'FFFFFFFF' } }; r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B1220' } }; r.alignment = { vertical: 'middle', wrapText: true }; r.height = 30; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: n } }; };
   const wrap = ws => ws.eachRow((r, n) => { if (n > 1) r.alignment = { vertical: 'top', wrapText: true }; });
@@ -336,11 +382,11 @@ async function toXlsx(run, findings, filter) {
 
   // All findings
   const ws = wb.addWorksheet('All Findings', { views: [{ state: 'frozen', ySplit: 1 }] });
-  ws.columns = [['#', 5], ['Severity', 10], ['Problem', 50], ['What It Means (Definition)', 45], ['The Problem Found', 55], ['Why It Matters', 40], ['How To Fix', 45], ['Who Fixes It', 22], ['Area', 20], ['Page', 34], ['Full Address', 55], ['How Visitors Reach It', 45], ['Other Pages', 60], ['What Fails', 50], ['Screens', 22], ['Languages', 14], ['How To Check', 60], ['Technical Detail', 60], ['Element (For Developers)', 40], ['Check ID', 20], ['State', 10], ['Issue', 10], ['Trend', 10]].map(([h, w]) => ({ header: h, width: w }));
+  ws.columns = [['#', 5], ['Severity', 10], ['Problem', 50], ['What It Means (Definition)', 45], ['The Problem Found', 55], ['Why It Matters', 40], ['How To Fix', 45], ['Who Fixes It', 22], ['Area', 20], ['Page', 34], ['Full Address', 55], ['How Visitors Reach It', 45], ['Other Pages', 60], ['What Fails', 50], ['Screens', 22], ['Languages', 14], ['How To Check', 60], ['Technical Detail', 60], ['Element (For Developers)', 40], ['Check ID', 20], ['State', 10], ['Issue', 10], ['Trend', 10], ['Found By', 14], ['Re-Check', 14], ['Re-Check Details', 50], ['Review', 12], ['Roles', 30]].map(([h, w]) => ({ header: h, width: w }));
   E.order(R.list).forEach((f, i) => { const x = f.x, r0 = x.rows[0] || {};
-    const row = ws.addRow([i + 1, cap(f.severity), clean(x.head), clean(x.meaning), clean(x.what), clean(x.why), clean(x.fix), x.owner, x.area, r0.name || '', r0.url || '', r0.from || '', x.rows.slice(1, 60).map(r => r.name + ': ' + r.url).join('\n'), x.target && x.target.url ? x.target.label + ': ' + x.target.url + (x.target.status ? ' (' + x.target.status + ')' : '') : '', x.screens, x.langs, x.steps.map((t, k) => (k + 1) + '. ' + t).join('\n'), clean(x.technical), f.selector || '', f.rule, f.state || '', f.issue_code || '', f.trend || '']);
+    const row = ws.addRow([i + 1, cap(f.severity), clean(x.head), clean(x.meaning), clean(x.what), clean(x.why), clean(x.fix), x.owner, x.area, r0.name || '', r0.url || '', r0.from || '', x.rows.slice(1, 60).map(r => r.name + ': ' + r.url).join('\n'), x.target && x.target.url ? x.target.label + ': ' + x.target.url + (x.target.status ? ' (' + x.target.status + ')' : '') : '', x.screens, x.langs, x.steps.map((t, k) => (k + 1) + '. ' + t).join('\n'), clean(x.technical), f.selector || '', f.rule, f.state || '', f.issue_code || '', f.trend || '', f.source === 'persona' ? 'Persona' : f.source === 'ai' ? 'AI' : 'Rule', f.verify ? f.verify.status : '', f.verify ? f.verify.how : '', f.review || 'pending', require('./agents/personas').personasFor(f).join(', ')]);
     link(row.getCell(11), r0.url); });
-  head(ws, 23); wrap(ws); ws.eachRow((r, n) => { if (n > 1) sevColor(r.getCell(2)); });
+  head(ws, 28); wrap(ws); ws.eachRow((r, n) => { if (n > 1) sevColor(r.getCell(2)); });
 
   // Pages down
   if (R.health.unstable && !R.section) { const pd = wb.addWorksheet('Pages Down'); pd.columns = [{ header: 'Page', width: 40 }, { header: 'Full Address', width: 60 }, { header: 'How Visitors Reach It', width: 55 }, { header: 'Server Answer', width: 16 }, { header: 'Screens', width: 30 }];
@@ -359,6 +405,22 @@ async function toXlsx(run, findings, filter) {
     for (const [lg, tree] of Object.entries(menu)) { if (lg.startsWith('mobile:')) { (tree.links || []).forEach(l => ms.addRow(['Phone (' + (LANGS[lg.split(':')[1]] || lg) + ')', '', l.label, l.href || 'No address'])); continue; } tree.forEach(nd => { ms.addRow(['Main (' + (LANGS[lg] || lg.toUpperCase()) + ')', nd.label, '', nd.href && !/#$/.test(nd.href) ? nd.href : (nd.children.length ? '' : 'No address')]); nd.children.forEach(ch => ms.addRow(['Main (' + (LANGS[lg] || lg.toUpperCase()) + ')', nd.label, ch.label, ch.href && !/#$/.test(ch.href) ? ch.href : 'No address'])); }); }
     head(ms, 4); }
   if ((s.pagesTested || []).length && !R.section) { const pt = wb.addWorksheet('Pages Tested'); pt.columns = [{ header: 'Page', width: 50 }, { header: 'Full Address', width: 80 }]; s.pagesTested.forEach(p => { const row = pt.addRow([E.pageName(R.ctx, p), R.ctx.origin + p]); link(row.getCell(2), R.ctx.origin + p); }); head(pt, 2); }
+  // Super Bot sheets
+  const SBS = s.superbot;
+  if (SBS) {
+    const roles = extra.personas || require('./agents/personas').personaSummary(run, R.all || findings);
+    if (roles.length) { const rs = wb.addWorksheet('Roles'); rs.columns = [{ header: 'Role', width: 22 }, { header: 'Kind', width: 10 }, { header: 'Verdict', width: 18 }, { header: 'Why', width: 60 }, { header: 'Critical', width: 9 }, { header: 'High', width: 9 }, { header: 'Medium', width: 9 }, { header: 'Low', width: 9 }, { header: 'Page Review Score', width: 12 }, { header: 'Reviewer Comment', width: 60 }, { header: 'Standards', width: 40 }];
+      roles.forEach(r => rs.addRow([r.name, r.kind, r.verdict, r.why, r.counts.critical, r.counts.high, r.counts.medium, r.counts.low, r.score, r.aiVerdict, (r.standards || []).join(', ')])); head(rs, 11); wrap(rs);
+      const tasks = roles.flatMap(r => (r.tasks || []).map(t => [r.name, t.name, t.pass === true ? 'Passed' : t.pass === false ? 'Failed' : t.status === 'failed' ? 'Not finished' : t.status, (t.checks || []).map(k => (k.pass ? 'OK ' : 'WRONG ') + k.name + ': expected ' + k.expected + ', shown ' + k.actual).join('\n'), t.note || '', (t.steps || []).map(st => st.n + '. ' + st.action + (st.label ? ' "' + st.label + '"' : '') + (st.value ? ' = ' + st.value : '') + (st.error ? ' (failed: ' + st.error + ')' : '')).join('\n')]));
+      if (tasks.length) { const ts = wb.addWorksheet('Role Tasks'); ts.columns = [{ header: 'Role', width: 18 }, { header: 'Task', width: 40 }, { header: 'Result', width: 14 }, { header: 'Checks (Expected vs Shown)', width: 70 }, { header: 'What Super Bot Saw', width: 50 }, { header: 'Steps Taken', width: 70 }]; tasks.forEach(t => ts.addRow(t)); head(ts, 6); wrap(ts); } }
+    if ((SBS.validation || []).length) { const vs = wb.addWorksheet('Figures Checked'); vs.columns = [{ header: 'Claim', width: 50 }, { header: 'As Written On The Site', width: 50 }, { header: 'Pages', width: 45 }, { header: 'Result', width: 14 }, { header: 'Official Value', width: 40 }, { header: 'Explanation', width: 55 }, { header: 'Confidence', width: 11 }, { header: 'Official Sources', width: 60 }, { header: 'Other Sources', width: 60 }];
+      SBS.validation.forEach(r => vs.addRow([r.claim, r.text, (r.pages || []).map(p => R.ctx.origin + p).join('\n'), r.status, r.officialValue, r.note, r.confidence != null ? Math.round(r.confidence * 100) + '%' : '', (r.sources || []).filter(x => x.official).map(x => x.url).join('\n'), (r.sources || []).filter(x => !x.official).map(x => x.url).join('\n')])); head(vs, 9); wrap(vs); }
+    const props = extra.proposals || [];
+    if (props.length) { const ps = wb.addWorksheet('Proposed Content'); ps.columns = [{ header: 'ID', width: 8 }, { header: 'Page', width: 45 }, { header: 'Language', width: 9 }, { header: 'Kind', width: 10 }, { header: 'Title', width: 35 }, { header: 'Current Text', width: 50 }, { header: 'Proposed Text', width: 60 }, { header: 'Edited Text', width: 50 }, { header: 'Why', width: 45 }, { header: 'Needs A Source', width: 10 }, { header: 'Status', width: 12 }, { header: 'Decided By', width: 18 }];
+      props.forEach(p => ps.addRow(['P-' + p.id, p.url || p.page, (p.lang || '').toUpperCase(), p.kind, p.title, p.current, p.proposed, p.edited, p.reason, p.needs_source ? 'Yes' : 'No', p.status, p.decided_name || ''])); head(ps, 12); wrap(ps); }
+    if (SBS.security && (SBS.security.checks || []).length) { const ss = wb.addWorksheet('Security Checks'); ss.columns = [{ header: 'Check (Passive Only)', width: 45 }, { header: 'Result', width: 12 }, { header: 'Detail', width: 70 }]; SBS.security.checks.forEach(k => ss.addRow([k.name, k.pass ? 'Pass' : 'Attention', k.detail || ''])); head(ss, 3); wrap(ss); }
+    const sp = SBS.spend; if (sp) { const sx = wb.addWorksheet('AI Spending'); sx.columns = [{ header: 'Item', width: 36 }, { header: 'Value', width: 50 }]; [['Model', SBS.capabilities ? SBS.capabilities.provider + ' ' + SBS.capabilities.model : ''], ['Limit (US$)', sp.capUsd], ['Spent (US$)', sp.spentUsd], ['AI calls', sp.calls], ['Web searches', sp.webSearches], ['Limit reached', sp.stoppedAtCap ? 'Yes' : 'No']].concat(Object.entries(sp.byTask || {}).map(([k, v]) => ['Task: ' + k, v.calls + ' calls, US$ ' + v.usd])).forEach(r => sx.addRow(r)); head(sx, 2); }
+  }
   return wb.xlsx.writeBuffer();
 }
 
