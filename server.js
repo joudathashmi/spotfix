@@ -3,7 +3,7 @@
 // A gateway in front of the site under test. Testers sign in, browse the real site through this
 // server, click any element and log an issue with a screenshot. Everything is stored in Postgres.
 // Tool pages and API live under /__review ; every other path is passed through to TARGET_URL.
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), net = require('net');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), net = require('net'), zlib = require('zlib');
 const { Readable } = require('stream');
 const { Pool } = require('pg');
 const report = require('./report');
@@ -105,6 +105,8 @@ async function initDb() {
       rect JSONB, viewport JSONB, user_agent TEXT NOT NULL DEFAULT '', page_lang TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS screenshots (
       issue_id INT PRIMARY KEY REFERENCES issues(id) ON DELETE CASCADE, mime TEXT NOT NULL, width INT NOT NULL, height INT NOT NULL, data BYTEA NOT NULL);
+    CREATE TABLE IF NOT EXISTS replays (
+      issue_id INT PRIMARY KEY REFERENCES issues(id) ON DELETE CASCADE, events INT NOT NULL DEFAULT 0, duration_ms INT NOT NULL DEFAULT 0, bytes INT NOT NULL DEFAULT 0, data BYTEA NOT NULL);
     CREATE TABLE IF NOT EXISTS issue_history (
       id SERIAL PRIMARY KEY, issue_id INT NOT NULL REFERENCES issues(id) ON DELETE CASCADE, at TIMESTAMPTZ NOT NULL DEFAULT now(),
       user_id INT REFERENCES users(id), from_status TEXT, to_status TEXT, note TEXT NOT NULL DEFAULT '');
@@ -486,10 +488,21 @@ function cleanTech(t) {
   const o = {
     errors: list(t.errors, 15, e => e && typeof e === 'object' ? { m: str(e.m, 300), at: noQuery(e.at), t: num(e.t, 864e5) } : null),
     failed: list(t.failed, 15, e => e && typeof e === 'object' ? { u: noQuery(e.u), s: num(e.s, 999), k: str(e.k, 12), t: num(e.t, 864e5) } : null),
+    net: list(t.net, 25, e => e && typeof e === 'object' ? { m: str(e.m, 8), u: noQuery(e.u), s: num(e.s, 999), ms: num(e.ms, 6e5), t: num(e.t, 864e5) } : null),
     screen: t.screen && typeof t.screen === 'object' ? { w: num(t.screen.w, 20000), h: num(t.screen.h, 20000), vw: num(t.screen.vw, 20000), vh: num(t.screen.vh, 20000), dpr: Math.round((+t.screen.dpr || 0) * 100) / 100 || null } : null,
     lang: str(t.lang, 20), tz: str(t.tz, 60), online: t.online === false ? false : true, touch: t.touch === true, conn: str(t.conn, 20), load_ms: num(t.load_ms, 6e5), zoom: num(t.zoom, 1000), scroll_y: num(t.scroll_y, 1e7), ref: noQuery(t.ref)
   };
-  const out = JSON.stringify(o); return out.length > 20000 ? null : o;
+  const out = JSON.stringify(o); return out.length > 60000 ? null : o;
+}
+// A session replay from the widget (rrweb events). Stored gzipped; capped so a huge page cannot fill the database.
+function saveReplay(r) {
+  try {
+    if (!r || !Array.isArray(r.events) || r.events.length < 2) return null;
+    const json = JSON.stringify(r.events); if (json.length > 12e6) return null;
+    const data = zlib.gzipSync(Buffer.from(json), { level: 6 });
+    const dur = Math.max(0, Math.min(6e5, Math.round(+r.duration_ms || 0)));
+    return { events: Math.min(r.events.length, 1e6), duration_ms: dur, bytes: json.length, data };
+  } catch { return null; }
 }
 
 // ---------- weekly digest ----------
@@ -670,7 +683,8 @@ const ISSUE_COLS = `i.id, i.created_at, i.cycle, i.page_url, i.page_path, i.page
   EXISTS (SELECT 1 FROM issue_suggestions sg WHERE sg.issue_id = i.id AND sg.status = 'pending') AS suggested,
   COALESCE(st.name, NULLIF(i.page_title, ''), 'File') AS item, CASE WHEN i.site_id IS NULL THEN 'file' ELSE 'site' END AS item_kind,
   u.display_name AS tester, u.username AS tester_username, (s.issue_id IS NOT NULL) AS has_shot, s.width AS shot_w, s.height AS shot_h,
-  (SELECT max(f.id) FROM fix_shots f WHERE f.issue_id = i.id) AS fix_shot, (SELECT count(*)::int FROM fix_shots f WHERE f.issue_id = i.id) AS fix_shots`;
+  (SELECT max(f.id) FROM fix_shots f WHERE f.issue_id = i.id) AS fix_shot, (SELECT count(*)::int FROM fix_shots f WHERE f.issue_id = i.id) AS fix_shots,
+  EXISTS (SELECT 1 FROM replays rp WHERE rp.issue_id = i.id) AS has_replay`;
 const ISSUE_FROM = 'FROM issues i JOIN users u ON u.id = i.user_id LEFT JOIN screenshots s ON s.issue_id = i.id LEFT JOIN sites st ON st.id = i.site_id LEFT JOIN projects pj ON pj.id = i.project_id LEFT JOIN users au ON au.id = i.assignee_id';
 
 // ---------- tool routes (/__review/...) ----------
@@ -741,7 +755,7 @@ async function fixesFor(fileId) {
 const csvCell = (v, d) => (v.includes('"') || v.includes(d) || /[\r\n]/.test(v)) ? '"' + v.replace(/"/g, '""') + '"' : v;
 const numLike = v => /^-?\d+(\.\d+)?$/.test(v.trim());
 
-const STATIC = { '/workshops': ['public/workshops.html', 'text/html'], '/ws': ['public/ws.html', 'text/html'], '/room': ['public/room.html', 'text/html'], '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/favicon.ico': ['public/favicon.ico', 'image/x-icon'], '/favicon-32.png': ['public/favicon-32.png', 'image/png'], '/apple-touch-icon.png': ['public/apple-touch-icon.png', 'image/png'], '/icon-192.png': ['public/icon-192.png', 'image/png'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/pdf.min.mjs': ['public/vendor/pdf.min.mjs', 'text/javascript'], '/vendor/pdf.worker.min.mjs': ['public/vendor/pdf.worker.min.mjs', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'],
+const STATIC = { '/workshops': ['public/workshops.html', 'text/html'], '/ws': ['public/ws.html', 'text/html'], '/room': ['public/room.html', 'text/html'], '/tasks': ['public/tasks.html', 'text/html'], '/work': ['public/work.html', 'text/html'], '/retest': ['public/retest.html', 'text/html'], '/logo.svg': ['public/logo.svg', 'image/svg+xml'], '/favicon.ico': ['public/favicon.ico', 'image/x-icon'], '/favicon-32.png': ['public/favicon-32.png', 'image/png'], '/apple-touch-icon.png': ['public/apple-touch-icon.png', 'image/png'], '/icon-192.png': ['public/icon-192.png', 'image/png'], '/shell.js': ['public/shell.js', 'text/javascript'], '/reset': ['public/reset.html', 'text/html'], '/platform': ['public/platform.html', 'text/html'], '/invite': ['public/profile.html', 'text/html'], '/join': ['public/profile.html', 'text/html'], '/profile': ['public/profile.html', 'text/html'], '/shell.css': ['public/shell.css', 'text/css'], '/home': ['public/home.html', 'text/html'], '/setup': ['public/setup.html', 'text/html'], '/files': ['public/files.html', 'text/html'], '/widget.js': ['public/widget.js', 'text/javascript'], '/vendor/pdf.min.mjs': ['public/vendor/pdf.min.mjs', 'text/javascript'], '/vendor/pdf.worker.min.mjs': ['public/vendor/pdf.worker.min.mjs', 'text/javascript'], '/vendor/html2canvas-pro.min.js': ['public/vendor/html2canvas-pro.min.js', 'text/javascript'], '/vendor/rrweb-record.min.js': ['public/vendor/rrweb-record.min.js', 'text/javascript'], '/vendor/rrweb.min.css': ['public/vendor/rrweb.min.css', 'text/css'], '/vendor/rrweb-player.min.js': ['public/vendor/rrweb-player.min.js', 'text/javascript'], '/vendor/rrweb-player.css': ['public/vendor/rrweb-player.css', 'text/css'],
   '/login': ['public/login.html', 'text/html'], '/guide': ['public/guide.html', 'text/html'], '/admin': ['public/admin.html', 'text/html'], '/agents': ['public/agents.html', 'text/html'] };
 
 // Spotfix Agents: autonomous website testing (queue, findings, filing, retests, schedules). See agentsHub.js and agents/.
@@ -923,7 +937,7 @@ async function tool(req, res, u) {
   }
   // A tester logs an issue.
   if (p === '/api/issues' && m === 'POST') {
-    const b = await readJson(req, 8e6);
+    const b = await readJson(req, 20e6);
     const comment = str(b.comment, 4000).trim();
     if (!comment) return json(res, 400, { error: 'Write a comment before saving.' });
     let shot = null;
@@ -945,6 +959,7 @@ async function tool(req, res, u) {
       const id = r.rows[0].id;
       { const tech = cleanTech(b.tech); if (tech) await client.query('UPDATE issues SET tech = $1 WHERE id = $2', [JSON.stringify(tech), id]); }
       if (shot) await client.query('INSERT INTO screenshots (issue_id, mime, width, height, data) VALUES ($1,$2,$3,$4,$5)', [id, shot.mime, shot.w, shot.h, shot.data]);
+      { const rp = saveReplay(b.replay); if (rp) await client.query('INSERT INTO replays (issue_id, events, duration_ms, bytes, data) VALUES ($1,$2,$3,$4,$5)', [id, rp.events, rp.duration_ms, rp.bytes, rp.data]); }
       await client.query('INSERT INTO issue_history (issue_id, user_id, from_status, to_status, note) VALUES ($1,$2,NULL,$3,$4)', [id, me.id, 'new', 'Logged by tester']);
       await client.query('COMMIT');
       audit(req, me, 'issue_created', code(id), str(b.path, 300) + (shot ? '' : ' (no screenshot)'));
@@ -967,6 +982,24 @@ async function tool(req, res, u) {
     if (r.rows[0] && !(await canSeeIssue(me, r.rows[0]))) return json(res, 403, { error: 'Only an administrator can see this screenshot.' });
     if (!r.rows[0]) return json(res, 404, { error: 'No screenshot.' });
     return send(res, 200, r.rows[0].data, { 'content-type': r.rows[0].mime, 'cache-control': 'private, max-age=3600' });
+  }
+  // Session replay: the rrweb events recorded by the widget in the ~30 s before the issue was logged.
+  if (m === 'GET' && (mt = /^\/api\/replay\/(\d+)$/.exec(p))) {
+    const r = (await q('SELECT rp.data, i.user_id, i.assignee_id, i.project_id FROM replays rp JOIN issues i ON i.id = rp.issue_id WHERE rp.issue_id = $1', [+mt[1]])).rows[0];
+    if (!r) return json(res, 404, { error: 'No replay.' });
+    if (!(await canSeeIssue(me, r))) return json(res, 403, { error: 'Only an administrator can see this replay.' });
+    let out; try { out = zlib.gunzipSync(r.data); } catch { return json(res, 500, { error: 'The replay could not be read.' }); }
+    return send(res, 200, out, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, max-age=600', 'x-content-type-options': 'nosniff' });
+  }
+  // Translate a comment or issue text with the AI service the administrator set up.
+  if (p === '/api/translate' && m === 'POST') {
+    const b = await readJson(req), text = str(b.text, 6000).trim(); if (!text) return json(res, 400, { error: 'Nothing to translate.' });
+    const cfg = await aiConfig(); if (!cfg) return json(res, 400, { error: 'Set up an AI service in Admin Panel, Settings first.' });
+    const to = b.to === 'ar' ? 'Arabic' : 'English';
+    try {
+      const out = await assist.callModel(cfg, 'You are a translator for a website testing tool. Translate the text the user sends into ' + to + '. Keep technical terms, page names, URLs, numbers and code unchanged. Reply with only the translation, no quotes and no explanation.', text, null);
+      return json(res, 200, { translation: str(out, 6000).trim(), to: b.to === 'ar' ? 'ar' : 'en' });
+    } catch (e) { return json(res, 502, { error: String(e.message || e).slice(0, 200) }); }
   }
 
   // ----- sites under test -----
@@ -1875,11 +1908,12 @@ function fix(u){try{if(u&&typeof u==="object"&&u.href)u=u.href;if(typeof u!=="st
 for(var i=0;i<X.length;i++)if(u===X[i]||u.indexOf(X[i]+"/")===0||u.indexOf(X[i]+"?")===0)return "${P}/o/"+i+(u.slice(X[i].length)||"/")}catch(e){}return u}
 window.__reviewFix=fix;
 var K=window.__sfTech={errors:[],failed:[],t0:Date.now()},kp=function(a,o){try{o.t=Date.now()-K.t0;a.push(o);if(a.length>20)a.shift()}catch(e){}},own=function(u){return String(u).indexOf("/__review/")>=0};
+var np=function(o){try{o.t=Date.now()-K.t0;K.net.push(o);if(K.net.length>30)K.net.shift()}catch(e){}};K.net=[];
 try{window.addEventListener("error",function(e){var g=e.target;if(g&&g!==window&&g.tagName&&(g.src||g.href)){if(!own(g.src||g.href))kp(K.failed,{u:String(g.src||g.href),s:0,k:String(g.tagName).toLowerCase()})}else if(e.message)kp(K.errors,{m:String(e.message),at:(e.filename||"")+(e.lineno?":"+e.lineno:"")})},true);
 window.addEventListener("unhandledrejection",function(e){var r=e.reason;kp(K.errors,{m:"Unhandled promise: "+String((r&&r.message)||r),at:""})});
 var ce=console.error;console.error=function(){try{kp(K.errors,{m:Array.prototype.map.call(arguments,function(a){return typeof a==="string"?a:(a&&a.message)||Object.prototype.toString.call(a)}).join(" ").slice(0,300),at:"console"})}catch(e){}return ce.apply(console,arguments)}}catch(e){}
-var f=window.fetch;if(f)window.fetch=function(a,b){if(typeof a==="string"||(a&&a.href))a=fix(a);else if(a&&a.url){var n=fix(a.url);if(n!==a.url)a=new Request(n,a)}var p=f.call(this,a,b);try{var uu=typeof a==="string"?a:(a&&a.url)||String(a);if(!own(uu))p.then(function(r){if(r&&!r.ok)kp(K.failed,{u:uu,s:r.status,k:"fetch"})},function(){kp(K.failed,{u:uu,s:0,k:"fetch"})})}catch(e){}return p};
-var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){arguments[1]=fix(u);try{var x=this,xu=String(arguments[1]);if(!own(xu))x.addEventListener("loadend",function(){if(x.status===0||x.status>=400)kp(K.failed,{u:xu,s:x.status,k:"xhr"})})}catch(e){}return o.apply(this,arguments)};
+var f=window.fetch;if(f)window.fetch=function(a,b){if(typeof a==="string"||(a&&a.href))a=fix(a);else if(a&&a.url){var n=fix(a.url);if(n!==a.url)a=new Request(n,a)}var t0=Date.now();var p=f.call(this,a,b);try{var uu=typeof a==="string"?a:(a&&a.url)||String(a),mm=(b&&b.method)||(a&&a.method)||"GET";if(!own(uu))p.then(function(r){np({m:mm,u:uu,s:r?r.status:0,ms:Date.now()-t0});if(r&&!r.ok)kp(K.failed,{u:uu,s:r.status,k:"fetch"})},function(){np({m:mm,u:uu,s:0,ms:Date.now()-t0});kp(K.failed,{u:uu,s:0,k:"fetch"})})}catch(e){}return p};
+var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){arguments[1]=fix(u);try{var x=this,xu=String(arguments[1]),xm=String(m||"GET"),xt=Date.now();if(!own(xu))x.addEventListener("loadend",function(){np({m:xm,u:xu,s:x.status,ms:Date.now()-xt});if(x.status===0||x.status>=400)kp(K.failed,{u:xu,s:x.status,k:"xhr"})})}catch(e){}return o.apply(this,arguments)};
 var WS=window.WebSocket;if(WS){var N=function(u,p){u=String(u);if(u===W||u.indexOf(W+"/")===0||u.indexOf(W+"?")===0)u=(location.protocol==="https:"?"wss://":"ws://")+location.host+(u.slice(W.length)||"/");return p===undefined?new WS(u):new WS(u,p)};N.prototype=WS.prototype;["CONNECTING","OPEN","CLOSING","ST().CLOSED"].forEach(function(k){N[k]=WS[k]});window.WebSocket=N}
 if(navigator.sendBeacon){var sb=navigator.sendBeacon.bind(navigator);navigator.sendBeacon=function(u,d){return sb(fix(u),d)}}
 })();</script><script src="${P}/widget.js" defer></script>`; };

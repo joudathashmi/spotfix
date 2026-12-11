@@ -37,7 +37,7 @@
   // Technical details captured with a report: page errors, failed requests, screen and device. Shown folded, for developers.
   window.spotfixTech = function (tech, ua, lang) { if (!tech) return null; var ar = lang === "ar", d = document.createElement("details"); d.className = "tech";
     var er = (tech.errors || []), fl = (tech.failed || []), sm = document.createElement("summary");
-    sm.textContent = (ar ? "التفاصيل التقنية" : "Technical Details") + " (" + er.length + (ar ? " أخطاء، " : " page error" + (er.length === 1 ? "" : "s") + ", ") + fl.length + (ar ? " طلبات فاشلة)" : " failed request" + (fl.length === 1 ? "" : "s") + ")"); d.appendChild(sm);
+    sm.textContent = (ar ? "التفاصيل التقنية" : "Technical Details") + " (" + er.length + (ar ? " أخطاء، " : " page error" + (er.length === 1 ? "" : "s") + ", ") + fl.length + (ar ? " طلبات فاشلة، " : " failed request" + (fl.length === 1 ? "" : "s") + ", ") + (tech.net || []).length + (ar ? " طلب شبكة)" : " network request" + ((tech.net || []).length === 1 ? "" : "s") + ")"); d.appendChild(sm);
     var row = function (k, v) { if (v === undefined || v === null || v === "") return; var p = document.createElement("div"); p.className = "trow"; var b = document.createElement("b"); b.textContent = k; var sp = document.createElement("span"); sp.textContent = String(v); sp.dir = "ltr"; p.appendChild(b); p.appendChild(sp); d.appendChild(p); };
     var sc = tech.screen || {};
     row(ar ? "نافذة العرض" : "Window", sc.vw && sc.vh ? sc.vw + " x " + sc.vh + (sc.dpr ? " @" + sc.dpr + "x" : "") : ""); row(ar ? "الشاشة" : "Screen", sc.w && sc.h ? sc.w + " x " + sc.h : "");
@@ -46,7 +46,74 @@
     var list = function (title, items, fmt) { if (!items.length) return; var h = document.createElement("div"); h.className = "th2"; h.textContent = title; d.appendChild(h); items.forEach(function (x) { var p = document.createElement("div"); p.className = "terr"; p.dir = "ltr"; p.textContent = fmt(x); d.appendChild(p); }); };
     list(ar ? "أخطاء الصفحة" : "Page Errors", er, function (x) { return x.m + (x.at ? "  (" + x.at + ")" : ""); });
     list(ar ? "طلبات فاشلة" : "Failed Requests", fl, function (x) { return (x.s ? x.s : (ar ? "فشل" : "failed")) + "  " + x.u + (x.k ? "  [" + x.k + "]" : ""); });
+    var nt = (tech.net || []); list(ar ? "سجل الشبكة" : "Network Log", nt, function (x) { return (x.m || "GET") + "  " + (x.s || 0) + "  " + (x.ms != null ? x.ms + "ms  " : "") + x.u; });
     return d; };
+  // ----- session replay: a button that opens a player of the rrweb events recorded before the report -----
+  var rrwebLoad = null;
+  function loadRrwebPlayer() { if (rrwebLoad) return rrwebLoad; rrwebLoad = new Promise(function (ok, bad) {
+    var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/__review/vendor/rrweb-player.css"; document.head.appendChild(css);
+    var sc = document.createElement("script"); sc.src = "/__review/vendor/rrweb-player.min.js"; sc.onload = ok; sc.onerror = function () { rrwebLoad = null; bad(new Error("load")); }; document.head.appendChild(sc); }); return rrwebLoad; }
+  window.spotfixReplay = function (issueId, lang) {
+    var ar = lang === "ar", b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.style.cssText = "margin:8px 0";
+    b.innerHTML = '<span aria-hidden="true">▶</span> ' + (ar ? "مشاهدة الجلسة (آخر ثوانٍ)" : "Watch Session Replay");
+    b.onclick = function () {
+      b.disabled = true; b.textContent = ar ? "جارٍ التحميل..." : "Loading...";
+      Promise.all([loadRrwebPlayer(), fetch("/__review/api/replay/" + issueId).then(function (r) { if (!r.ok) throw new Error("replay"); return r.json(); })]).then(function (res) {
+        var events = res[1]; if (!window.rrwebPlayer || !events || events.length < 2) throw new Error("replay");
+        var ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;background:rgba(11,18,32,.85);z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px";
+        var box = document.createElement("div"); box.style.cssText = "background:#fff;border-radius:12px;padding:14px;max-width:96vw;max-height:94vh;overflow:auto;position:relative";
+        var x = document.createElement("button"); x.className = "btn"; x.textContent = ar ? "إغلاق" : "Close"; x.style.cssText = "position:absolute;top:10px;" + (ar ? "left" : "right") + ":12px;z-index:2";
+        x.onclick = function () { ov.remove(); }; ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+        var mount = document.createElement("div"); box.appendChild(x); box.appendChild(mount); ov.appendChild(box); document.body.appendChild(ov);
+        var w = Math.min(window.innerWidth - 90, 1100);
+        try { new window.rrwebPlayer({ target: mount, props: { events: events, width: w, height: Math.round(w * 0.6), autoPlay: true, showController: true, speedOption: [1, 2, 4, 8] } }); }
+        catch (e) { mount.textContent = ar ? "تعذّر تشغيل الجلسة." : "The replay could not be played."; }
+        b.disabled = false; b.innerHTML = '<span aria-hidden="true">▶</span> ' + (ar ? "مشاهدة الجلسة (آخر ثوانٍ)" : "Watch Session Replay");
+      }).catch(function () { b.disabled = false; b.textContent = ar ? "تعذّر تحميل الجلسة" : "Replay unavailable"; });
+    };
+    return b;
+  };
+  // ----- translate: a small link that translates a piece of text with the configured AI service -----
+  window.spotfixTranslate = function (text, lang) {
+    if (!text || !String(text).trim()) return null;
+    var ar = lang === "ar", wrap = document.createElement("span");
+    var a = document.createElement("button"); a.type = "button"; a.className = "lnk"; a.style.cssText = "background:none;border:0;color:#1a3cff;cursor:pointer;font-size:12px;padding:0;margin-inline-start:8px";
+    a.textContent = ar ? "ترجمة" : "Translate"; wrap.appendChild(a);
+    a.onclick = function () {
+      a.disabled = true; var was = a.textContent; a.textContent = "..."; var to = /[؀-ۿ]/.test(text) ? "en" : "ar";
+      fetch("/__review/api/translate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: String(text).slice(0, 6000), to: to }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "error"); return j; }); })
+        .then(function (j) { a.remove(); var out = document.createElement("div"); out.dir = "auto"; out.style.cssText = "margin-top:4px;padding:6px 8px;background:#eef2ff;border-radius:7px;font-size:13px";
+          var tag = document.createElement("b"); tag.style.cssText = "font-size:10.5px;color:#5b6475;display:block;margin-bottom:2px"; tag.textContent = (j.to === "ar" ? "العربية" : "English") + " · AI"; out.appendChild(tag); out.appendChild(document.createTextNode(j.translation)); wrap.appendChild(out); })
+        .catch(function (e) { a.disabled = false; a.textContent = was; a.title = e.message; });
+    };
+    return wrap;
+  };
+  // ----- copy for AI: assemble the full issue context into a prompt for Cursor or Claude Code -----
+  window.spotfixCopyForAI = function (i, lang) {
+    var ar = lang === "ar", b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.style.cssText = "margin:8px 6px 8px 0";
+    b.textContent = ar ? "نسخ للذكاء الاصطناعي" : "Copy for AI (Cursor / Claude Code)";
+    b.onclick = function () {
+      var t = i.tech || {}, lines = [];
+      lines.push("Fix this issue found while testing a website.");
+      lines.push(""); lines.push("Page: " + (i.page_url || i.page_path || ""));
+      if (i.selector) lines.push("Element (CSS selector): " + i.selector);
+      if (i.element_text) lines.push("Text shown now: " + i.element_text);
+      if (i.expected_text) lines.push("What it should be: " + i.expected_text);
+      lines.push("Type: " + (i.type || "") + " · Severity: " + (i.severity || ""));
+      lines.push(""); lines.push("Report: " + (i.comment || ""));
+      if (i.viewport && i.viewport.w) lines.push("Screen: " + i.viewport.w + "x" + i.viewport.h);
+      if (i.user_agent) lines.push("Browser: " + i.user_agent);
+      var er = (t.errors || []); if (er.length) { lines.push(""); lines.push("Console errors:"); er.slice(0, 8).forEach(function (x) { lines.push("  - " + x.m + (x.at ? " (" + x.at + ")" : "")); }); }
+      var fl = (t.failed || []); if (fl.length) { lines.push(""); lines.push("Failed requests:"); fl.slice(0, 8).forEach(function (x) { lines.push("  - " + (x.s || "failed") + " " + x.u); }); }
+      lines.push(""); lines.push("Find the cause in the codebase and propose a fix. Explain what was wrong.");
+      var text = lines.join("\n");
+      var done = function () { b.textContent = ar ? "تم النسخ ✓" : "Copied ✓"; setTimeout(function () { b.textContent = ar ? "نسخ للذكاء الاصطناعي" : "Copy for AI (Cursor / Claude Code)"; }, 1800); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { window.prompt(ar ? "انسخ النص:" : "Copy:", text); });
+      else window.prompt(ar ? "انسخ النص:" : "Copy:", text);
+    };
+    return b;
+  };
   // Sign Out: on every page's header for anyone who is signed in (pages that already have their own button keep it).
   function signOut() {
     var hd = document.querySelector("body>header"); if (!hd || document.getElementById("out") || document.getElementById("spotfixOut")) return;

@@ -587,6 +587,7 @@ function openIssue(id){
   if(i.has_shot){if(j.fixes&&j.fixes.length)d.appendChild(el("div",{cls:"shotlbl",text:lang==="ar"?"عند الإبلاغ":"When Reported"}));var img=el("img",{src:"/__review/shot/"+i.id,alt:"Screenshot"});img.onclick=function(){window.open(img.src,"_blank")};d.appendChild(img)}else d.appendChild(el("div",{cls:"meta",text:t("noShot")}));
   if(j.fixes&&j.fixes.length)d.appendChild(spotfixFixes(j.fixes,lang));
   if(i.tech){var tk=spotfixTech(i.tech,i.user_agent,lang);if(tk)d.appendChild(tk)}
+  (function(){var acts=el("div",{cls:"aiacts",style:"display:flex;flex-wrap:wrap;gap:6px;align-items:center"});if(i.has_replay)acts.appendChild(spotfixReplay(i.id,lang));acts.appendChild(spotfixCopyForAI(i,lang));d.appendChild(acts);if(i.comment){var tr=spotfixTranslate(i.comment,lang);if(tr){var row=el("div",{style:"font-size:12px;color:#5b6475;margin-top:4px"},[document.createTextNode(lang==="ar"?"ترجمة البلاغ":"Translate report")]);row.appendChild(tr);d.appendChild(row)}}})();
   (function(){var pf=el("input",{type:"file",accept:"image/png,image/jpeg"});pf.id="fixFile";var pm=el("span",{cls:"meta"});pm.id="fixMsg";pm.setAttribute("role","status");
    pf.onchange=function(){pm.textContent=lang==="ar"?"جارٍ الرفع...":"Uploading...";spotfixImage(pf.files[0]).then(function(u){return api("POST","/work/issues/"+i.id+"/proof",{image:u})}).then(function(){openIssue(i.id)}).catch(function(e){pm.textContent=e.message})};
    d.appendChild(el("div",{cls:"proof"},[el("b",{text:lang==="ar"?"إضافة لقطة شاشة للإصلاح":"Add A Screenshot Of The Fix"}),el("div",{cls:"row"},[pf,pm])]))})();
@@ -631,7 +632,7 @@ function openIssue(id){
    save.disabled=true;api("PATCH","/admin/issues/"+i.id,b).then(function(){return load()}).then(function(){openIssue(i.id)}).catch(function(e){save.disabled=false;msg.className="msg";msg.textContent=e.message})};
   d.appendChild(el("div",{},[save]));d.appendChild(msg);
   var cbox=el("div",{id:"cBox"});d.appendChild(el("label",{text:t("commentsL")}));d.appendChild(cbox);
-  api("GET","/work/issues/"+i.id).then(function(w){cbox.textContent="";w.comments.forEach(function(c){cbox.appendChild(el("div",{cls:"cm"},[el("b",{text:c.by||"-"}),el("small",{text:"  "+fmt(c.at)}),el("div",{text:c.body,dir:"auto"})]))});
+  api("GET","/work/issues/"+i.id).then(function(w){cbox.textContent="";w.comments.forEach(function(c){var tr=spotfixTranslate(c.body,lang);var head=[el("b",{text:c.by||"-"}),el("small",{text:"  "+fmt(c.at)})];if(tr)head.push(tr);cbox.appendChild(el("div",{cls:"cm"},[el("div",{},head),el("div",{text:c.body,dir:"auto"})]))});
    var ta=el("textarea",{id:"newC",placeholder:t("phC"),dir:"auto"}),add=el("button",{cls:"btn",type:"button",id:"addC",text:t("addC")});add.onclick=function(){if(!ta.value.trim()){ta.focus();return}add.disabled=true;api("POST","/work/issues/"+i.id+"/comments",{body:ta.value}).then(function(){openIssue(i.id)}).catch(function(e){add.disabled=false;msg.className="msg";msg.textContent=e.message})};
    cbox.appendChild(ta);cbox.appendChild(el("div",{style:"margin-top:6px"},[add]))}).catch(function(){});
   if(j.duplicates.length){d.appendChild(el("label",{text:t("dups")}));var ul=el("ul",{cls:"hist"});j.duplicates.forEach(function(x){ul.appendChild(el("li",{text:x.code+" · "+x.tester+": "+x.comment,dir:"auto"}))});d.appendChild(ul)}

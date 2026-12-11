@@ -107,7 +107,8 @@
   // ----- technical details: what the browser saw, attached to each report so developers do not have to ask -----
   // The collection starts in the small script Spotfix adds at the very top of the page, so errors during page load are caught too.
   var TECH = window.__sfTech || { errors: [], failed: [], t0: Date.now() }, techEarly = !!window.__sfTech;
-  function techPush(arr, o) { try { o.t = Date.now() - TECH.t0; arr.push(o); if (arr.length > 20) arr.shift(); } catch (e) {} }
+  if (!TECH.net) TECH.net = [];
+  function techPush(arr, o) { try { o.t = Date.now() - TECH.t0; arr.push(o); if (arr.length > (arr === TECH.net ? 30 : 20)) arr.shift(); } catch (e) {} }
   var isOwn = function (u) { return String(u).indexOf("/__review/") >= 0; };
   if (!techEarly) try {
     window.addEventListener("error", function (e) {
@@ -117,13 +118,33 @@
     window.addEventListener("unhandledrejection", function (e) { var r = e.reason; techPush(TECH.errors, { m: "Unhandled promise: " + String((r && r.message) || r), at: "" }); });
     var cerr = console.error; console.error = function () { try { techPush(TECH.errors, { m: Array.prototype.map.call(arguments, function (a) { return typeof a === "string" ? a : (a && a.message) || Object.prototype.toString.call(a); }).join(" ").slice(0, 300), at: "console" }); } catch (e) {} return cerr.apply(console, arguments); };
     if (window.fetch) { var of = window.fetch; window.fetch = function (input) { var u = ""; try { u = typeof input === "string" ? input : (input && input.url) || String(input); } catch (e) {}
-      var pr = of.apply(this, arguments); try { if (!isOwn(u)) pr.then(function (r) { if (r && !r.ok) techPush(TECH.failed, { u: u, s: r.status, k: "fetch" }); }, function () { techPush(TECH.failed, { u: u, s: 0, k: "fetch" }); }); } catch (e) {} return pr; }; }
-    var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { try { var x = this, uu = String(u); if (!isOwn(uu)) x.addEventListener("loadend", function () { if (x.status === 0 || x.status >= 400) techPush(TECH.failed, { u: uu, s: x.status, k: "xhr" }); }); } catch (e) {} return xo.apply(this, arguments); };
+      var t0 = Date.now(); var mm = (arguments[1] && arguments[1].method) || "GET"; var pr = of.apply(this, arguments); try { if (!isOwn(u)) pr.then(function (r) { techPush(TECH.net, { m: mm, u: u, s: r ? r.status : 0, ms: Date.now() - t0 }); if (r && !r.ok) techPush(TECH.failed, { u: u, s: r.status, k: "fetch" }); }, function () { techPush(TECH.net, { m: mm, u: u, s: 0, ms: Date.now() - t0 }); techPush(TECH.failed, { u: u, s: 0, k: "fetch" }); }); } catch (e) {} return pr; }; }
+    var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { try { var x = this, uu = String(u), xm = String(m || "GET"), xt = Date.now(); if (!isOwn(uu)) x.addEventListener("loadend", function () { techPush(TECH.net, { m: xm, u: uu, s: x.status, ms: Date.now() - xt }); if (x.status === 0 || x.status >= 400) techPush(TECH.failed, { u: uu, s: x.status, k: "xhr" }); }); } catch (e) {} return xo.apply(this, arguments); };
   } catch (e) {}
-  function techSnapshot() { var o = { errors: TECH.errors.slice(), failed: TECH.failed.slice() };
+  function techSnapshot() { var o = { errors: TECH.errors.slice(), failed: TECH.failed.slice(), net: (TECH.net || []).slice() };
     try { o.screen = { w: screen.width, h: screen.height, vw: window.innerWidth, vh: window.innerHeight, dpr: window.devicePixelRatio || 1 }; o.lang = navigator.language || ""; o.tz = (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || ""; o.online = navigator.onLine !== false; o.touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
       o.conn = (navigator.connection && navigator.connection.effectiveType) || ""; var nv = performance.getEntriesByType && performance.getEntriesByType("navigation")[0]; if (nv && nv.loadEventEnd) o.load_ms = Math.round(nv.loadEventEnd); o.scroll_y = Math.round(window.scrollY); o.ref = document.referrer || ""; } catch (e) {}
     return o; }
+  // ----- session replay: record the last ~30 s of what the tester did, to attach to a report (rrweb) -----
+  var RP = { events: [], on: false, loading: null, startedAt: 0 };
+  function startReplay() {
+    if (RP.on || RP.loading || !window.MutationObserver) return;
+    RP.loading = new Promise(function (ok) { var sc = document.createElement("script"); sc.src = "/__review/vendor/rrweb-record.min.js"; sc.onload = ok; sc.onerror = function () { ok(); }; (document.head || document.documentElement).appendChild(sc); });
+    RP.loading.then(function () {
+      if (!window.rrweb || !window.rrweb.record) return;
+      RP.startedAt = Date.now();
+      try {
+        window.rrweb.record({
+          emit: function (ev, isCheckout) { if (isCheckout) { RP.events = []; RP.startedAt = Date.now(); } RP.events.push(ev); if (RP.events.length > 1400) RP.events.splice(0, RP.events.length - 1400); },
+          checkoutEveryNms: 30000, recordCanvas: false, collectFonts: false, inlineStylesheet: true, sampling: { scroll: 200, media: 800, input: "last" },
+          maskInputOptions: { password: true }, maskTextClass: "sf-mask"
+        });
+        RP.on = true;
+      } catch (e) {}
+    });
+  }
+  // The replay to send with a report: the rolling buffer, only if it has a real recording.
+  function getReplay() { try { if (!RP.on || RP.events.length < 4) return null; var ev = RP.events.slice(); if (!ev.some(function (e) { return e.type === 2; })) return null; return { events: ev, duration_ms: Date.now() - RP.startedAt }; } catch (e) { return null; } }
   // ----- pins: every open issue on this page shows as a numbered dot on the element it is about -----
   var pinData = [], pinsOff = false, pinTip = null; try { pinsOff = localStorage.getItem("__review_pins") === "0"; } catch (e) {}
   function loadPins() { if (!me) return; fetchJson("GET", API + "/page-issues?path=" + encodeURIComponent(location.pathname)).then(function (j) {
@@ -382,7 +403,7 @@
         if (!draft.comment.trim()) { msg.className = "msg"; msg.textContent = t("needComment"); comment.focus(); return; }
         save.disabled = true; save.textContent = t("saving"); msg.textContent = "";
         fetchJson("POST", API + "/issues", { path: picked.path, title: picked.title, selector: picked.selector, tag: picked.tag, element_text: picked.text, expected_text: draft.should, comment: draft.comment,
-          type: draft.type, severity: draft.severity, rect: picked.rect, viewport: picked.viewport, page_lang: picked.page_lang, screenshot: shot ? shot.data : null, shot_w: shot ? shot.w : 0, shot_h: shot ? shot.h : 0, tech: techSnapshot() })
+          type: draft.type, severity: draft.severity, rect: picked.rect, viewport: picked.viewport, page_lang: picked.page_lang, screenshot: shot ? shot.data : null, shot_w: shot ? shot.w : 0, shot_h: shot ? shot.h : 0, tech: techSnapshot(), replay: getReplay() })
           .then(function (j) { draft.should = ""; draft.comment = ""; picked = null; shot = null; state = "done"; render(j.code); loadPins(); })
           .catch(function (e) { save.disabled = false; save.textContent = t("save"); msg.className = "msg"; msg.textContent = e.status === 401 ? t("signedOut") : (e.status ? e.message : t("offline")); });
       };
@@ -539,5 +560,5 @@
   // Tell the server which page is open, so the administrator can see what has been covered. One call per page change.
   var lastSeen = null;
   function reportVisit() { var pth = location.pathname; if (pth === lastSeen || pth.indexOf("/__review") === 0) return; lastSeen = pth; setTimeout(function () { fetchJson("POST", API + "/visit", { path: pth, title: document.title }).catch(function () {}); }, 900); }
-  fetchJson("GET", API + "/me").then(function (j) { me = j.user; TARGET = j.target || TARGET; siteName = (j.site && j.site.name) || ""; render(); loadPins(); var pollAlerts = function () { fetchJson("GET", API + "/notifications").then(function (n) { if (n && n.unread !== alerts) { alerts = n.unread || 0; if (state === "idle" && tourStep < 0) render(); } }).catch(function () {}); }; pollAlerts(); setInterval(function () { if (document.visibilityState === "visible") pollAlerts(); }, 60000); if (j.track) { reportVisit(); setInterval(reportVisit, 1500); } }).catch(function () {});
+  fetchJson("GET", API + "/me").then(function (j) { me = j.user; TARGET = j.target || TARGET; siteName = (j.site && j.site.name) || ""; render(); loadPins(); if (me) startReplay(); var pollAlerts = function () { fetchJson("GET", API + "/notifications").then(function (n) { if (n && n.unread !== alerts) { alerts = n.unread || 0; if (state === "idle" && tourStep < 0) render(); } }).catch(function () {}); }; pollAlerts(); setInterval(function () { if (document.visibilityState === "visible") pollAlerts(); }, 60000); if (j.track) { reportVisit(); setInterval(reportVisit, 1500); } }).catch(function () {});
 })();
