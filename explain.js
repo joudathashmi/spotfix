@@ -8,7 +8,7 @@
 
 const SEV = ['critical', 'high', 'medium', 'low'];
 const AREA = { nav: 'Menu And Navigation', visual: 'Visual And Responsive', content: 'Arabic, RTL And Content', links: 'Links And Errors', seo: 'Search And AI Discoverability', a11y: 'Accessibility', perf: 'Speed', security: 'Security And Privacy', business: 'Business Workflows', accuracy: 'Content Accuracy' };
-const OWNER = { server: 'Server and hosting team', dev: 'Website developer', content: 'Content team', seo: 'SEO and marketing team', design: 'Design team', security: 'Security team', finance: 'Finance system developer and finance team', data: 'Data owner and content team', privacy: 'Data protection officer and website developer' };
+const OWNER = { mgmt: 'CEO and finance leadership', server: 'Server and hosting team', dev: 'Website developer', content: 'Content team', seo: 'SEO and marketing team', design: 'Design team', security: 'Security team', finance: 'Finance system developer and finance team', data: 'Data owner and content team', privacy: 'Data protection officer and website developer' };
 const LANG_NAME = { en: 'English', ar: 'Arabic' };
 
 // What an HTTP status means, for people who do not know the numbers.
@@ -136,6 +136,7 @@ const named = (ctx, t, url) => String(t || '').replace(/(^|[\s("'])(\/(?:en|ar)(
 const fullify = (ctx, t) => String(t || '').replace(/(^|[\s("'→:])(\/\/?[a-z0-9-]+(?:\.[a-z0-9-]+)+\/[^\s,;)"']*)/gi, (m, a, p) => a + full(ctx, p)).replace(/(^|[\s("'→:])(\/(?:en|ar)(?:\/[^\s,;)"']*)?|\/[\w.-]+\.(?:txt|xml))(?=$|[\s,;)"'.])/g, (m, a, p) => a + full(ctx, p));
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const OWNER_RULE = { 'server-unstable': 'server', 'rtl-align': 'dev', 'ar-broken': 'content', 'ar-mixed': 'content', 'ar-punctuation': 'content', 'ai-translation': 'content', 'heading-hierarchy': 'design', 'line-length': 'design', 'line-height': 'design', 'sticky-tall': 'design', 'https-redirect': 'server', 'mixed-content': 'dev', 'soft-404': 'dev', 'favicon-missing': 'dev', 'anchor-missing': 'dev' };
+const OWNER_BIZ = { 'biz-risk': 'mgmt' };
 const ownerOfLens = { nav: 'dev', visual: 'dev', content: 'content', links: 'dev', seo: 'seo', a11y: 'dev', perf: 'dev', security: 'security', business: 'finance', accuracy: 'data' };
 
 
@@ -151,6 +152,7 @@ const MEANING = {
   'claim-outdated': 'Super Bot found an official source for this figure, but a newer official value has since been published.',
   'claim-unverified': 'Super Bot searched for an official source for each of these figures and could not find one. That does not mean they are wrong, only that a person must confirm them.',
   'acct-wrong': 'Super Bot did this task as the role would, in the test environment, then compared what the system showed with the correct answer worked out by fixed accounting rules (not by AI).',
+  'biz-risk': 'The CEO role read the key figures from the accounting system (revenue, costs, cash, receivables, current assets and liabilities, the largest customer) and code worked out the business ratios. A ratio outside the common management range is reported here as a business risk, separate from system problems.',
   'acct-zatca': 'Super Bot checked the invoice against Saudi e-invoicing (ZATCA) rules. The QR code was read by code, not by AI, and each of its fields was compared with the invoice: seller name, seller VAT number, date and time, total with VAT and VAT total. VAT numbers must be 15 digits starting and ending with 3, and credit notes must refer to the original invoice.',
   'acct-control': 'An accounting system must refuse some actions: entries where debits and credits differ, approving your own entry, or posting into a closed period. Super Bot tried one of these and the system allowed it.',
   'task-blocked': 'Super Bot tried to do a normal task for this role, step by step like a person, and could not finish it.',
@@ -290,7 +292,7 @@ function explain(f, ctx) {
   head = named(ctx, head); if (!/^\S+\.\w{2,4}\b/.test(head)) head = head.charAt(0).toUpperCase() + head.slice(1);
   const meaning = (axeId && AXE_MEANING[axeId]) || MEANING[f.rule] || '';
   const what = (r.what && r.what(firstName)) || (ax ? ax[1] : f.detail && !/^page\.goto/.test(f.detail) ? f.detail : f.why || f.title);
-  const owner = OWNER[r.owner || (ax && ax[3]) || OWNER_RULE[f.rule] || ownerOfLens[f.lens] || 'dev'];
+  const owner = OWNER[r.owner || (ax && ax[3]) || OWNER_BIZ[f.rule] || OWNER_RULE[f.rule] || ownerOfLens[f.lens] || 'dev'];
   const why = f.why || (ax ? ax[1] : '');
   const fix = (ax && ax[2]) || f.fix || '';
   // Where: every page as its full address, name and how to reach it.

@@ -41,7 +41,8 @@ async function run(job, audit, hooks = {}) {
   const notes = [].concat(cp.data.notes || []);
   const progress = (stage, current) => hooks.onProgress && hooks.onProgress({ phase: 'Super Bot: ' + STAGE_NAMES[stage], current: current || '', stage, stages: STAGES, spent: +ai.meter.spent.toFixed(4), cap: ai.meter.cap });
   const packs = (sb.personas || []).map(id => personasLib.byId(id, sb.customPersonas)).filter(Boolean);
-  const reviewers = packs.filter(p => p.kind === 'reviewer'), doers = packs.filter(p => p.kind === 'doer');
+  // A role can review pages (questions), do tasks in the test environment, or both (the CEO does both).
+  const reviewers = packs.filter(p => (p.rubric || []).length && !['none', 'tasks'].includes(p.pages) || p.kind === 'reviewer'), doers = packs.filter(p => (p.tasks || []).length);
   const want = { security: packs.some(p => ['security', 'cto', 'cdo'].includes(p.id)) || sb.security, validate: !!sb.validate, content: !!(sb.enrich || sb.suggest), judge: sb.judge !== false, personas: reviewers.length > 0, doers: doers.length > 0 };
   const out = Object.assign({ stages: {}, personas: {}, validation: [], capabilities: null, verify: {} }, cp.data.out || {});
   const proposals = [];
@@ -189,7 +190,7 @@ async function run(job, audit, hooks = {}) {
       const env = sb.testEnv || null;
       const res = aiOk ? await runDoers({ browser: await getBrowser(), personas: doers, env, ai, F, stop: stopFlag, log, progress: c => progress('doers', c) }).catch(e => { notes.push('Persona tasks: ' + e.message); return []; })
         : doers.map(p => ({ persona: p.id, status: 'not run', why: 'The AI key did not work.' }));
-      for (const r of res) { const p = doers.find(x => x.id === r.persona); out.personas[r.persona] = Object.assign({ id: r.persona, name: p ? p.name : r.persona, kind: 'doer' }, r, { passed: (r.tasks || []).filter(t => t.check && t.check.pass).length, total: (p && p.tasks || []).length }); }
+      for (const r of res) { const p = doers.find(x => x.id === r.persona); out.personas[r.persona] = Object.assign({ id: r.persona, name: p ? p.name : r.persona }, out.personas[r.persona] || {}, r, { kind: 'doer', passed: (r.tasks || []).filter(t => t.check && t.check.pass).length, total: (p && p.tasks || []).length }); }
       await finishStage('doers', F);
     }
 

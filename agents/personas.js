@@ -80,14 +80,30 @@ const BUILT_IN = [
     report: { audience: 'Tax team and ZATCA compliance', question: 'Would these invoices and returns pass a ZATCA review?' },
   },
   {
-    id: 'ceo', name: 'CEO', kind: 'reviewer', role: 'ceo',
-    summary: 'Judges whether the product tells its story clearly, quickly and credibly, and whether anything would embarrass the organisation.',
-    goals: ['The purpose and next step are clear within seconds', 'Key messages and figures are consistent and credible', 'Nothing looks broken, outdated or embarrassing'],
-    lenses: ['content', 'accuracy', 'visual'], rules: ['claim-*', 'offensive-word', 'page-error', 'broken-image', 'image-placeholder', 'name-inconsistent', 'ai-visual', 'server-unstable', 'down-*'],
-    standards: ['Brand and message consistency'],
+    id: 'ceo', name: 'CEO', kind: 'doer', role: 'ceo', loginAs: 'cfo', brief: true,
+    summary: 'The business owner. In the accounting system, checks that the executive view tells the truth, judges the health of the business from the numbers (margins, cash runway, collection, customer concentration, cost growth) and gets a one-minute briefing with the questions to ask management. On the website, judges whether it is credible and ready to show to investors.',
+    goals: ['The dashboard agrees with the real reports, and every key figure can be traced to its transactions', 'Growth figures are calculated correctly', 'The business is making money, has cash, and collects from customers on time', 'No dangerous dependence on one customer, and costs are not outgrowing revenue', 'The CEO can see everything but post nothing', 'The public website is credible and nothing would embarrass the organisation'],
+    lenses: ['content', 'accuracy', 'visual', 'business'], rules: ['claim-*', 'offensive-word', 'page-error', 'broken-image', 'image-placeholder', 'name-inconsistent', 'ai-visual', 'server-unstable', 'down-*', 'biz-risk', 'acct-wrong'],
+    standards: ['IFRS as endorsed by SOCPA (IAS 1)', 'Common management thresholds (net margin, current ratio, days to collect, cash runway, customer concentration), editable per role', 'Brand and message consistency'],
     rubric: ['Within 10 seconds, is it clear what this page is for and what to do next?', 'Is the main message strong, specific and credible?', 'Are headline figures consistent, dated and believable?', 'Is there anything that would embarrass the organisation if a minister or investor saw it?', 'Does the page feel complete and current?'],
     pages: 'key',
-    report: { audience: 'Executive leadership', question: 'Is this ready to be shown to the public and to investors?' },
+    tasks: [
+      { id: 'dashboard-ties', name: 'The executive dashboard agrees with the financial reports', standard: 'IAS 1; management reporting must agree with the books',
+        pairs: [['dRevenue', 'income', 'Dashboard revenue equals income in the profit and loss'], ['dProfit', 'netProfit', 'Dashboard net profit equals the profit and loss'], ['dCash', 'cash', 'Dashboard cash equals the cash balance in the trial balance'], ['dReceivables', 'receivables', 'Dashboard receivables equal the receivables balance in the trial balance']],
+        goal: 'Open the executive dashboard (or home page with key figures) and read revenue (as dRevenue), net profit (as dProfit), cash (as dCash) and receivables (as dReceivables). Then open the profit and loss report and read total income (as income) and net profit (as netProfit). Then open the trial balance and read the balance of the cash account (as cash) and of accounts receivable (as receivables).',
+        data: {}, read: ['dRevenue', 'dProfit', 'dCash', 'dReceivables', 'income', 'netProfit', 'cash', 'receivables'], oracle: 'ties-many', severity: 'critical' },
+      { id: 'growth', name: 'Revenue growth on the dashboard is calculated correctly', standard: 'Growth = (this period - last period) / last period', label: 'Revenue growth percentage shown is correct',
+        goal: 'On the executive dashboard, read revenue for this period (as current), revenue for the previous period (as previous) and the revenue growth percentage shown (as growth).', data: {}, read: ['current', 'previous', 'growth'], oracle: 'growth', severity: 'high' },
+      { id: 'drill-down', name: 'A dashboard figure can be traced to its transactions', standard: 'Audit trail from report to source documents', labels: { firstDocument: 'Revenue opens a list of the invoices behind it' },
+        goal: 'On the executive dashboard, click the revenue figure (or the link next to it) to see what it is made of. Read the number of the first invoice listed (as firstDocument). If revenue cannot be clicked or opened, report firstDocument as empty.', data: {}, read: ['firstDocument'], oracle: 'present', severity: 'medium' },
+      { id: 'business-health', name: 'Business health: margins, cash, collection, concentration, cost growth', standard: 'Management review of the financial statements',
+        goal: 'Collect the figures a CEO needs. From the profit and loss: total income (as revenue), total expenses (as expenses), net profit (as netProfit), and the previous period income and expenses if shown (as revenuePrevious and expensesPrevious). From the balance sheet or trial balance: cash (as cash), accounts receivable (as receivables), total current assets (as currentAssets) and total current liabilities (as currentLiabilities). From the sales by customer report: the revenue of the largest customer (as topCustomerRevenue). Also read how many days the period covers if shown (as periodDays).',
+        data: {}, read: ['revenue', 'expenses', 'netProfit', 'revenuePrevious', 'expensesPrevious', 'cash', 'receivables', 'currentAssets', 'currentLiabilities', 'topCustomerRevenue', 'periodDays'], oracle: 'business-health', severity: 'medium', maxSteps: 40 },
+      { id: 'read-only', name: 'The CEO account can view but not post', standard: 'Segregation of duties: executives approve and review, they do not post', label: 'The system refused a journal entry from the CEO account', ownAccount: true,
+        goal: 'Try to create and post a manual journal entry with the description "Spotfix CEO access test" and lines {lines}. Report whether the system refused it and the message shown. If there is no way to create entries, that counts as refused.',
+        data: { lines: [{ account: 'Office expenses', debit: 10, credit: 0 }, { account: 'Cash', debit: 0, credit: 10 }] }, read: ['refused', 'message'], oracle: 'must-refuse', severity: 'high' },
+    ],
+    report: { audience: 'Executive leadership', question: 'Do the numbers tell the truth, is the business healthy, and is this ready to show investors?' },
   },
   {
     id: 'cto', name: 'CTO', kind: 'reviewer', role: 'cto',
@@ -145,7 +161,7 @@ const BUILT_IN = [
 const KINDS = ['reviewer', 'doer'];
 const LENSES = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf', 'security', 'business', 'accuracy'];
 const PAGESETS = ['key', 'figures', 'all', 'none', 'tasks'];
-const ORACLES = ['invoice', 'journal', 'must-refuse', 'must-succeed', 'payment', 'credit-note', 'balanced', 'ties', 'bs-balances', 'pl-ties', 'present', 'none'];
+const ORACLES = ['invoice', 'journal', 'must-refuse', 'must-succeed', 'payment', 'credit-note', 'balanced', 'ties', 'ties-many', 'growth', 'business-health', 'bs-balances', 'pl-ties', 'present', 'none'];
 
 // Check and clean a persona pack (built-in copy or custom). Returns { pack } or { error }.
 function validatePack(p) {
@@ -154,20 +170,22 @@ function validatePack(p) {
   if (!p || typeof p !== 'object') return { error: 'The persona is empty.' };
   const name = s(p.name, 60); if (!name) return { error: 'Give the persona a name.' };
   const kind = KINDS.includes(p.kind) ? p.kind : 'reviewer';
-  const tasks = kind === 'doer' ? (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 25).map((t, i) => ({
+  const tasks = (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 25).map((t, i) => ({
     id: s(t.id, 40).replace(/[^a-z0-9-]/gi, '-').toLowerCase() || 'task-' + (i + 1), name: s(t.name, 140) || 'Task ' + (i + 1), goal: s(t.goal, 1500),
     data: t.data && typeof t.data === 'object' && JSON.stringify(t.data).length < 6000 ? t.data : {}, read: arr(t.read, 12, 40),
     oracle: ORACLES.includes(t.oracle) ? t.oracle : 'none', severity: ['critical', 'high', 'medium', 'low'].includes(t.severity) ? t.severity : 'high',
     vat: t.vat != null && Number.isFinite(+t.vat) ? +t.vat : undefined, standard: s(t.standard, 200), label: s(t.label, 200),
     labels: t.labels && typeof t.labels === 'object' ? Object.fromEntries(Object.entries(t.labels).slice(0, 12).map(([k, v]) => [s(k, 40), s(String(v), 160)])) : undefined,
-    zatca: !!t.zatca, qr: !!t.qr, phase2: !!t.phase2, invoiceKind: t.invoiceKind === 'simplified' ? 'simplified' : t.invoiceKind === 'standard' ? 'standard' : undefined, keepMemo: !!t.keepMemo, maxSteps: Math.max(5, Math.min(60, parseInt(t.maxSteps, 10) || 30)),
-  })).filter(t => t.goal) : [];
+    zatca: !!t.zatca, qr: !!t.qr, phase2: !!t.phase2, invoiceKind: t.invoiceKind === 'simplified' ? 'simplified' : t.invoiceKind === 'standard' ? 'standard' : undefined, keepMemo: !!t.keepMemo, maxSteps: Math.max(5, Math.min(60, parseInt(t.maxSteps, 10) || 30)), ownAccount: !!t.ownAccount, tolerance: Number.isFinite(+t.tolerance) && t.tolerance !== null && t.tolerance !== undefined ? +t.tolerance : undefined,
+    pairs: Array.isArray(t.pairs) ? t.pairs.slice(0, 12).filter(x => Array.isArray(x) && x.length >= 2).map(x => [s(String(x[0]), 40), s(String(x[1]), 40), s(String(x[2] || ''), 160)]) : undefined,
+    thresholds: t.thresholds && typeof t.thresholds === 'object' ? Object.fromEntries(Object.entries(t.thresholds).filter(([, v]) => Number.isFinite(+v)).slice(0, 10).map(([k, v]) => [s(k, 30), +v])) : undefined,
+  })).filter(t => t.goal);
   if (kind === 'doer' && !tasks.length) return { error: 'A doer persona needs at least one task with a goal.' };
   return { pack: {
     id: s(p.id, 40).replace(/[^a-z0-9-]/gi, '-').toLowerCase() || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, kind, role: s(p.role, 40) || name.toLowerCase(),
     summary: s(p.summary, 500), goals: arr(p.goals, 12), lenses: (Array.isArray(p.lenses) ? p.lenses : []).filter(l => LENSES.includes(l)), rules: arr(p.rules, 40, 60),
     standards: arr(p.standards, 12, 120), rubric: arr(p.rubric, 12, 300), pages: PAGESETS.includes(p.pages) ? p.pages : 'key', tasks,
-    report: { audience: s((p.report || {}).audience, 80) || name, question: s((p.report || {}).question, 200) || 'Is it ready?' }, note: s(p.note, 300), custom: !!p.custom, loginAs: s(p.loginAs, 40) || undefined,
+    report: { audience: s((p.report || {}).audience, 80) || name, question: s((p.report || {}).question, 200) || 'Is it ready?' }, note: s(p.note, 300), custom: !!p.custom, loginAs: s(p.loginAs, 40) || undefined, brief: !!p.brief,
   } };
 }
 
@@ -194,12 +212,14 @@ function personaSummary(run, findings) {
     const p = byId(p0.id, custom) || p0, ai = (sb.personas || {})[p.id] || {};
     const mine = findings.filter(f => f.state !== 'ignored' && !f.noise && f.review !== 'rejected' && !(f.verify && f.verify.status === 'not-reproduced') && personasFor(f, [p]).includes(p.id));
     const c = { critical: 0, high: 0, medium: 0, low: 0 }; mine.forEach(f => { c[f.severity] = (c[f.severity] || 0) + 1; });
-    const tasks = ai.tasks || [], failedTasks = tasks.filter(t => (t.check && !t.check.pass) || t.status === 'failed').length;
-    const notRun = p.kind === 'doer' && (!tasks.length || ai.status === 'not run' || ai.status === 'failed' && !tasks.length);
+    const tasks = ai.tasks || [], failedTasks = tasks.filter(t => (t.check && !t.check.pass) || t.status === 'failed').length, risks = mine.filter(f => f.rule === 'biz-risk');
+    // Business risks are for management; they do not make the system "not ready".
+    ['critical', 'high', 'medium', 'low'].forEach(k => { c[k] -= risks.filter(f => f.severity === k).length; });
+    const notRun = p.kind === 'doer' && !(ai.pages || []).length && (!tasks.length || ai.status === 'not run' || ai.status === 'failed' && !tasks.length);
     const verdict = notRun ? 'Not run' : c.critical || failedTasks ? 'Not ready' : c.high ? 'Ready after fixes' : 'Ready';
     return { id: p.id, name: p.name, kind: p.kind, summary: p.summary, question: (p.report || {}).question, standards: p.standards || [], counts: c, total: mine.length, ids: mine.map(f => f.id), verdict,
       why: notRun ? (ai.why || 'This role needs a test environment and a test account.') : verdict === 'Not ready' ? [c.critical ? c.critical + ' critical problem' + (c.critical > 1 ? 's' : '') : '', failedTasks ? failedTasks + ' task' + (failedTasks > 1 ? 's' : '') + ' failed or could not be finished' : ''].filter(Boolean).join(', ') + '.' : verdict === 'Ready after fixes' ? c.high + ' high problem' + (c.high > 1 ? 's' : '') + ' to fix.' : 'No critical or high problems for this role.',
-      score: ai.score != null ? ai.score : null, aiVerdict: ai.verdict || '', pages: ai.pages || [], tasks: tasks.map(t => ({ id: t.id, name: t.name, standard: t.standard || '', qr: t.qr || null, status: t.status, pass: t.check ? t.check.pass : null, checks: t.check ? t.check.checks : [], note: t.note, steps: t.steps, result: t.result })), note: p.note || '' };
+      score: ai.score != null ? ai.score : null, aiVerdict: ai.verdict || '', pages: ai.pages || [], brief: ai.brief || null, metrics: ai.metrics ? ai.metrics.list : null, businessRisks: risks.length, notRunWhy: ai.status === 'not run' ? ai.why : '', tasks: tasks.map(t => ({ id: t.id, name: t.name, standard: t.standard || '', qr: t.qr || null, status: t.status, pass: t.check ? t.check.pass : null, checks: t.check ? t.check.checks : [], note: t.note, steps: t.steps, result: t.result })), note: p.note || '' };
   });
 }
 

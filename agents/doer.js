@@ -7,6 +7,7 @@
 // sub-ledgers that tie to the general ledger, a balance sheet that balances, and an audit trail.
 const browse = require('./browse');
 const zatca = require('./zatca');
+const llm = require('./llm');
 
 const num = v => { if (typeof v === 'number') return v; if (v == null) return NaN;
   let s = String(v).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[^\d.,()-]/g, '');
@@ -70,6 +71,19 @@ function oracle(task, result, memo) {
       break;
     }
     case 'ties': chk(task.label || 'The two figures agree', money(num(R.a)), money(num(R.b)), close(num(R.a), num(R.b)), ref0 || 'Sub-ledger must agree with the general ledger control account'); break;
+    case 'ties-many': for (const [a, b, label] of task.pairs || []) chk(label || a + ' equals ' + b, money(num(R[b])), money(num(R[a])), close(num(R[a]), num(R[b]), task.tolerance != null ? task.tolerance : 0.01), ref0); break;
+    case 'growth': {
+      // Growth = (this period - last period) / last period, shown as a percentage; checked to one decimal place.
+      const c = num(R.current), pv = num(R.previous), g = Number.isFinite(c) && Number.isFinite(pv) && pv !== 0 ? Math.round((c - pv) / Math.abs(pv) * 1000) / 10 : NaN, shown = num(R.growth);
+      chk(task.label || 'Growth percentage is calculated correctly', (Number.isFinite(g) ? g.toFixed(1) : 'not computable') + '%', (Number.isFinite(shown) ? shown.toFixed(1) : 'not shown') + '%', Number.isFinite(g) && close(shown, g, 0.15), ref0 || 'Growth = (this period - last period) / last period');
+      break;
+    }
+    case 'business-health': {
+      // Business judgement from the numbers the system shows. These are risks to discuss, not system defects (see biz-risk findings).
+      const m = metrics(R, task.thresholds || {}); memo.metrics = m;
+      for (const k of m.list) chk(k.name, k.rule, k.value, true, k.ref); // the reading itself passes; the risks are reported separately
+      break;
+    }
     case 'bs-balances': { const a = num(R.assets), l = num(R.liabilities), e = num(R.equity); chk('Assets equal liabilities plus equity', money(a), money(r2(l + e)) + ' (' + money(l) + ' + ' + money(e) + ')', close(a, r2(l + e)), 'IAS 1: statement of financial position'); break; }
     case 'pl-ties': chk('Net profit equals income minus expenses', money(r2(num(R.income) - num(R.expenses))), money(num(R.netProfit)), close(num(R.netProfit), r2(num(R.income) - num(R.expenses)), 1), 'IAS 1: statement of profit or loss'); break;
     case 'present': for (const k of task.read || []) chk((task.labels || {})[k] || k + ' is recorded', 'recorded', R[k] ? '"' + String(R[k]).slice(0, 80) + '"' : 'not shown', !!R[k] && !/^(none|n\/a|-|no)$/i.test(String(R[k]).trim()), ref0 || 'Audit trail'); break;
@@ -79,6 +93,32 @@ function oracle(task, result, memo) {
   }
   const failed = checks.filter(c => !c.pass);
   return { pass: !failed.length, checks, problem: failed.map(c => c.name + ': expected ' + c.expected + ', the system shows ' + c.actual).join('; ') };
+}
+
+// CEO business metrics from what the system shows. Thresholds are common management rules of thumb and can be changed per role.
+function metrics(R, th) {
+  const T = Object.assign({ netMarginMin: 0.05, currentRatioMin: 1, dsoMax: 60, runwayMinMonths: 6, topCustomerMax: 0.3, costGrowthGap: 0.05 }, th);
+  const rev = num(R.revenue), exp = num(R.expenses), np = Number.isFinite(num(R.netProfit)) ? num(R.netProfit) : rev - exp, cash = num(R.cash), ar = num(R.receivables), ca = num(R.currentAssets), cl = num(R.currentLiabilities);
+  const days = num(R.periodDays) || 365, burn = num(R.monthlyCosts) || (Number.isFinite(exp) ? exp / (days / 30.4) : NaN), top = num(R.topCustomerRevenue), revPrev = num(R.revenuePrevious), expPrev = num(R.expensesPrevious);
+  const list = [], risks = [], pct = x => (Math.round(x * 1000) / 10).toFixed(1) + '%';
+  const add = (name, value, rule, bad, risk, ref, sev) => { list.push({ name, value, rule, ref }); if (bad) risks.push({ name, value, rule, risk, ref, severity: sev || 'medium' }); };
+  if (Number.isFinite(rev) && rev) { const nm = np / rev; add('Net profit margin', pct(nm), 'at least ' + pct(T.netMarginMin), nm < T.netMarginMin, nm < 0 ? 'The business is losing money: costs are higher than revenue.' : 'Margin is thin: a small fall in revenue would wipe out profit.', 'IAS 1 profit or loss; management threshold', nm < 0 ? 'high' : 'medium'); }
+  if (Number.isFinite(ca) && Number.isFinite(cl) && cl) { const cr = ca / cl; add('Current ratio (current assets / current liabilities)', cr.toFixed(2), 'at least ' + T.currentRatioMin.toFixed(2), cr < T.currentRatioMin, 'Short-term bills are larger than the assets available to pay them.', 'Liquidity ratio', 'high'); }
+  if (Number.isFinite(ar) && Number.isFinite(rev) && rev) { const dso = ar / rev * days; add('Days to collect from customers (DSO)', Math.round(dso) + ' days', 'at most ' + T.dsoMax + ' days', dso > T.dsoMax, 'Customers take too long to pay, which ties up cash.', 'Working capital', 'medium'); }
+  if (Number.isFinite(cash) && Number.isFinite(burn) && burn > 0) { const rw = cash / burn; add('Cash runway at current monthly costs', rw.toFixed(1) + ' months', 'at least ' + T.runwayMinMonths + ' months', rw < T.runwayMinMonths, 'Cash would run out soon if revenue stopped.', 'Cash management', rw < 3 ? 'high' : 'medium'); }
+  if (Number.isFinite(top) && Number.isFinite(rev) && rev) { const sh = top / rev; add('Revenue from the largest customer', pct(sh), 'at most ' + pct(T.topCustomerMax), sh > T.topCustomerMax, 'Too dependent on one customer: losing it would hurt badly.', 'Concentration risk', 'medium'); }
+  if ([rev, revPrev, exp, expPrev].every(Number.isFinite) && revPrev && expPrev) { const gr = rev / revPrev - 1, ge = exp / expPrev - 1; add('Cost growth compared with revenue growth', 'costs ' + pct(ge) + ', revenue ' + pct(gr), 'costs not growing faster than revenue by more than ' + pct(T.costGrowthGap), ge - gr > T.costGrowthGap, 'Costs are growing faster than revenue, so margins are being squeezed.', 'Operating leverage', 'medium'); }
+  return { list, risks, inputs: { revenue: rev, expenses: exp, netProfit: np, cash, receivables: ar, currentAssets: ca, currentLiabilities: cl, topCustomerRevenue: top, revenuePrevious: revPrev, expensesPrevious: expPrev } };
+}
+
+const BRIEF = `You are the CEO's chief of staff. You get key business figures (worked out by code from the accounting system, so do not recalculate them), the risks found by fixed rules, and the results of system checks.
+Write a short, plain briefing a CEO can read in one minute. Do not invent numbers: use only the figures given. Separate business risks from system problems.
+Answer with one JSON object only: {"headline":"one sentence","working":["up to 3 short points"],"risks":["up to 4 short points"],"systemIssues":["up to 3 short points about the accounting system itself"],"questions":["up to 4 questions the CEO should ask management"]}`;
+async function briefing(ai, persona, metricsObj, tasks) {
+  const facts = { figures: (metricsObj || {}).list || [], risks: ((metricsObj || {}).risks || []).map(r => r.name + ': ' + r.value + ' (' + r.risk + ')'), systemChecks: tasks.filter(t => t.check).map(t => (t.check.pass ? 'PASSED ' : 'FAILED ') + t.name + (t.check.pass ? '' : ': ' + t.check.problem.slice(0, 200))) };
+  const raw = await llm.chat(ai, { system: BRIEF, text: JSON.stringify(facts, null, 1).slice(0, 7000), maxTokens: 900, task: 'executive briefing' });
+  const j = llm.parseJson(raw) || {}; const arr = (v, n) => (Array.isArray(v) ? v : []).map(x => llm.clean(String(x), 220)).filter(Boolean).slice(0, n);
+  return { headline: llm.clean(j.headline || '', 240), working: arr(j.working, 3), risks: arr(j.risks, 4), systemIssues: arr(j.systemIssues, 3), questions: arr(j.questions, 4) };
 }
 
 // Unique, increasing document numbers within each series (ZATCA: unique invoice number and sequential counter).
@@ -113,8 +153,10 @@ async function runDoers(ctx) {
         F.add({ rule: 'task-login', scope: 'site', key: p.id, url: env.loginUrl || env.baseUrl, severity: 'high', title: 'Super Bot could not sign in as ' + p.name + ' in the test environment', detail: li.why, source: 'persona', evidence: { persona: p.id } });
         results.push(pr); continue; }
       const home = page.url();
+      const ownAccount = !!(A[p.role] || A[p.id]);
       for (const t of p.tasks || []) {
         if (stop()) break;
+        if (t.ownAccount && !ownAccount) { pr.tasks.push({ id: t.id, name: t.name, standard: t.standard || '', status: 'not run', note: 'Needs a test account for the ' + p.name + ' role itself (it was signed in with another role\'s account).', steps: [] }); continue; }
         progress && progress(p.name + ': ' + t.name);
         await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
         // Documents created by earlier tasks are named exactly, so the persona reopens the right one.
@@ -144,6 +186,10 @@ async function runDoers(ctx) {
         }
         pr.tasks.push(tr);
       }
+      // Business risks (CEO view): reported as business risks, separate from system defects.
+      if (memo.metrics) { pr.metrics = memo.metrics;
+        for (const r of memo.metrics.risks) F.add({ rule: 'biz-risk', scope: 'site', key: p.id + '|' + r.name, url: home, severity: r.severity, source: 'persona', ref: r.ref, title: p.name + ' business risk: ' + r.name + ' is ' + r.value + ' (' + r.rule + ')', detail: r.risk + ' This is a business risk for management to discuss, not a defect in the system.', evidence: { persona: p.id, metric: r, inputs: memo.metrics.inputs } }); }
+      if (p.brief && ai) { pr.brief = await briefing(ai, p, memo.metrics, pr.tasks).catch(e => ({ error: e.message })); }
       const sq = sequenceCheck(memo.numbers);
       if (sq) { pr.tasks.push({ id: 'numbering', name: 'Document numbers are unique and in sequence', standard: 'ZATCA invoice number and counter rules', status: 'done', check: sq, steps: [], note: 'Checked across the documents this role created: ' + memo.numbers.join(', ') });
         if (!sq.pass) F.add({ rule: 'acct-zatca', scope: 'site', key: p.id + '|numbering', url: home, severity: 'high', source: 'persona', ref: 'ZATCA: unique invoice number and sequential counter', title: p.name + ': document numbering is not unique and sequential. ' + sq.problem, detail: sq.problem, evidence: { persona: p.id, checks: sq.checks, numbers: memo.numbers } }); }
@@ -154,4 +200,4 @@ async function runDoers(ctx) {
   return results;
 }
 
-module.exports = { runDoers, oracle, num, sequenceCheck };
+module.exports = { runDoers, oracle, num, sequenceCheck, metrics };
