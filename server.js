@@ -874,6 +874,11 @@ async function tool(req, res, u) {
     res.writeHead(200, Object.assign(base, { 'content-length': st.size }));
     return m === 'HEAD' ? res.end() : fs.createReadStream(file).pipe(res);
   }
+  // HTML report of an agents run, inside Spotfix, under the website's name: /report/<website>/run/<id> (administrators).
+  if (m === 'GET' && /^\/report(\/[^/]+(\/run\/\d+)?)?\/?$/.test(p)) {
+    const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.role !== 'admin') return send(res, 302, '', { location: P + '/home' });
+    return send(res, 200, fs.readFileSync(path.join(__dirname, 'public/report.html')), { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'cache-control': 'no-cache' });
+  }
   if (m === 'GET' && STATIC[p]) {
     if (p === '/agents') { const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.role !== 'admin') return send(res, 302, '', { location: P + '/home' }); }
     if (p === '/platform' || p === '/admin' || p === '/files' || p === '/home' || p === '/retest' || p === '/profile' || p === '/work' || p === '/tasks' || p === '/workshops' || p === '/ws' || p === '/room') { const me = await currentUser(req); if (!me) return send(res, 302, '', { location: P + '/login?next=' + encodeURIComponent(P + p) }); if (me.profile_needed && p !== '/profile') return send(res, 302, '', { location: P + '/profile' }); }
@@ -919,7 +924,7 @@ async function tool(req, res, u) {
   if (p === '/api/ws' || p.startsWith('/api/ws/')) return WS.handle(req, res, u, p, m, me);
   if (p === '/api/me' && m === 'GET') {
     const cs = SITE();
-    return json(res, 200, { user: me, org: { id: orgNow(), name: ST().name }, platform: orgNow() === 1 && me.role === 'admin', profile_needed: !!me.profile_needed, target: cs.url.origin, site: { id: cs.id, name: cs.name, origin: cs.url.origin }, cycle: await setting('cycle', ''), track: (await setting('track_visits', '1')) === '1' });
+    return json(res, 200, { user: me, hosts: HOSTS_ON, org: { id: orgNow(), name: ST().name }, platform: orgNow() === 1 && me.role === 'admin', profile_needed: !!me.profile_needed, target: cs.url.origin, site: { id: cs.id, name: cs.name, origin: cs.url.origin }, cycle: await setting('cycle', ''), track: (await setting('track_visits', '1')) === '1' });
   }
   if (p === '/api/password' && m === 'POST') {
     const b = await readJson(req), r = await q('SELECT pw_hash FROM users WHERE id = $1', [me.id]);

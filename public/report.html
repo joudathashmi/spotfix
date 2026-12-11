@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/__review/favicon.ico" sizes="32x32">
+<link rel="icon" href="/__review/logo.svg" type="image/svg+xml">
+<title>Test Report | Spotfix</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#0b1220;--muted:#5b6475;--line:#e3e7ef;--accent:#1a3cff;--soft:#eef2ff;--crit:#9b1c12;--high:#a24a00;--med:#7a5d00;--low:#3c4a5c;--ok:#12805c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",Inter,Arial,Tahoma,sans-serif}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+header{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+header h1{margin:0;font-size:17px}
+header .site{font-weight:700;color:var(--muted);margin-inline-end:auto;overflow-wrap:anywhere}
+.btn{padding:7px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;font-weight:600;font-size:13px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn.s{padding:4px 9px;font-size:12.5px}
+select.sel{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font-weight:600}
+.wrap{max-width:1560px;margin:0 auto;padding:14px 18px 40px}
+.verdict{padding:12px 14px;border-radius:10px;border:1.5px solid;font-weight:700;line-height:1.45;margin-bottom:12px}
+.verdict.bad{border-color:#b42318;color:#b42318;background:#fff6f5}.verdict.warn{border-color:#a16207;color:#8a5306;background:#fffaeb}.verdict.ok{border-color:#17643a;color:#17643a;background:#f2fbf5}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:start}
+.kpi b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--muted);font-weight:700}
+.kpi[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--soft)}
+.kpi.crit b{color:var(--crit)}.kpi.high b{color:var(--high)}
+.areas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
+.chip b{font-variant-numeric:tabular-nums;margin-inline-start:4px;color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.chip[aria-pressed=true] b{color:#cfd6e4}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pane{background:#fff;border:1px solid var(--line);border-radius:10px}
+.tree{position:sticky;top:66px;max-height:calc(100vh - 80px);display:flex;flex-direction:column}
+@media (max-width:900px){.tree{position:static;max-height:none}}
+.tree .th{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.tree .th h2{margin:0;font-size:14px}
+.lang{display:flex;gap:4px}.lang button{flex:1;padding:5px;border:1px solid var(--line);background:#fff;border-radius:6px;font-weight:700;font-size:12.5px;cursor:pointer}.lang button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tree input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px}
+.nodes{overflow:auto;padding:6px 6px 10px}
+.grp{margin:2px 0}
+.gh{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:6px 8px;border-radius:7px;cursor:pointer;font-weight:800;font-size:12.5px;text-align:start;color:var(--ink)}
+.gh:hover{background:#f3f5fa}.gh .car{width:14px;color:var(--muted);transition:transform .15s}.grp.open .gh .car{transform:rotate(90deg)}
+.gh .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kids{display:none;padding-inline-start:14px}.grp.open .kids{display:block}
+.nd{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:5px 8px;border-radius:7px;cursor:pointer;text-align:start;font-size:13px;color:var(--ink)}
+.nd:hover{background:#f3f5fa}.nd[aria-current=true]{background:var(--soft);color:var(--accent);font-weight:700}
+.nd .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt{min-width:24px;text-align:center;font-size:11.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:#eceff4;color:var(--low);font-variant-numeric:tabular-nums}
+.cnt.critical{background:#fde0dd;color:var(--crit)}.cnt.high{background:#fdebd8;color:var(--high)}.cnt.medium{background:#fbf2c9;color:var(--med)}.cnt.zero{background:#e7f6ee;color:var(--ok)}
+.down{font-size:10.5px;font-weight:800;color:#fff;background:#b42318;border-radius:5px;padding:1px 5px}
+.main{padding:16px 18px;min-height:60vh}
+.crumbs{font-size:12.5px;color:var(--muted);margin-bottom:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.crumbs button{border:0;background:none;color:var(--accent);cursor:pointer;padding:0;font-weight:600;font-size:12.5px}
+.ph h2{margin:0 0 4px;font-size:21px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ph .url{overflow-wrap:anywhere;font-size:13.5px}
+.ph .reach{color:var(--muted);font-size:13px;margin-top:2px}
+.ph .acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.status{display:inline-block;margin-top:8px;padding:6px 10px;border-radius:8px;font-weight:700;font-size:13px}
+.status.bad{background:#fff1f0;color:#b42318}.status.ok{background:#ecf8f1;color:var(--ok)}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.sec{margin-top:16px}.sec h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.prob{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff;overflow:hidden}
+.prob>button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;background:none;padding:10px 12px;cursor:pointer;text-align:start}
+.prob>button:hover{background:#fafbfd}
+.prob .hd{font-weight:700;overflow-wrap:anywhere}.prob .sub{font-size:12px;color:var(--muted)}
+.prob .car{color:var(--muted);transition:transform .15s}.prob.open .car{transform:rotate(90deg)}
+.sev{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.sev.critical{background:#fde0dd;color:var(--crit)}.sev.high{background:#fdebd8;color:var(--high)}.sev.medium{background:#fbf2c9;color:var(--med)}.sev.low{background:#eceff4;color:var(--low)}
+.body{display:none;padding:2px 14px 14px;border-top:1px solid var(--line)}.prob.open .body{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px}
+@media (max-width:1100px){.prob.open .body{grid-template-columns:minmax(0,1fr)}}
+.shot{width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in;margin-top:12px;background:#f0f2f6}
+.noshot{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:22px 12px;color:var(--muted);font-size:12.5px;text-align:center}
+.kv{margin-top:10px;display:grid;gap:9px;font-size:13.5px;min-width:0}.body>div{min-width:0}.kv b{display:block;font-size:12px}
+.kv .tech{color:var(--muted);font-size:12px}
+.pl{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.pl button{max-width:100%;min-width:0;overflow:hidden;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 9px;text-align:start;cursor:pointer;font-size:12.5px;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:10px;align-items:center;width:100%}
+.pl button:hover{border-color:var(--accent)}.pl button b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl button .u{min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+ol{margin:4px 0 0;padding-inline-start:20px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f3f5f9;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.bars{display:grid;gap:8px;margin-top:6px}
+.bar{display:grid;grid-template-columns:200px minmax(0,1fr) 90px;gap:10px;align-items:center;border:0;background:none;padding:4px 0;cursor:pointer;text-align:start}
+.bar .tr{height:12px;background:#eef1f6;border-radius:6px;overflow:hidden}.bar .tr i{display:block;height:100%;background:#5b6b8c}
+.bar span{font-weight:700;font-size:13px}.bar small{color:var(--muted);font-size:12px}
+.pages{display:grid;gap:6px;margin-top:6px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;cursor:pointer;text-align:start}
+.prow:hover{border-color:var(--accent)}.prow .u{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.mix{display:flex;gap:3px}.mix i{display:inline-block;min-width:22px;text-align:center;border-radius:5px;font-style:normal;font-size:11px;font-weight:800;padding:1px 4px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.lb{position:fixed;inset:0;background:rgba(10,14,25,.85);display:flex;align-items:center;justify-content:center;z-index:50;cursor:zoom-out;padding:20px}.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.noise{opacity:.7}
+.ownr{font-size:11px;font-weight:700;color:#3c4a5c;background:#eef1f6;padding:2px 7px;border-radius:6px;margin-inline-start:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spotfix Report</h1>
+  <span class="site" id="site">Loading…</span>
+  <select class="sel" id="runSel" aria-label="Run"></select>
+  <span id="xps" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+  <a class="btn" id="agentsLink" href="/__review/agents">AI Agents</a>
+</header>
+<div class="wrap">
+  <div id="verdict"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="areas" id="areas" aria-label="Areas"></div>
+  <div class="grid">
+    <nav class="pane tree" aria-label="Website structure">
+      <div class="th"><h2>Website Structure</h2><div class="lang" id="lang"></div><input id="q" type="search" placeholder="Find a page" aria-label="Find a page"></div>
+      <div class="nodes" id="nodes"></div>
+    </nav>
+    <section class="pane main" id="main" aria-live="polite"><div class="empty">Loading the report…</div></section>
+  </div>
+</div>
+<script>
+// The HTML report of one Spotfix Agents run, inside Spotfix. Address: /__review/report/<website>/run/<id> (or /__review/report/<website> for the latest run).
+// Left: the website's structure (menu sections and pages) with each page's problem count. Right: the chosen page and its problems; each problem opens to its
+// screenshot, definition, what was found, why it matters, how to fix, who fixes it, every other page with the same problem (click to go there) and how to check.
+var A="/__review/api/admin/agents",SEV=["critical","high","medium","low"];
+var AREA={nav:"Menu And Navigation",visual:"Visual And Responsive",content:"Arabic, RTL And Content",links:"Links And Errors",seo:"Search And AI",a11y:"Accessibility",perf:"Speed"};
+var S={run:null,F:[],health:null,lang:"en",page:"",area:"",sev:"",open:{},hosts:false,q:"",origin:""};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function linkify(t){return esc(t||"").replace(/(https?:\/\/[^\s,;)"'<&]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'})}
+function norm(p){p=String(p||"/").split("#")[0].split("?")[0];if(p.length>1)p=p.replace(/\/+$/,"");return p||"/"}
+function pathOf(u){try{return norm(new URL(u).pathname)}catch(e){return norm(u)}}
+function langOf(p){var m=/^\/(en|ar)(\/|$)/i.exec(p);return m?m[1].toLowerCase():"en"}
+function api(p,o){o=o||{};return fetch(p,{method:o.method||"GET",headers:o.body?{"content-type":"application/json"}:{},body:o.body?JSON.stringify(o.body):undefined}).then(function(r){if(r.status===401){location.href="/__review/login?next="+encodeURIComponent(location.pathname+location.hash);throw new Error("Sign in")}return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Error");return j})})}
+function worst(list){for(var i=0;i<SEV.length;i++)if(list.some(function(f){return f.severity===SEV[i]}))return SEV[i];return "zero"}
+
+// ----- address: /__review/report/<host>/run/<id>#p=<page>&a=<area>&s=<severity>&l=<lang>&o=<finding> -----
+var parts=location.pathname.replace(/^\/__review\/report\/?/,"").split("/").filter(Boolean),HOST=decodeURIComponent(parts[0]||""),RUN=parts[1]==="run"?+parts[2]:0;
+function readHash(){var h=new URLSearchParams(location.hash.slice(1));S.page=h.get("p")||"";S.area=h.get("a")||"";S.sev=h.get("s")||"";S.lang=h.get("l")||S.lang;var o=h.get("o");S.open={};if(o)S.open[o]=1}
+function writeHash(){var h=new URLSearchParams();if(S.page)h.set("p",S.page);if(S.area)h.set("a",S.area);if(S.sev)h.set("s",S.sev);if(S.lang!=="en")h.set("l",S.lang);var o=Object.keys(S.open)[0];if(o)h.set("o",o);history.replaceState(null,"",location.pathname+(h.toString()?"#"+h.toString():""))}
+
+function load(){
+  readHash();
+  Promise.all([api(A),fetch("/__review/api/me").then(function(r){return r.ok?r.json():{}})]).then(function(x){
+    var all=x[0].runs.filter(function(r){return r.status==="done"}),mine=all.filter(function(r){try{return new URL(r.start_url).host===HOST}catch(e){return false}});
+    S.hosts=!!(x[1]&&x[1].hosts);
+    if(!HOST||!mine.length){$("main").innerHTML='<div class="empty">'+(HOST?'No finished agent run for '+esc(HOST)+' yet.':'Choose a website.')+'</div>'+all.slice(0,20).map(function(r){var h=new URL(r.start_url).host;return '<p style="text-align:center"><a href="/__review/report/'+encodeURIComponent(h)+'/run/'+r.id+'">'+esc(h)+' · run #'+r.id+'</a></p>'}).join("");$("site").textContent=HOST||"";return}
+    var id=RUN&&mine.some(function(r){return r.id===RUN})?RUN:mine[0].id;
+    if(id!==RUN)history.replaceState(null,"","/__review/report/"+encodeURIComponent(HOST)+"/run/"+id+location.hash);
+    $("runSel").innerHTML=mine.map(function(r){return '<option value="'+r.id+'"'+(r.id===id?" selected":"")+'>Run #'+r.id+' · '+esc(new Date(r.finished_at||r.created_at).toLocaleString())+'</option>'}).join("");
+    $("runSel").onchange=function(){location.href="/__review/report/"+encodeURIComponent(HOST)+"/run/"+this.value};
+    $("agentsLink").href="/__review/agents#run="+id;
+    return api(A+"/runs/"+id).then(function(j){S.run=j.run;S.F=j.findings.filter(function(f){return f.state!=="ignored"});S.health=j.health;try{S.origin=new URL(j.run.start_url).origin}catch(e){}
+      document.title=HOST+" · Run #"+id+" | Spotfix Report";$("site").textContent=(j.run.site_name&&j.run.site_name!==HOST?j.run.site_name+" · ":"")+HOST+" · Run #"+id;
+      buildIndex();paintAll()})
+  }).catch(function(e){$("main").innerHTML='<div class="empty">'+esc(e.message)+'</div>'})
+}
+
+// ----- index: every page, its name, where it sits in the menu, and its findings -----
+var IDX={pages:{},menu:{},site:[]};
+function buildIndex(){
+  var s=S.run.summary||{},P={};
+  function page(p){p=norm(p);if(!P[p])P[p]={path:p,name:"",from:"",url:S.origin+p,F:[],down:null,section:""};return P[p]}
+  (s.pagesTested||[]).forEach(function(p){page(p);var ar=p.replace(/^\/en(?=\/|$)/i,"/ar");if(ar!==p&&(s.languages||[]).indexOf("ar")>=0)page(ar)});
+  // Menu: section -> pages, per language
+  IDX.menu={};Object.keys(s.menu||{}).forEach(function(lg){if(lg.indexOf("mobile:")===0)return;var L=lg==="default"?"en":lg;IDX.menu[L]=(s.menu[lg]||[]).filter(function(n){return n.label}).map(function(n){
+    var kids=(n.children||[]).filter(function(c){return c.href&&/^https?:/.test(c.href)&&!/#$/.test(c.href)&&c.href.indexOf(S.origin)===0}).map(function(c){var pg=page(pathOf(c.href));if(!pg.section){pg.section=n.label;pg.name=pg.name||c.label}return pg.path});
+    var own=n.href&&/^https?:/.test(n.href)&&!/#$/.test(n.href)&&n.href.indexOf(S.origin)===0?page(pathOf(n.href)).path:null;if(own&&!P[own].name)P[own].name=n.label;
+    return {label:n.label,own:own,kids:kids,dead:(n.children||[]).filter(function(c){return !c.href||/#$/.test(c.href)}).map(function(c){return c.label})}})});
+  IDX.site=[];
+  S.F.forEach(function(f){var x=f.x||{},rows=x.rows||[];
+    var paths=(f.pages||[]).map(norm).filter(function(p){return /^\/(en|ar)(\/|$)/i.test(p)||p==="/"});
+    if(!paths.length){IDX.site.push(f);return}
+    paths.forEach(function(p,i){var pg=page(p);pg.F.push(f);var r=rows.filter(function(r){return r.path===p})[0];if(r){if(!pg.name||/page$/.test(pg.name))pg.name=pg.name||r.name;if(!pg.from)pg.from=r.from;pg.rowName=r.name}
+      if((f.rule==="page-error"||f.rule==="missing-translation")&&!f.noise)pg.down=(f.evidence||{}).status||"no answer"})});
+  Object.keys(P).forEach(function(k){var pg=P[k];pg.label=pg.rowName||pg.name||prettify(k);if(/^\/(en|ar)?$/i.test(k))pg.label=(langOf(k)==="ar"?"Arabic":"English")+" home page"});
+  IDX.pages=P;
+}
+function prettify(p){var x=p.split("/").filter(Boolean).filter(function(s){return !/^(en|ar)$/i.test(s)}).pop()||"home";return decodeURIComponent(x).replace(/[-_]+/g," ").replace(/\b\w/g,function(c){return c.toUpperCase()})}
+function visible(f){if(S.area&&f.lens!==S.area)return false;if(S.sev&&f.severity!==S.sev)return false;return !f.noise}
+function pageF(pg){return pg.F.filter(visible)}
+
+// ----- painting -----
+function paintAll(){paintTop();paintTree();paintMain();paintExports()}
+function paintTop(){
+  var h=S.health;$("verdict").innerHTML=h?'<div class="verdict '+esc(h.level)+'">'+esc(h.verdict)+'</div>':"";
+  var real=S.F.filter(function(f){return !f.noise}),pages=Object.values(IDX.pages),c={};SEV.forEach(function(s){c[s]=real.filter(function(f){return f.severity===s}).length});
+  var withP=pages.filter(function(p){return p.F.some(function(f){return !f.noise})}).length,down=pages.filter(function(p){return p.down}).length;
+  var k=[["",real.length,"All findings",""],["critical",c.critical,"Critical: stops visitors","crit"],["high",c.high,"High: fix before launch","high"],["medium",c.medium,"Medium",""],["low",c.low,"Low: polish",""]];
+  $("kpis").innerHTML=k.map(function(x){return '<button class="kpi '+x[3]+'" data-sev="'+x[0]+'" aria-pressed="'+(S.sev===x[0])+'"><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></button>'}).join("")+'<div class="kpi" style="cursor:default"><b>'+withP+(down?' <small style="font-size:13px;color:#b42318">('+down+' down)</small>':'')+'</b><span>Pages with problems, of '+pages.length+'</span></div>';
+  Array.prototype.forEach.call($("kpis").querySelectorAll("[data-sev]"),function(b){b.onclick=function(){S.sev=b.getAttribute("data-sev");paintAll();writeHash()}});
+  $("areas").innerHTML='<button class="chip" data-a="" aria-pressed="'+(!S.area)+'">All areas<b>'+real.filter(function(f){return !S.sev||f.severity===S.sev}).length+'</b></button>'+Object.keys(AREA).map(function(a){var n=real.filter(function(f){return f.lens===a&&(!S.sev||f.severity===S.sev)}).length;return n?'<button class="chip" data-a="'+a+'" aria-pressed="'+(S.area===a)+'">'+esc(AREA[a])+'<b>'+n+'</b></button>':""}).join("");
+  Array.prototype.forEach.call($("areas").querySelectorAll("[data-a]"),function(b){b.onclick=function(){S.area=b.getAttribute("data-a");paintAll();writeHash()}});
+  var langs=((S.run.summary||{}).languages||["en"]).filter(function(l){return l==="en"||l==="ar"});if(!langs.length)langs=["en"];
+  $("lang").innerHTML=langs.map(function(l){return '<button data-l="'+l+'" aria-pressed="'+(S.lang===l)+'">'+(l==="ar"?"Arabic":"English")+'</button>'}).join("");
+  Array.prototype.forEach.call($("lang").querySelectorAll("[data-l]"),function(b){b.onclick=function(){S.lang=b.getAttribute("data-l");if(S.page){var tw=S.lang==="ar"?S.page.replace(/^\/en(?=\/|$)/i,"/ar"):S.page.replace(/^\/ar(?=\/|$)/i,"/en");if(IDX.pages[tw])S.page=tw}paintAll();writeHash()}});
+}
+function node(p){var pg=IDX.pages[p];if(!pg)return "";var f=pageF(pg),q=S.q;if(q&&(pg.label+" "+pg.path).toLowerCase().indexOf(q)<0)return "";
+  return '<button class="nd" data-p="'+esc(p)+'" aria-current="'+(S.page===p)+'" title="'+esc(pg.url)+'"><span class="nm" dir="auto">'+esc(pg.label)+'</span>'+(pg.down?'<span class="down">DOWN</span>':'')+'<span class="cnt '+(f.length?worst(f):"zero")+'">'+f.length+'</span></button>'}
+function group(title,inner,count,sev,key,openDefault){if(!inner)return "";var open=S.q||openDefault||GOPEN[key];return '<div class="grp'+(open?" open":"")+'" data-g="'+esc(key)+'"><button class="gh"><span class="car">▸</span><span class="nm" dir="auto">'+esc(title)+'</span><span class="cnt '+(count?sev:"zero")+'">'+count+'</span></button><div class="kids">'+inner+'</div></div>'}
+var GOPEN={};
+function paintTree(){
+  var L=S.lang,P=IDX.pages,used={},h="";
+  var siteF=IDX.site.filter(visible);
+  h+='<button class="nd" data-p="" aria-current="'+(S.page==="")+'"><span class="nm"><b>Whole website overview</b></span><span class="cnt '+(siteF.length?worst(siteF):"zero")+'">'+siteF.length+'</span></button>';
+  var home=L==="ar"?"/ar":"/en";if(P[home]){h+=node(home);used[home]=1}
+  (IDX.menu[L]||IDX.menu.en||[]).forEach(function(sec){var ps=[];if(sec.own&&langOf(sec.own)===L&&sec.own!==home){ps.push(sec.own)}sec.kids.forEach(function(k){if(langOf(k)===L&&ps.indexOf(k)<0)ps.push(k)});
+    var inner=ps.map(function(p){used[p]=1;return node(p)}).join("")+(sec.dead.length?'<div style="font-size:11.5px;color:var(--muted);padding:2px 8px 6px">'+sec.dead.length+' link'+(sec.dead.length===1?"":"s")+' with no address: '+esc(sec.dead.slice(0,4).join(", "))+(sec.dead.length>4?"…":"")+'</div>':'');
+    var fl=[];ps.forEach(function(p){fl=fl.concat(pageF(P[p]))});
+    if(ps.length===1&&!sec.kids.length){if(!used[ps[0]]||ps[0]!==home){h+=node(ps[0])}used[ps[0]]=1;return}
+    if(inner)h+=group(sec.label,inner,fl.length,worst(fl),"m:"+L+":"+sec.label,ps.indexOf(S.page)>=0)});
+  var rest=Object.keys(P).filter(function(p){return !used[p]&&langOf(p)===L}).sort(function(a,b){return pageF(P[b]).length-pageF(P[a]).length});
+  if(rest.length){var fl=[];rest.forEach(function(p){fl=fl.concat(pageF(P[p]))});h+=group("Other pages (not in the menu)",rest.map(node).join(""),fl.length,worst(fl),"o:"+L,rest.indexOf(S.page)>=0)}
+  $("nodes").innerHTML=h||'<div class="empty">No pages match.</div>';
+  Array.prototype.forEach.call($("nodes").querySelectorAll(".nd"),function(b){b.onclick=function(){go(b.getAttribute("data-p"))}});
+  Array.prototype.forEach.call($("nodes").querySelectorAll(".gh"),function(b){b.onclick=function(){var g=b.parentNode,k=g.getAttribute("data-g");g.classList.toggle("open");GOPEN[k]=g.classList.contains("open")}});
+  var cur=$("nodes").querySelector('[aria-current="true"]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:"nearest"});
+}
+function go(p,openId){S.page=p;S.open={};if(openId)S.open[openId]=1;if(p&&langOf(p)!==S.lang)S.lang=langOf(p);paintTop();paintTree();paintMain();writeHash();window.scrollTo({top:0,behavior:"smooth"})}
+function crumbs(pg){var h='<div class="crumbs"><button data-go="">'+esc(HOST)+'</button>';if(pg){var trail=(pg.from||"").match(/^(Main menu|Phone menu)[^>]*>(.*)$/);if(trail){trail[2].split(">").slice(0,-1).forEach(function(t){h+='<span>›</span><span dir="auto">'+esc(t.trim())+'</span>'})}else if(!/^\/(en|ar)?$/i.test(pg.path))h+='<span>›</span><span>'+(pg.section?esc(pg.section):"Other pages")+'</span>';h+='<span>›</span><b dir="auto">'+esc(pg.label)+'</b>'}return h+'</div>'}
+
+function paintMain(){
+  var m=$("main"),P=IDX.pages;
+  if(!S.page){ // overview
+    var real=S.F.filter(visible),h=crumbs(null)+'<div class="ph"><h2>'+esc(HOST)+'</h2><a class="url" href="'+esc(S.run.start_url)+'" target="_blank" rel="noopener">'+esc(S.run.start_url)+'</a><div class="reach">Click a page on the left, or one below, to see its problems.</div></div>';
+    var mx=1,ar=Object.keys(AREA).map(function(a){var n=real.filter(function(f){return f.lens===a}).length;if(n>mx)mx=n;return [a,n]}).filter(function(x){return x[1]});
+    h+='<div class="sec"><h3>Problems by area</h3><div class="bars">'+ar.map(function(x){return '<button class="bar" data-a="'+x[0]+'"><span>'+esc(AREA[x[0]])+'</span><div class="tr"><i style="width:'+(100*x[1]/mx)+'%"></i></div><small>'+x[1]+' finding'+(x[1]===1?"":"s")+'</small></button>'}).join("")+'</div></div>';
+    var ranked=Object.values(P).filter(function(p){return langOf(p.path)===S.lang&&pageF(p).length}).sort(function(a,b){var d=SEV.indexOf(worst(pageF(a)))-SEV.indexOf(worst(pageF(b)));return d||pageF(b).length-pageF(a).length}).slice(0,25);
+    h+='<div class="sec"><h3>Pages with the most serious problems ('+(S.lang==="ar"?"Arabic":"English")+')</h3><div class="pages">'+(ranked.map(function(p){var f=pageF(p);return '<button class="prow" data-p="'+esc(p.path)+'"><span><b dir="auto">'+esc(p.label)+'</b>'+(p.down?' <span class="down">DOWN</span>':'')+'<span class="u">'+esc(p.url)+'</span></span><span class="mix">'+SEV.map(function(s){var n=f.filter(function(x){return x.severity===s}).length;return n?'<i class="sev '+s+'">'+n+'</i>':""}).join("")+'</span></button>'}).join("")||'<div class="empty">No pages with problems for these filters.</div>')+'</div></div>';
+    var siteF=IDX.site.filter(visible);
+    h+='<div class="sec"><h3>Whole-website problems (not tied to one page) ('+siteF.length+')</h3>'+(siteF.length?probs(siteF,null):'<div class="empty">None for these filters.</div>')+'</div>';
+    var noise=S.F.filter(function(f){return f.noise});if(noise.length)h+='<div class="sec"><h3>Not counted as problems ('+noise.length+')</h3>'+noise.map(function(f){return '<div class="prob noise"><button disabled><span></span><span><span class="hd">'+esc((f.x||{}).head||f.title)+'</span><div class="sub">'+esc(f.noise)+'</div></span><span></span></button></div>'}).join("")+'</div>';
+    m.innerHTML=h;bindMain();return}
+  var pg=P[S.page];if(!pg){S.page="";return paintMain()}
+  var f=pageF(pg),twin=S.page.replace(/^\/en(?=\/|$)/i,"/ar")!==S.page?S.page.replace(/^\/en(?=\/|$)/i,"/ar"):S.page.replace(/^\/ar(?=\/|$)/i,"/en");
+  var h=crumbs(pg)+'<div class="ph"><h2 dir="auto">'+esc(pg.label)+'</h2><a class="url" href="'+esc(pg.url)+'" target="_blank" rel="noopener">'+esc(pg.url)+'</a>'
+    +'<div class="reach"><b>How visitors reach it:</b> '+linkify(pg.from||(/^\/(en|ar)?$/i.test(pg.path)?"Home page: the address visitors type or click to enter the site":"Found while exploring the site"))+'</div>'
+    +(pg.down?'<div class="status bad">This page did not open during the test ('+(+pg.down?'server error '+esc(pg.down):'no answer within 45 seconds')+'). Its other problems may be side effects.</div>':(pg.F.length?'':'<div class="status ok">No problems found on this page.</div>'))
+    +'<div class="acts"><button class="btn p" id="inSpot">Open In Spotfix</button><a class="btn" href="'+esc(pg.url)+'" target="_blank" rel="noopener">Open Live Page</a>'+(IDX.pages[twin]?'<button class="btn" data-go="'+esc(twin)+'">'+(langOf(twin)==="ar"?"Arabic version":"English version")+'</button>':'')+'</div></div>';
+  var c={};SEV.forEach(function(s){c[s]=f.filter(function(x){return x.severity===s}).length});
+  h+='<div class="sum">'+SEV.map(function(s){return c[s]?'<span class="sev '+s+'">'+c[s]+' '+s+'</span>':""}).join("")+(f.length?'':'<span style="color:var(--muted)">'+(pg.F.length?'No problems for the chosen area or severity.':'')+'</span>')+'</div>';
+  Object.keys(AREA).forEach(function(a){var fa=f.filter(function(x){return x.lens===a});if(fa.length)h+='<div class="sec"><h3>'+esc(AREA[a])+' ('+fa.length+')</h3>'+probs(fa,pg.path)+'</div>'});
+  m.innerHTML=h;bindMain();
+  $("inSpot").onclick=function(){openInSpotfix(pg.path)};
+}
+function probs(list,here){
+  list=list.slice().sort(function(a,b){return SEV.indexOf(a.severity)-SEV.indexOf(b.severity)});
+  return list.map(function(f){var x=f.x||{},id=String(f.id),open=!!S.open[id],rows=(x.rows||[]),others=rows.filter(function(r){return r.path!==here});
+    return '<div class="prob'+(open?" open":"")+'" data-id="'+id+'"><button class="ph-b" aria-expanded="'+open+'"><span class="sev '+f.severity+'">'+f.severity+'</span><span><span class="hd" dir="auto">'+esc(x.head||f.title)+'</span><div class="sub">'+esc(x.owner||"")+(x.pageCount>1?' · also on '+(x.pageCount-1)+' other page'+(x.pageCount>2?"s":""):'')+(x.screens?' · '+esc(x.screens):'')+(x.langs?' · '+esc(x.langs):'')+'</div></span><span class="car">▸</span></button>'
+      +(open?body(f,x,others):'')+'</div>'}).join("")}
+function body(f,x,others){
+  var t=x.target;
+  return '<div class="body"><div>'+(f.has_shot?'<img class="shot" loading="lazy" src="'+A+'/shot/'+f.id+'" alt="Screenshot of: '+esc(x.head)+'" data-zoom="1">':'<div class="noshot">'+(f.rule==="page-error"||f.rule==="missing-translation"?"No screenshot: the page did not open.":"No screenshot: measured in the page code or the network.")+'</div>')+'</div>'
+    +'<div class="kv">'+(x.meaning?'<div><b>What it means</b>'+esc(x.meaning)+'</div>':'')+'<div dir="auto"><b>The problem found</b>'+linkify(x.what)+'</div>'
+    +(x.why?'<div><b>Why it matters</b>'+esc(x.why)+'</div>':'')+(x.fix?'<div dir="auto"><b>How to fix</b>'+esc(x.fix)+'</div>':'')+(x.owner?'<div><b>Who usually fixes it</b>'+esc(x.owner)+'</div>':'')
+    +(t&&t.url?'<div><b>'+esc(t.label)+'</b>'+linkify(t.url)+(t.status?' ('+esc(String(t.status))+')':'')+'</div>':'')
+    +(others.length?'<div><b>Also on these pages ('+others.length+')</b><div class="pl">'+others.slice(0,40).map(function(r){return '<button title="'+esc(r.url)+'" data-go="'+esc(r.path)+'" data-open="'+f.id+'"><b dir="auto">'+esc(r.name)+'</b><span class="u">'+esc(r.url)+'</span></button>'}).join("")+(others.length>40?'<div class="tech">And '+(others.length-40)+' more.</div>':'')+'</div></div>':'')
+    +(x.steps&&x.steps.length?'<div><b>How to check</b><ol>'+x.steps.map(function(s){return '<li dir="auto">'+linkify(s)+'</li>'}).join("")+'</ol></div>':'')
+    +'<div class="tech"><b>Technical details</b>'+linkify(x.technical||f.title)+(f.selector?'<br>Element: <code>'+esc(f.selector)+'</code>':'')+'<br>Check: <code>'+esc(f.rule)+'</code></div></div></div>'}
+function bindMain(){
+  var m=$("main");
+  Array.prototype.forEach.call(m.querySelectorAll(".prob>button.ph-b"),function(b){b.onclick=function(){var d=b.parentNode,id=d.getAttribute("data-id");if(S.open[id])delete S.open[id];else{S.open={};S.open[id]=1}paintMain();writeHash();var n=$("main").querySelector('.prob[data-id="'+id+'"]');if(n)n.scrollIntoView({block:"nearest",behavior:"smooth"})}});
+  Array.prototype.forEach.call(m.querySelectorAll("[data-go]"),function(b){b.onclick=function(){go(b.getAttribute("data-go"),b.getAttribute("data-open"))}});
+  Array.prototype.forEach.call(m.querySelectorAll(".prow"),function(b){b.onclick=function(){go(b.getAttribute("data-p"))}});
+  Array.prototype.forEach.call(m.querySelectorAll(".bar"),function(b){b.onclick=function(){S.area=b.getAttribute("data-a");paintAll();writeHash()}});
+  Array.prototype.forEach.call(m.querySelectorAll("[data-zoom]"),function(im){im.onclick=function(){var lb=document.createElement("div");lb.className="lb";lb.innerHTML='<img src="'+im.src+'" alt="">';lb.onclick=function(){lb.remove()};document.body.appendChild(lb)}});
+}
+// Open the page inside Spotfix's review window (on the website's own Spotfix address when separate addresses are on).
+function openInSpotfix(path){var sid=S.run.site_id;if(!sid){window.open(S.origin+path,"_blank");return}
+  if(S.hosts){window.open("/__review/go?site="+sid+"&to="+encodeURIComponent(path),"_blank");return}
+  api("/__review/api/sites/"+sid+"/select",{method:"POST",body:{}}).then(function(){window.open(path,"_blank")}).catch(function(e){alert(e.message)})}
+function paintExports(){var p=[];if(S.area)p.push("lens="+S.area);if(S.sev)p.push("sev="+S.sev);var qs=p.length?"?"+p.join("&"):"",u=A+"/runs/"+S.run.id+"/export/";
+  $("xps").innerHTML='<a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a>'}
+$("q").oninput=function(){S.q=this.value.toLowerCase().trim();paintTree()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){var lb=document.querySelector(".lb");if(lb)lb.remove()}});
+window.addEventListener("hashchange",function(){readHash();if(S.run)paintAll()});
+load();
+</script>
+</body>
+</html>

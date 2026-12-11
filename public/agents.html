@@ -386,7 +386,7 @@ function paintDetail(scroll){
     +'<div class="dhead"><div><h2>Run #'+r.id+' <span class="pill '+r.status+'">'+r.status+'</span></h2><div class="meta">'+esc(r.site_name||"")+' · '+esc(r.start_url)+' · started by '+esc(r.by_name||"a schedule")+' '+ago(r.created_at)
     +(s.pages?' · '+s.pages+' pages · '+(s.viewports||[]).join(", ")+' · '+(s.languages||[]).join(", ").toUpperCase()+' · '+dur(s.durationMs):'')+(s.ai?' · with AI review':'')+'</div></div><div class="sp">'
     +(r.status==="running"||r.status==="queued"?'<button class="btn d" id="cancel">Stop</button>':'')
-    +(r.status==="done"?'<span class="xps" id="xps"></span>':'')
+    +(r.status==="done"?'<a class="btn p" href="/__review/report/'+encodeURIComponent((function(){try{return new URL(r.start_url).host}catch(e){return ""}})())+'/run/'+r.id+'" target="_blank" rel="noopener">Open HTML Report</a><span class="xps" id="xps"></span>':'')
     +(hi?'<button class="btn p" id="fileHi">File '+hi+' High And Critical</button>':'')
     +(r.status!=="running"?'<button class="btn d" id="del">Delete Run</button>':'')+'</div></div>';
   h+='<div class="rd">'+lensRail(sc,F,state.filter.lens)+'<div class="runmain">';
