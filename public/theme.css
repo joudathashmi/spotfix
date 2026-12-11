@@ -1,0 +1,180 @@
+/* Spotfix theme: an inspection instrument. Dark command bar with a blueprint grid and one scan line, a cool workspace,
+   squared panels with hairline borders, cobalt for action, teal for "passed or fixed". Loaded last on every page. */
+@font-face{font-family:"Archivo";src:url(/__review/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url(/__review/fonts/plex-arabic-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Plex Arabic";src:url(/__review/fonts/plex-arabic-600.woff2) format("woff2");font-weight:600 800;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+
+:root{
+  --void:#0A1022;--void-2:#121A33;--void-line:rgba(160,180,255,.14);--void-text:#E6EBFF;--void-muted:#8E9AC2;
+  --bg:#EEF1F7;--panel:#FFFFFF;--ink:#0D1530;--muted:#58627C;--line:#DCE2EE;--line-2:#C9D2E3;
+  --accent:#3355FF;--accent-d:#2440E0;--accent-soft:#E9EDFF;--tint:#F2F5FF;--teal:#0FA896;--teal-soft:#DDF6F1;
+  --amber:#B86E00;--amber-soft:#FFF1D6;--red:#D63A40;--red-soft:#FDE5E5;
+  --r:5px;--r-lg:7px;--font:"Archivo","Plex Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  --spot:var(--accent);--spot-d:var(--accent-d)
+}
+
+/* ---------- base ---------- */
+html body{background:var(--bg)!important;color:var(--ink)!important;font-family:var(--font)!important;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+html body button,html body input,html body select,html body textarea{font-family:var(--font)!important}
+html body h1,html body h2,html body h3,html body h4{font-stretch:112%;letter-spacing:-.01em;color:var(--ink)}
+html body h2{font-weight:700}
+html body :focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px;border-radius:3px}
+html body a{color:var(--accent)}
+html body b,html body .n,html body td.n,html body .kv2 b{font-variant-numeric:tabular-nums}
+html body ::selection{background:#C9D3FF}
+
+/* ---------- the command bar: the one memorable element ---------- */
+html body>header{
+  background-color:var(--void)!important;
+  background-image:linear-gradient(var(--void-line) 1px,transparent 1px),linear-gradient(90deg,var(--void-line) 1px,transparent 1px)!important;
+  background-size:24px 24px!important;background-position:-1px -1px!important;
+  border-bottom:0!important;color:var(--void-text)!important;position:sticky;top:0;z-index:30;min-height:56px;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body>header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,transparent 0,var(--accent) 18%,#18D6C0 62%,transparent 100%);background-size:200% 100%;background-position:0 0;
+  animation:sfScan 1.4s cubic-bezier(.2,.7,.2,1) 1 both!important}
+@keyframes sfScan{from{background-position:100% 0;opacity:.2}to{background-position:0 0;opacity:1}}
+@media (prefers-reduced-motion:reduce){html body>header::after{animation:none!important}}
+html body>header h1{color:#fff!important;font-stretch:118%;font-weight:700;font-size:16px!important;letter-spacing:.01em}
+html body>header h1::before{width:26px!important;height:26px!important;border-radius:5px;background-color:#fff!important;box-shadow:0 0 0 1px rgba(255,255,255,.2)!important}
+html body>header #who,html body>header .who,html body>header>span{color:var(--void-muted)!important}
+html body>header .btn,html body>header a.btn,html body>header button:not([role=tab]){background:rgba(255,255,255,.04)!important;border:1px solid rgba(200,212,255,.22)!important;color:var(--void-text)!important;text-decoration:none!important}
+html body>header .btn:hover,html body>header button:not([role=tab]):hover{border-color:rgba(200,212,255,.55)!important;background:rgba(255,255,255,.08)!important}
+html body>header .btn.p{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+html body>header .tabs button{color:var(--void-muted)!important;background:transparent!important}
+html body>header .tabs button:hover{color:#fff!important;background:rgba(255,255,255,.06)!important}
+html body>header .tabs button[aria-selected=true]{color:#fff!important;background:rgba(51,85,255,.28)!important;box-shadow:inset 0 -2px 0 var(--accent)!important}
+html body>header [class*=badge],html body>header .n,html body>header .cnt{background:#FF5A5F!important;color:#fff!important}
+
+/* ---------- buttons ---------- */
+html body .btn,html body a.btn{border-radius:var(--r)!important;border:1px solid var(--line-2)!important;background:var(--panel)!important;color:var(--ink)!important;font-weight:600;
+  min-height:32px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;justify-content:center;line-height:1.2;text-decoration:none!important;
+  box-shadow:inset 0 -1px 0 rgba(13,21,48,.06)!important;transform:none!important;transition:border-color .12s,background-color .12s}
+html body .btn:hover{border-color:var(--accent)!important;background:var(--tint)!important}
+html body .btn.p,html body .btn.spot,html body button#go,html body form button[type=submit]{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.18)!important;border-radius:var(--r)!important}
+html body .btn.p:hover,html body .btn.spot:hover{background:var(--accent-d)!important}
+html body .btn.d{color:var(--red)!important}
+html body .btn.d:hover{border-color:var(--red)!important;background:var(--red-soft)!important}
+html body .btn.s{min-height:28px;padding:4px 10px;font-size:12.5px}
+html body .btn:disabled{opacity:.45}
+
+/* ---------- surfaces ---------- */
+html body .card,html body .stat,html body .kpi,html body form.card,html body a.go,html body .it,html body .retest,html body .panel,html body .sbpanel,html body .role,html body .prop,html body .rvbar,html body .lensrail,html body .live>div{
+  border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;background:var(--panel);box-shadow:inset 0 1px 0 #fff,0 1px 0 rgba(13,21,48,.04)!important}
+html body .card:hover,html body a.go:hover{transform:none!important}
+html body a.go:hover{border-color:var(--accent)!important}
+html body .sb>label.opt b{white-space:nowrap}
+html body .sb>label.opt{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+html body .chip{border-radius:var(--r)!important;border:1px solid var(--line)!important;background:var(--panel)!important;box-shadow:none!important}
+html body .chip[aria-pressed=true]{border-color:var(--accent)!important;background:var(--accent-soft)!important;color:var(--accent-d)!important;box-shadow:inset 0 0 0 1px var(--accent)!important}
+html body .chip[aria-pressed=true] b{color:var(--accent-d)!important}
+html body .sec h3{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink)!important}
+
+/* KPI tiles (admin dashboard and similar): figure first, in the wide cut */
+html body .dk,html body .kpi,html body .stat{border-radius:var(--r-lg)!important;position:relative;overflow:hidden}
+html body .dk b,html body .kpi b,html body .stat b{font-stretch:125%;font-weight:700;letter-spacing:-.02em}
+html body .dk span,html body .kpi span,html body .stat span{font-family:var(--font)!important;text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;color:var(--muted)!important;font-weight:500}
+html body .dk.hot{background-color:var(--void)!important;background-image:linear-gradient(rgba(160,180,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(160,180,255,.07) 1px,transparent 1px)!important;background-size:16px 16px!important;border-color:var(--void)!important;box-shadow:inset 0 -2px 0 var(--accent)!important}
+html body .dk.hot b{color:#fff!important}html body .dk.hot span{color:var(--void-muted)!important}
+html body .dk.ok b{color:var(--teal)!important}html body .dk.late b{color:var(--red)!important}
+
+/* ---------- forms ---------- */
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),html body select,html body textarea{
+  border:1px solid var(--line-2)!important;border-radius:var(--r)!important;background:#fff;color:var(--ink);min-height:34px;padding:6px 10px;transition:border-color .12s,box-shadow .12s}
+html body input:focus,html body select:focus,html body textarea:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(51,85,255,.18)!important;outline:none!important}
+html body input[type=checkbox],html body input[type=radio]{accent-color:var(--accent)}
+html body .opt{border-radius:var(--r)!important;border-color:var(--line)!important}
+html body .opt:has(input:checked){border-color:var(--accent)!important;background:var(--accent-soft)!important}
+
+/* ---------- tables ---------- */
+html body table{border-collapse:separate;border-spacing:0}
+html body th{background:#F4F6FB!important;color:var(--muted)!important;font-weight:600;font-size:12px!important;text-transform:none!important;letter-spacing:.01em;border-bottom:1px solid var(--line)!important}
+html body td{border-bottom:1px solid #E8ECF4!important}
+html body tbody tr:hover,html body tbody tr.on{background:var(--tint)!important}
+html body tbody tr.on{box-shadow:inset 3px 0 0 var(--accent)}
+
+/* ---------- tags ---------- */
+html body .pill,html body .sev,html body .lens,html body .owner,html body .noisy,html body .vbadge,html body .vs,html body .rv{border-radius:4px!important;font-weight:600}
+html body .sev.critical,html body .pill.critical{background:var(--red-soft)!important;color:#A3191F!important}
+html body .sev.high,html body .pill.high{background:var(--amber-soft)!important;color:var(--amber)!important}
+html body .pill.fixed,html body .pill.retest_passed,html body .pill.done{background:var(--teal-soft)!important;color:#08705F!important}
+html body .pill.running{background:var(--accent-soft)!important;color:var(--accent-d)!important}
+
+/* ---------- progress ---------- */
+html body div.bar:not(:has(span)){background:#E3E8F2!important;border-radius:2px!important;height:6px;overflow:hidden}
+html body div.bar:not(:has(span)) i{background:linear-gradient(90deg,var(--accent),#18D6C0)!important;border-radius:2px!important}
+html body .bar .tr{background:#E3E8F2!important;border-radius:2px!important;height:8px!important}
+html body .bar .tr i{background:var(--accent)!important}
+
+/* ---------- admin: side rail continues the command bar ---------- */
+html body #side{background:var(--void)!important;border-inline-end:1px solid #1C2647!important;color:var(--void-text)}
+html body #side .tabs button{color:#C3CCEA!important;background:transparent!important;border-radius:var(--r)!important;font-weight:500!important;position:relative}
+html body #side .tabs button:hover{background:rgba(255,255,255,.06)!important;color:#fff!important}
+html body #side .tabs button[aria-selected=true]{background:rgba(51,85,255,.22)!important;color:#fff!important;font-weight:600!important;box-shadow:inset 3px 0 0 var(--accent)!important}
+html body #side .ng{color:#6F7BA3!important;text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:600}
+html body #side .nlinks{border-color:#1C2647!important}
+html body #side .nlinks a,html body #side .nlinks button{color:#8E9AC2!important;background:transparent!important;border:0!important}
+html body #side .nlinks a:hover,html body #side .nlinks button:hover{color:#fff!important}
+
+/* ---------- AI Agents page ---------- */
+html body .scores{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(168px,1fr))!important;gap:8px!important}
+html body .scores .sc{min-width:0;align-items:center}
+html body .scores .sc span{min-width:0;overflow-wrap:anywhere;font-size:12.5px;line-height:1.3}
+html body .scores .sc.all{background:var(--void)!important;border-color:var(--void)!important;color:#fff}
+html body .scores .sc[aria-pressed=true]{border-color:var(--accent)!important;box-shadow:inset 0 0 0 1px var(--accent)!important}
+html body .lr[aria-pressed=true]{background:var(--accent-soft)!important;box-shadow:inset 3px 0 0 var(--accent)!important}
+html body .verdict{border-radius:var(--r-lg)!important}
+html body .dhead{flex-wrap:wrap;gap:10px}
+html body .dhead .sp,html body .xps{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+html body .sbtabs button[aria-selected=true]{color:var(--accent)!important;border-color:var(--accent)!important}
+html body .mdl{border-radius:var(--r-lg)!important;box-shadow:0 30px 80px rgba(10,16,34,.35)!important}
+html body .mdl-bg{background:rgba(10,16,34,.55)!important}
+
+html body .cwv{overflow-x:auto}
+html body .cwv table{min-width:560px}
+
+/* ---------- small screens ---------- */
+@media (max-width:1100px){
+  html body .rd{grid-template-columns:minmax(0,1fr)!important}
+  /* the score tiles below do the same job on narrower screens, so the category rail steps aside */
+  html body .lensrail{display:none!important}
+}
+@media (max-width:760px){
+  html body>header{background-size:20px 20px!important}
+  html body #side{flex-wrap:wrap!important;overflow:visible!important;gap:6px!important}
+  html body #side .tabs,html body>header .tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;flex:1 1 100%!important;min-width:0;max-width:100%}
+  html body #side .nlinks{flex:1 1 100%!important;overflow-x:auto;scrollbar-width:none;border-top:1px solid #1C2647!important;padding-top:4px!important}
+  html body #side .nlinks a,html body #side .nlinks button{flex:0 0 auto;font-size:12.5px!important;padding:6px 8px!important}
+  html body #side .tabs button{background:rgba(255,255,255,.05)!important}
+  html body #side .tabs::-webkit-scrollbar{display:none}
+  html body #side .tabs button{flex:0 0 auto!important;white-space:nowrap}
+  html body #side .ng{display:none!important}
+  html body .scores{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body .dk b{font-size:26px!important}
+  html body .xps select{flex:1 1 100%}
+}
+
+/* ---------- sign-in page ---------- */
+html body .wrap .pitch{background-color:var(--void)!important;background-image:linear-gradient(var(--void-line) 1px,transparent 1px),linear-gradient(90deg,var(--void-line) 1px,transparent 1px)!important;background-size:28px 28px!important;color:var(--void-text);border:0!important;box-shadow:inset -2px 0 0 0 transparent}
+html body .wrap .pitch::after{content:"";position:absolute;top:0;bottom:0;inset-inline-end:0;width:2px;background:linear-gradient(180deg,transparent,var(--accent) 30%,#18D6C0 70%,transparent)}
+html body .wrap .brand{color:#fff!important;font-stretch:118%}
+html body .wrap .brand img{background:#fff;border-radius:7px}
+html body .wrap .say h1{color:#fff!important;font-stretch:120%;font-weight:700}
+html body .wrap .say h1 .ac{color:inherit!important}
+html body .wrap .say p{color:#AFB9DA!important}
+html body .wrap .uses li{background:rgba(255,255,255,.06)!important;color:#D5DCF5!important;border:1px solid rgba(200,212,255,.18);border-radius:4px!important}
+html body .wrap .why{background:transparent!important;border-top:1px solid rgba(200,212,255,.18)!important}
+html body .wrap .why b{color:#fff}html body .wrap .why span{color:#9AA6CC!important}
+html body .wrap .col .c{border-radius:var(--r-lg)!important;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(200,212,255,.2)!important}
+html body .wrap .col .b{border-radius:4px!important}
+html body .wrap .col .b3{border-radius:6px!important;background:var(--teal)!important}
+html body .wrap .side{background:var(--bg)}
+html body .wrap input{border-radius:var(--r)!important;padding:12px 14px!important;min-height:46px!important}
+html body .wrap .pillb{border-radius:var(--r)!important;padding:13px 18px!important}
+html body .wrap #go,html body .wrap #alreadyGo{background:var(--accent)!important}
+html body .wrap #guide{border-width:1px!important}
+html body .wrap .lang{border-radius:var(--r)!important;background:#fff!important;border:1px solid var(--line-2)!important}
+html body .wrap h2{font-stretch:115%}
+@media (max-width:1240px){html body .wrap .col{display:none!important}html body .wrap .say{max-width:none!important}}
+@media (max-width:980px){html body .wrap .pitch::after{display:none}}
+html body .wrap .say h1{font-size:clamp(28px,2.7vw,44px)!important;font-stretch:112%!important}

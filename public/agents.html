@@ -246,6 +246,7 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 .pill.paused{background:#efe4ff;color:#5b21b6}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
+<link rel="stylesheet" href="/__review/theme.css">
 </head>
 <body>
 <header>
@@ -372,6 +373,7 @@ $("launch").onclick=function(){
 
 
 // ----- Super Bot -----
+var SBL={security:1,business:1,accuracy:1}; // scored from Super Bot findings, which arrive after the audit's own scores
 function lensScore(F,k){var w={critical:25,high:10,medium:4,low:1},t=0;F.forEach(function(f){if(f.lens===k&&f.state!=="ignored"&&!f.noise)t+=w[f.severity]||0});return Math.max(0,100-t)}
 var STAGEN={audit:"Website audit",capabilities:"AI key",pages:"Key pages",security:"Security and privacy",validate:"Figures on the web",content:"Proposed content",judge:"AI judgement",personas:"Persona reviews",doers:"Persona tasks",verify:"Re-check"};
 function sbStages(r){var d=r.stages_done||{},p=r.progress||{};return '<div class="stages">'+["audit","capabilities","security","validate","content","judge","personas","doers","verify"].map(function(k){return '<span class="'+(d[k]?"d":p.stage===k?"c":"")+'">'+(d[k]?"✓ ":"")+STAGEN[k]+'</span>'}).join("")+(p.spent!=null?'<span>AI spent US$ '+(+p.spent).toFixed(2)+(p.cap?' of '+(+p.cap).toFixed(2):'')+'</span>':'')+(r.pause&&r.status==="running"?'<span class="c">Pausing after this stage</span>':'')+'</div>'}
@@ -527,7 +529,7 @@ function openRun(){
 function lensRail(sc,F,fl){
   var keys=Object.keys(LENS).filter(function(k){return ["security","business","accuracy"].indexOf(k)<0||F.some(function(f){return f.lens===k})}),total=F.filter(function(f){return f.state!=="ignored"&&!f.noise}).length;
   var h='<nav class="lensrail" aria-label="Issue categories"><button class="lr allrow" data-lens="" aria-pressed="'+(fl===""?"true":"false")+'"><span class="ic">▦</span><span class="nm">All Issues<small>Every category</small></span><span class="ct'+(total?" has":"")+'">'+total+'</span></button>';
-  h+=keys.map(function(k){var n=F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length;var score=sc[k]==null?null:sc[k];
+  h+=keys.map(function(k){var n=F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length;var score=SBL[k]?lensScore(F,k):sc[k]==null?null:sc[k];
     return '<button class="lr" data-lens="'+k+'" aria-pressed="'+(fl===k?"true":"false")+'"><span class="ic">'+LENSICON[k]+'</span><span class="nm">'+LENS[k]+'<small>'+(score==null?LENSSUB[k]:"Score "+score+" · "+LENSSUB[k])+'</small></span><span class="ct'+(n?" has":"")+'">'+n+'</span></button>'}).join("");
   return h+'</nav>';
 }
@@ -548,7 +550,7 @@ function cwvCard(s){
 }
 function paintDetail(scroll){
   var r=state.cur,s=r.summary||{},sc=s.scores||{},c=r.compare||null,F=state.findings,d=$("detail");d.hidden=false;
-  var keys=Object.keys(LENS),shown=keys.filter(function(k){return sc[k]!=null||F.some(function(f){return f.lens===k})}),avg=Object.keys(sc).length?Math.round(shown.reduce(function(a,k){return a+(sc[k]==null?lensScore(F,k):sc[k])},0)/Math.max(1,shown.length)):null;
+  var keys=Object.keys(LENS),shown=keys.filter(function(k){return sc[k]!=null||F.some(function(f){return f.lens===k})}),avg=Object.keys(sc).length?Math.round(shown.reduce(function(a,k){return a+((sc[k]==null||SBL[k]?lensScore(F,k):sc[k]))},0)/Math.max(1,shown.length)):null;
   var open=F.filter(function(f){return f.state==="open"}),hi=open.filter(function(f){return f.severity==="critical"||f.severity==="high"}).length;
   var h='<div class="crumbs"><a href="#" id="crumbAll">All Scans</a><span class="sep">›</span><span>'+esc(r.site_name||(r.start_url||"").replace(/^https?:\/\//,""))+'</span><span class="sep">›</span><b>Run #'+r.id+' · '+esc(new Date(r.created_at).toLocaleString())+'</b></div>'
     +'<div class="dhead"><div><h2>Run #'+r.id+' <span class="pill '+r.status+'">'+r.status+'</span></h2><div class="meta">'+esc(r.site_name||"")+' · '+esc(r.start_url)+' · started by '+esc(r.by_name||"a schedule")+' '+ago(r.created_at)
@@ -565,7 +567,7 @@ function paintDetail(scroll){
   if(r.status==="failed")h+='<p class="msg">'+esc(r.error)+'</p>';
   if(r.status==="done"&&state.health)h+='<div class="verdict '+esc(state.health.level)+'" role="status">'+esc(state.health.verdict)+'</div>';
   if(avg!=null){h+='<div class="scores"><button class="sc all" data-lens="" aria-pressed="'+(state.filter.lens===""?"true":"false")+'">'+ring(avg,48,true)+'<span>Overall Health</span></button>'
-    +keys.filter(function(k){return sc[k]!=null||F.some(function(f){return f.lens===k})}).map(function(k){return '<button class="sc" data-lens="'+k+'" aria-pressed="'+(state.filter.lens===k)+'">'+ring(sc[k]==null?lensScore(F,k):sc[k],44)+'<span>'+LENS[k]+'<br>'+F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length+' found</span></button>'}).join("")+'</div>'}
+    +keys.filter(function(k){return sc[k]!=null||F.some(function(f){return f.lens===k})}).map(function(k){return '<button class="sc" data-lens="'+k+'" aria-pressed="'+(state.filter.lens===k)+'">'+ring((sc[k]==null||SBL[k]?lensScore(F,k):sc[k]),44)+'<span>'+LENS[k]+'<br>'+F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length+' found</span></button>'}).join("")+'</div>'}
   if(c){h+='<div class="cmp">'+(c.prevRun?'<span class="phase" style="align-self:center">Compared with run #'+c.prevRun+':</span>':'<span class="phase" style="align-self:center">First run for this address, so everything is new.</span>')
     +'<button class="chip newc" data-trend="new" aria-pressed="'+(state.filter.trend==="new")+'"><b>'+c.new+'</b>New</button><button class="chip" data-trend="recurring" aria-pressed="'+(state.filter.trend==="recurring")+'"><b>'+c.recurring+'</b>Still There</button><span class="chip fixc" style="cursor:default"><b>'+c.fixed.length+'</b>Fixed</span></div>'}
   if(s.notes&&s.notes.length)h+='<p class="phase">'+s.notes.map(esc).join(" ")+'</p>';
