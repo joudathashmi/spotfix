@@ -364,11 +364,11 @@ function scan(opts) {
       // Broken Arabic: letters shown in their separate (unjoined) forms, or letters spaced apart one by one, typical of copied PDFs and bad machine output.
       if ((/[ﭐ-﷿ﹰ-ﻼ]{2,}/.test(t) || /(?:^|\s)(?:[ء-ي]\s){4,}/.test(t)) && q.arBroken.length < 8) q.arBroken.push({ text: t.slice(0, 90), sel: sel(c.el), rect: R(c.r) });
       // Latin letters glued inside an Arabic word.
-      const mm = /[ء-ي][A-Za-z]{1,3}[ء-ي]|(?:^|\s)[ء-ي]+[A-Za-z]+(?=\s|$)/.exec(t); if (mm && q.arMixed.length < 8) q.arMixed.push({ text: t.slice(0, 90), bit: mm[0].trim(), sel: sel(c.el), rect: R(c.r) });
+      const mm = /[ء-ي][a-z]{1,3}[ء-ي]|(?:^|\s)[ء-ي]{2,}[a-z]+(?=\s|$)/.exec(t); /* lower-case Latin inside an Arabic word; a prefix such as و before an acronym (وESG) is normal */ if (mm && q.arMixed.length < 8) q.arMixed.push({ text: t.slice(0, 90), bit: mm[0].trim(), sel: sel(c.el), rect: R(c.r) });
     }
     // Basics: links to a section of the page that does not exist, and insecure (http) files on a secure page.
     q.anchors = []; const seenA = new Set();
-    for (const a of document.querySelectorAll('a[href^="#"]')) { const id = decodeURIComponent((a.getAttribute('href') || '').slice(1)); if (!id || /^(top|main|content|!|\/)/i.test(id) || seenA.has(id) || !visible(a)) continue; seenA.add(id); if (!document.getElementById(id) && !document.getElementsByName(id).length && q.anchors.length < 8) q.anchors.push({ id, text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 60), sel: sel(a) }); }
+    for (const a of document.querySelectorAll('a[href^="#"]')) { const id = decodeURIComponent((a.getAttribute('href') || '').slice(1)); if (!id || /^(top|main|content|!|\/)/i.test(id) || seenA.has(id) || !visible(a)) continue; if (a.closest('nav,[role=tablist],[role=tab],[aria-controls],[data-tab],[class*="tab" i],[class*="card" i]') || a.hasAttribute('aria-controls') || (a.innerText || '').includes('\n')) continue; /* script-driven tabs and cards */ seenA.add(id); if (!document.getElementById(id) && !document.getElementsByName(id).length && q.anchors.length < 8) q.anchors.push({ id, text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 60), sel: sel(a) }); }
     q.mixed = location.protocol === 'https:' ? [...document.querySelectorAll('img[src^="http:"],script[src^="http:"],link[rel=stylesheet][href^="http:"],iframe[src^="http:"],video[src^="http:"],source[src^="http:"]')].slice(0, 8).map(e => (e.getAttribute('src') || e.getAttribute('href')).slice(0, 200)) : [];
     q.favicon = !!document.querySelector('link[rel~="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"]');
     out.polish = q;

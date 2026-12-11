@@ -232,6 +232,11 @@ const AXE_MEANING = {
   'link-name': 'Every link needs text so screen readers can say where it goes.',
 };
 
+// Two transliterations of one Arabic name differ only in vowels or doubled letters (Aseer and Asir, Jubail and Jubayl); different consonants mean different names (Khalid and Khalil).
+const skel = w => String(w).toLowerCase().replace(/^al-?/, '').replace(/[aeiouyw'’-]/g, '').replace(/(.)\1+/g, '$1');
+const regionWord = w => /^(eastern|sharqia|sharqiya|ash sharqiyah)$/.test(w);
+const NAME_DIFFERENT = new Set(['saudi|saudia', 'arabia|arabic', 'arabic|arabia', 'oman|omani', 'qatar|qatari']);
+const WORDS_OK = new Set('capita per biometric biometrics inclusivity industrials matcher matchmaking geospatial upskilling reskilling onshoring nearshoring offtake offtaker greenfield brownfield localisation localised hydrogen electrolyser electrolysers desalination petrochemicals downstream upstream midstream logistics fintech proptech insurtech regtech agritech edtech medtech healthtech ecommerce omnichannel decarbonisation decarbonization circularity scalability interoperability cybersecurity datacenter datacentres hyperscale hyperscaler hyperscalers'.split(' '));
 // Findings that are not real problems for the people who will read the report. They are kept, but listed apart
 // with the reason, and left out of the counts. ctx.devHost: a test or staging address, where some things are normal.
 function noiseReason(f, ctx, health) {
@@ -242,6 +247,16 @@ function noiseReason(f, ctx, health) {
   if (f.rule === 'spelling') { const w = ((/"([^"]+)"/.exec(f.title)) || [])[1] || '', ctxs = ((ev.samples || []).join(' ') + ' ' + (ev.sentence || '')); if (w && (new RegExp('[\\w.-]*' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\w-]*\\.(gov|com|sa|org|net)', 'i').test(ctxs) || /^[A-Z]{2,}$/.test(w) || /\d/.test(w))) return 'The word is part of a web address, an acronym or a code, not a spelling mistake.'; }
   if (f.rule === 'reduced-motion' && health && health.unstable && ev.reduced != null && ev.normal != null && ev.reduced >= ev.normal * 0.95) return 'Not reliable: the page showed all its text with reduce motion on, and the menu check ran while the server was failing.';
   if (f.rule === 'reduced-motion' && health && health.unstable && /menu does not open/.test(f.title) && /with reduce motion: (\d+)/.test(f.detail || '') && +RegExp.$1 >= +(/normal motion: (\d+)/.exec(f.detail || '') || [0, 1e9])[1]) return 'Not reliable: the page showed all its text with reduce motion on, and the menu check ran while the server was failing.';
+  // Section links in tab bars and card grids are usually opened by script, so a missing id is not proof of a dead link.
+  if (f.rule === 'anchor-missing') { const sl = String(f.selector || '') + ' ' + String(ev.sel || ''), tx = String(ev.text || ((/^Link "([\s\S]*)" jumps/.exec(f.title) || [])[1]) || ''); if (/tab|nav|section-nav|scroll|chip|pill|card|tile/i.test(sl) || /\n/.test(tx) || tx.length > 45) return 'Not confirmed: this link sits in a tab bar or card grid that scripts usually handle, so the missing section id alone does not prove the link is dead. Click it to confirm.'; }
+  // Different words, not different spellings: Arabia and Arabian, Saudi and Saudia (the airline), Arabic.
+  if (f.rule === 'name-inconsistent') { const fm = (ev.forms || []).map(x => String(x.word || '')); const t = fm.length ? fm : ((String(f.title).match(/"([^"]+)"/g) || []).map(x => x.slice(1, -1)));
+    if (t.length === 2) { const [a, b] = t.map(x => x.toLowerCase()).sort((x, y) => x.length - y.length); const suf = b.startsWith(a) ? b.slice(a.length) : null;
+      if ((suf !== null && /^(n|c|s|a|an|ns|ia|ian|ic|ese|i)$/.test(suf)) || (a.slice(0, -1) === b.slice(0, -1) && /^(a|i|c|n)$/.test(a.slice(-1)) && /^(a|i|c|n)$/.test(b.slice(-1))) || NAME_DIFFERENT.has(a + '|' + b) || (!regionWord(a) && skel(a) !== skel(b))) return 'These are different words (for example a country and its adjective, or a brand), not two spellings of one name.'; } }
+  // An Arabic prefix letter (and, so, with) joined to an English acronym or brand, such as "وESG", is normal in Arabic writing.
+  if (f.rule === 'ar-mixed') { const bit = ((/e\.g\. "([^"]+)"/.exec(f.title)) || [])[1] || ''; if (/^[\u0648\u0641\u0628\u0644\u0643\u0627\u0644]{1,2}[A-Z0-9][A-Za-z0-9]*$/.test(bit) || /^[\u0621-\u064A][A-Z0-9]{1,6}$/.test(bit)) return 'An Arabic prefix joined to an English acronym or brand (for example "وESG") is normal in Arabic writing, not a typing mistake.'; }
+  // Real English words the dictionary does not know.
+  if (f.rule === 'spelling') { const w = ((/"([^"]+)"/.exec(f.title)) || [])[1] || ''; if (WORDS_OK.has(w.toLowerCase())) return 'A correct English word that the spelling dictionary does not know.'; }
   if (f.source === 'ai' && (f.confidence || 0) < 0.6) return 'The AI reviewer was not confident enough (' + Math.round((f.confidence || 0) * 100) + '%).';
   return null;
 }
