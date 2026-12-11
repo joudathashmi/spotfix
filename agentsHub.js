@@ -85,13 +85,18 @@ module.exports = function setupAgents(d) {
   }
   async function fileFinding(f, by, why) {
     if (f.issue_id) return f.issue_id;
-    const run = (await q('SELECT id, site_id FROM agent_runs WHERE id = $1', [f.run_id])).rows[0];
+    const run = (await q('SELECT id, site_id, start_url, summary FROM agent_runs WHERE id = $1', [f.run_id])).rows[0];
     const site = run && ST().SITES.get(run.site_id);
     const projId = (site && site.project_id) || await defaultProject(), due = String((await slaDays())[f.severity] || 7);
     const issueSev = f.severity; // the issue board uses the same four levels
     const pages = (f.pages || []).slice(0, 12), ev = f.evidence || {};
     const samples = ev.samples || (ev.nodes ? ev.nodes.slice(0, 5).map(n => (n.page ? n.page + ': ' : '') + n.target) : null);
-    const comment = [f.title, f.detail, f.why ? 'Why it matters: ' + f.why : '', f.fix ? 'How to fix: ' + f.fix : '', samples && samples.length ? 'Examples: ' + samples.slice(0, 6).map(s => typeof s === 'string' ? s : JSON.stringify(s)).join(' | ') : '',
+    // The issue text uses the same plain words as the reports: definition, problem, full addresses, how to check.
+    let plain = null; try { const X = require('./explain'); plain = X.explain(f, X.makeCtx(run)); } catch {}
+    const comment = plain ? [plain.head, plain.meaning ? 'What it means: ' + plain.meaning : '', 'The problem found: ' + plain.what, plain.why ? 'Why it matters: ' + plain.why : '', plain.fix ? 'How to fix: ' + plain.fix : '', 'Who usually fixes it: ' + plain.owner,
+      'Where it happens:\n' + plain.rows.slice(0, 12).map(r => '- ' + r.name + ': ' + r.url + ' (reached from: ' + r.from + ')').join('\n') + (plain.rows.length > 12 ? '\n- and ' + (plain.rows.length - 12) + ' more' : '') + (plain.target && plain.target.url ? '\n' + plain.target.label + ': ' + plain.target.url + (plain.target.status ? ' (' + plain.target.status + ')' : '') : ''),
+      plain.steps.length ? 'How to check:\n' + plain.steps.map((t, i) => (i + 1) + '. ' + t).join('\n') : '', (plain.screens || plain.langs) ? 'Seen on: ' + [plain.screens, plain.langs].filter(Boolean).join(' · ') : '',
+      'Technical details: ' + plain.technical + (f.selector ? ' · Element: ' + f.selector.slice(0, 300) : ''), 'Found by Spotfix Agents, run #' + f.run_id + ' (check: ' + f.rule + ')'].filter(Boolean).join('\n\n').slice(0, 4000) : [f.title, f.detail, f.why ? 'Why it matters: ' + f.why : '', f.fix ? 'How to fix: ' + f.fix : '', samples && samples.length ? 'Examples: ' + samples.slice(0, 6).map(s => typeof s === 'string' ? s : JSON.stringify(s)).join(' | ') : '',
       'Seen on ' + (f.pages || []).length + ' page' + ((f.pages || []).length === 1 ? '' : 's') + (pages.length ? ': ' + pages.join(', ') + ((f.pages || []).length > pages.length ? ', ...' : '') : '') + (f.viewports && f.viewports.length ? ' · Screens: ' + f.viewports.join(', ') : '') + (f.langs && f.langs.length ? ' · Languages: ' + f.langs.join(', ').toUpperCase() : ''),
       'Found by Spotfix Agents, run #' + f.run_id + ' (check: ' + f.rule + (f.source === 'ai' ? ', AI' + (f.confidence ? ' ' + Math.round(f.confidence * 100) + '% sure' : '') : '') + ')' + (f.ref ? '. Reference: ' + f.ref : '')].filter(Boolean).join('\n\n').slice(0, 4000);
     const uid = await agentUser(), url = f.url || (site ? site.url.origin + (f.path || '/') : '');
@@ -99,7 +104,7 @@ module.exports = function setupAgents(d) {
     const c = await q("SELECT value FROM settings WHERE key = 'cycle'");
     const r = await q(`INSERT INTO issues (user_id, cycle, page_url, page_path, page_title, selector, element_tag, element_text, expected_text, comment, type, severity, rect, viewport, user_agent, page_lang, site_id, project_id, due_at, tech, priority)
       VALUES ($1,$2,$3,$4,$5,$6,'',$7,$8,$9,$10,$11,NULL,$12,'Spotfix Agents',$13,$14,$15, now() + ($16 || ' days')::interval, $17, $18) RETURNING id`,
-      [uid, c.rows[0] ? c.rows[0].value : '', str(url, 2000), str(f.path || '/', 2000), str(f.title, 300), str(f.selector, 2000), str(samples && samples[0] ? (typeof samples[0] === 'string' ? samples[0] : '') : '', 4000), f.fix && /^Change to:/.test(f.fix) ? str(f.fix.replace(/^Change to: "|"$/g, ''), 4000) : '',
+      [uid, c.rows[0] ? c.rows[0].value : '', str(url, 2000), str(f.path || '/', 2000), str(plain ? plain.head : f.title, 300), str(f.selector, 2000), str(samples && samples[0] ? (typeof samples[0] === 'string' ? samples[0] : '') : '', 4000), f.fix && /^Change to:/.test(f.fix) ? str(f.fix.replace(/^Change to: "|"$/g, ''), 4000) : '',
        comment, TYPE_OF[f.lens] || 'other', issueSev, JSON.stringify(vp), str(f.lang, 10), run ? run.site_id : null, projId, due, JSON.stringify(tech), f.severity === 'critical' ? 'urgent' : f.severity === 'high' ? 'high' : 'normal']);
     const id = r.rows[0].id;
     if (f.shot) await q('INSERT INTO screenshots (issue_id, mime, width, height, data) VALUES ($1,$2,0,0,$3)', [id, 'image/jpeg', f.shot]);
@@ -286,8 +291,10 @@ module.exports = function setupAgents(d) {
     if ((mt = /^\/agents\/runs\/(\d+)$/.exec(ap)) && m === 'GET') {
       const run = (await q(`SELECT ${RUN_COLS} FROM agent_runs r WHERE r.id = $1`, [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
       const findings = (await q(`SELECT ${F_COLS} FROM agent_findings f WHERE f.run_id = $1 ORDER BY array_position(ARRAY['critical','high','medium','low'], f.severity), jsonb_array_length(f.pages) DESC, f.id`, [run.id])).rows;
-      let checklist = null; try { checklist = require('./agents/checklist').evaluate(findings, ((run.summary || {}).lenses) || (run.config || {}).lenses); } catch {}
-      return json(res, 200, { run, checklist, findings: findings.map(f => Object.assign(f, { issue_code: f.issue_id ? code(f.issue_id) : null })) });
+      // Plain words for every finding (full addresses, how to reach the page, what it means), noise set apart, and the verdict.
+      let health = null; try { const X = require('./explain').prepare(run, findings, { state: 'all' }); health = X.health; } catch (e) { console.error('explain', e.message); }
+      let checklist = null; try { checklist = require('./agents/checklist').evaluate(findings.filter(f => !f.noise), ((run.summary || {}).lenses) || (run.config || {}).lenses); } catch {}
+      return json(res, 200, { run, checklist, health, findings: findings.map(f => Object.assign(f, { issue_code: f.issue_id ? code(f.issue_id) : null })) });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/live$/.exec(ap)) && m === 'GET') {
       const id = +mt[1], run = (await q('SELECT status, progress, started_at FROM agent_runs WHERE id = $1', [id])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
@@ -306,14 +313,19 @@ module.exports = function setupAgents(d) {
     if ((mt = /^\/agents\/runs\/(\d+)\/export\/(docx|pptx|xlsx)$/.exec(ap)) && m === 'GET') {
       const run = (await q('SELECT * FROM agent_runs WHERE id = $1', [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
       if (run.status !== 'done') return json(res, 400, { error: 'The report is ready when the run has finished.' });
-      const all = u.searchParams.get('all') === '1';
-      const fs_ = (await q(`SELECT f.*, CASE WHEN f.issue_id IS NOT NULL THEN 'ISS-' || lpad(f.issue_id::text, 4, '0') END AS issue_code FROM agent_findings f WHERE f.run_id = $1 ${all ? '' : "AND f.state <> 'ignored'"} ORDER BY f.id`, [run.id])).rows;
+      // A section of the run can be exported on its own: the same filters as the run screen (area, severity, state, trend, screen, language, search).
+      const sp = u.searchParams, all = sp.get('all') === '1', LENS_OK = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf'];
+      const filter = { lens: LENS_OK.includes(sp.get('lens')) ? sp.get('lens') : '', sev: SEV.includes(sp.get('sev')) ? sp.get('sev') : '', state: all ? 'all' : (['open', 'filed', 'ignored', 'all'].includes(sp.get('state')) ? sp.get('state') : ''),
+        trend: ['new', 'recurring'].includes(sp.get('trend')) ? sp.get('trend') : '', vp: str(sp.get('vp') || '', 40), lang: str(sp.get('lang') || '', 5), q: str(sp.get('q') || '', 100) };
+      if (filter.state === 'open') filter.state = ''; // "to review" on screen means everything not ignored in a report
+      const fs_ = (await q(`SELECT f.*, CASE WHEN f.issue_id IS NOT NULL THEN 'ISS-' || lpad(f.issue_id::text, 4, '0') END AS issue_code FROM agent_findings f WHERE f.run_id = $1 ORDER BY f.id`, [run.id])).rows;
       const R = require('./agentsReport'), kind = mt[2];
-      const buf = kind === 'docx' ? await R.toDocx(run, fs_) : kind === 'pptx' ? await R.toPptx(run, fs_) : await R.toXlsx(run, fs_);
+      const buf = kind === 'docx' ? await R.toDocx(run, fs_, filter) : kind === 'pptx' ? await R.toPptx(run, fs_, filter) : await R.toXlsx(run, fs_, filter);
       let h = 'site'; try { h = new URL(run.start_url).host.replace(/[^a-z0-9.-]/gi, ''); } catch {}
-      const name = 'Spotfix Test Report ' + h + ' Run ' + run.id + '.' + kind;
+      const sec = require('./explain').describeFilter(filter).replace(/[^A-Za-z0-9 ,.-]+/g, ' ').replace(/,/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      const name = 'Spotfix Test Report ' + h + ' Run ' + run.id + (sec ? ' ' + sec : '') + '.' + kind;
       const types = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
-      audit(req, me, 'agents_export', 'Run #' + run.id, kind + ', ' + fs_.length + ' findings');
+      audit(req, me, 'agents_export', 'Run #' + run.id, kind + ', ' + fs_.length + ' findings' + (sec ? ', section: ' + sec : ''));
       return send(res, 200, Buffer.from(buf), { 'content-type': types[kind], 'content-disposition': 'attachment; filename="' + name + '"', 'cache-control': 'no-store' });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/cancel$/.exec(ap)) && m === 'POST') {

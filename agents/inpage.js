@@ -268,7 +268,22 @@ function scan(opts) {
       if (/fill|none/.test(s2.objectFit) && s2.objectFit !== 'none' && Math.abs(nat - shown) / nat > 0.18 && out.stretched.length < 10) out.stretched.push({ src: (img.currentSrc || img.src).slice(0, 300), sel: sel(img), key: key(img), nat: Math.round(nat * 100) / 100, shown: Math.round(shown * 100) / 100, rect: R(r), absTop: Math.round(r.top + scrollY) });
       if (img.naturalWidth < r.width * 0.7 && r.width > 200 && out.blurry.length < 10) out.blurry.push({ src: (img.currentSrc || img.src).slice(0, 300), sel: sel(img), key: key(img), file: img.naturalWidth + '×' + img.naturalHeight, shownW: Math.round(r.width), rect: R(r), absTop: Math.round(r.top + scrollY) });
     }
-    for (const img of document.images) { if (!img.complete || img.naturalWidth > 0) continue; const s = css(img); if (!visible(img, s)) continue; const src = img.currentSrc || img.src; if (!src) continue;
+    // Images that were never uploaded: a placeholder file, an empty or 1-pixel image shown in a real image slot.
+    out.placeholders = []; out.dupImages = [];
+    const PH = /placeholder|no[-_]?image|noimage|default[-_]?(img|image|thumb|cover|banner)|image[-_]?coming|coming[-_]?soon|dummy|sample[-_]?image|via\.placeholder|placehold\.(co|it)|picsum\.photos|lorempixel|fakeimg|dummyimage|blank\.(png|gif|jpe?g)|spacer\.gif|missing[-_]?image/i;
+    const seenSrc = new Map();
+    for (const img of document.images) {
+      const src = img.currentSrc || img.src || img.getAttribute('src') || '', r = img.getBoundingClientRect();
+      if (!visible(img) || r.width < 80 || r.height < 60) continue;
+      const empty = !img.getAttribute('src') && !img.srcset && !img.currentSrc, tiny = img.complete && img.naturalWidth > 0 && img.naturalWidth <= 2 && img.naturalHeight <= 2 && !/lazy/i.test(img.className + ' ' + (img.getAttribute('loading') || ''));
+      if ((PH.test(src) || empty || tiny) && out.placeholders.length < 15) out.placeholders.push({ src: (src || '(no file)').slice(0, 300), sel: sel(img), key: key(img), alt: img.alt || '', why: empty ? 'empty' : tiny ? 'tiny' : 'placeholder', rect: R(r), absTop: Math.round(r.top + scrollY) });
+      // The same picture shown more than once in the page's content (logos, icons, header and footer left out).
+      if (src && !/^data:/.test(src) && r.width >= 120 && r.height >= 80 && !img.closest('header,footer,nav,[role=banner],[role=contentinfo],[class*="logo" i],[class*="partner" i],[class*="marquee" i],[class*="carousel" i] [aria-hidden="true"],[aria-hidden="true"]') && !/logo|icon|sprite/i.test(src)) {
+        const k = src.split('?')[0].replace(/-\d+x\d+(?=\.\w+$)/, ''); const e = seenSrc.get(k) || { src: src.split('?')[0].slice(0, 300), n: 0, sel: sel(img), key: key(img), rect: R(r), absTop: Math.round(r.top + scrollY), alts: [] }; e.n++; if (img.alt && e.alts.length < 4 && !e.alts.includes(img.alt)) e.alts.push(img.alt); seenSrc.set(k, e);
+      }
+    }
+    out.dupImages = [...seenSrc.values()].filter(e => e.n > 1).sort((a, b) => b.n - a.n).slice(0, 8);
+    for (const img of document.images) { if (!img.complete || img.naturalWidth > 0) continue; const s = css(img); if (!visible(img, s)) continue; const src = img.currentSrc || img.src; if (!src || (!img.getAttribute('src') && !img.srcset)) continue; // an empty slot is reported as a picture never uploaded
       const r = img.getBoundingClientRect(); out.brokenImages.push({ src: src.slice(0, 300), sel: sel(img), key: key(img), alt: img.alt || '', rect: R(r), absTop: Math.round(r.top + scrollY) }); if (out.brokenImages.length > 20) break; }
   }
 
@@ -277,7 +292,7 @@ function scan(opts) {
     const lang = (document.documentElement.lang || '').toLowerCase(), dir = (document.documentElement.dir || css(document.documentElement).direction || '').toLowerCase();
     const AR = /[؀-ۿݐ-ݿࢠ-ࣿ]/, LAT = /[A-Za-z]/g;
     const PATTERNS = [[/lorem ipsum|dolor sit amet/i, 'Placeholder text (lorem ipsum)'], [/\[object Object\]/, 'Programming value shown on the page ([object Object])'], [/(^|\s)(undefined|NaN)(\s|$)/, 'Programming value shown on the page (undefined or NaN)'], [/^null$/i, 'Programming value shown on the page (null)'],
-      [/\{\{[^}]*\}\}|\{%[^%]*%\}|%[a-z_]+%/i, 'Template placeholder shown on the page'], [/\b(TODO|FIXME|TBD|XXX)\b/, 'Unfinished marker (TODO or TBD) on the page'], [/\b(test page|new page test|dummy text|sample text|placeholder)\b/i, 'Test or dummy content on the page'],
+      [/\{\{[^}]*\}\}|\{%[^%]*%\}|%[a-z_]+%/i, 'Template placeholder shown on the page'], [/\b(TODO|FIXME|TBD|XXX)\b/, 'Unfinished marker (TODO or TBD) on the page'], [/\b(test page|new page test|dummy text|sample text|placeholder)\b/i, 'Test or dummy content on the page'], [/\blorem ipsum\b|\bdolor sit amet\b/i, 'Dummy text (lorem ipsum) on the page'], [/\[object Object\]|^\s*(undefined|null|NaN)\s*$|\bNaN\b(?=\s*(%|SAR|USD|\$))/, 'Program error text shown on the page'], [/\b(asdf|qwerty|test123|testing testing)\b/i, 'Test or dummy content on the page'],
       [/\s+[?!:;,](?=\s|$)/, 'Space before punctuation'], [/\b(\w{3,})\s+\1\b/i, 'Repeated word']];
     const seen = new Set(), untranslated = [], wrongScript = [];
     for (const c of cands) {
@@ -314,6 +329,16 @@ function scan(opts) {
     const navEl = document.querySelector('header nav, [role=banner] nav, nav');
     const navSig = navEl ? [...navEl.querySelectorAll('a,button')].filter(x => { const r = x.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.top < 260; }).map(x => ((x.innerText || '').trim().split('\n')[0] || '').trim()).filter(t => t.length > 1).slice(0, 16).join(' | ') : '';
     const counts = { h2: document.querySelectorAll('h2').length, h3: document.querySelectorAll('h3').length, img: [...document.images].filter(i => visible(i)).length, links: document.querySelectorAll('main a[href], a[href]').length, sections: document.querySelectorAll('section,article').length, buttons: document.querySelectorAll('button').length, forms: document.forms.length };
+    // Offensive or abusive words (English and Arabic), matched as whole words only.
+    const BAD_EN = /\b(fuck\w*|shit\w*|bitch\w*|bastard\w*|asshole\w*|cunt\w*|whore\w*|slut\w*|dickhead|motherfucker\w*|nigger\w*|faggot\w*|retard(ed)?|wanker\w*|bollocks|crap)\b/i;
+    const BAD_AR = /(^|[\s.,،!؟])(شرموط\S*|منيوك\S*|قحب\S*|عاهر\S*|كس\s?امك|كسمك|زب\S*|خول|ابن\s?الكلب|يلعن\s?\S+|حقير|تفو)(?=$|[\s.,،!؟])/;
+    out.offensive = [];
+    for (const c of cands) { if (!c.t || out.offensive.length >= 10) continue; if (c.el.closest('script,style,code,pre')) continue; const m = BAD_EN.exec(c.t) || BAD_AR.exec(c.t); if (m) out.offensive.push({ word: (m[2] || m[1] || m[0]).trim(), text: c.t.slice(0, 140), sel: sel(c.el), key: key(c.el), rect: R(c.r), absTop: Math.round(c.r.top + scrollY) }); }
+    // Capitalised words (names of people, places and organisations) for the site-wide spelling consistency check.
+    const names = {};
+    if (lang.startsWith('en')) for (const c of cands) { if (!c.t || c.el.closest('script,style,code,pre,nav,[translate=no]')) continue;
+      for (const m of c.t.replace(/https?:\/\/\S+|\S+@\S+/g, ' ').matchAll(/(?:^|[^\w'’-])([A-Z][a-z]+(?:['’][a-z]+)?(?:-[A-Z][a-z]+)?)(?=$|[^\w'’])/g)) { const w = m[1]; if (w.length < 4) continue; if (!names[w]) { if (Object.keys(names).length > 2500) break; names[w] = { n: 0, text: c.t.slice(0, 120), sel: sel(c.el) }; } names[w].n++; } }
+    out.properNames = names;
     out.words = words; out.design = { fonts, sizes: Object.keys(sizes).map(Number), buttons }; out.navSig = navSig; out.counts = counts;
     const h1 = [...document.querySelectorAll('h1')].filter(h => visible(h));
     out.meta = { title: document.title, h1: h1.length, h1Text: h1.map(h => h.innerText.trim().slice(0, 100)), textLength: (document.body.innerText || '').length, domSize: all.length,

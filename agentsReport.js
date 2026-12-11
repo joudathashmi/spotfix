@@ -1,29 +1,29 @@
 'use strict';
-// Exports of one Spotfix Agents run, for sharing with developers without filing issues:
-// a Word report, a PowerPoint deck and an Excel list. Plain, readable layouts; every finding carries its screenshot.
+// Exports of one Spotfix Agents run, for developers and for management: a Word report, a PowerPoint deck and an
+// Excel workbook. Written for people who were not there: every problem says what it means, what was found, why it
+// matters, how to fix it, who usually fixes it, where it happens (page name, full address, how a visitor gets
+// there) and how to check it. Findings that share a cause are grouped; findings that are not real problems are
+// listed apart; a server outage during the test is called out first. The plain wording comes from explain.js.
+// Every export can be the whole run or one section (the same filters as the run screen).
 const docx = require('docx');
 const PptxGenJS = require('pptxgenjs');
 const ExcelJS = require('exceljs');
+const E = require('./explain');
 
-const SEV = ['critical', 'high', 'medium', 'low'];
+const SEV = E.SEV, AREA = E.AREA;
 let CK = null; try { CK = require('./agents/checklist'); } catch {}
-const checklistOf = (run, findings) => CK ? CK.evaluate(findings, ((run.summary || {}).lenses) || (run.config || {}).lenses) : [];
 const CK_HEX = { 'Passed': '17643A', 'Failed': 'B42318', 'Partly checked': 'A16207', 'Needs a person': '475467', 'Not checked': '475467' };
-const AREA = { nav: 'Menu And Navigation', visual: 'Visual And Responsive', content: 'Arabic, RTL And Content', links: 'Links And Errors', seo: 'Search And AI Discoverability', a11y: 'Accessibility', perf: 'Speed' };
 const SEV_HEX = { critical: 'B42318', high: 'C2410C', medium: 'A16207', low: '475467' };
+const SEV_MEANS = { critical: 'Critical: stops visitors, fix now', high: 'High: serious, fix before launch', medium: 'Medium: noticeable, fix soon', low: 'Low: polish' };
+const LEVEL_HEX = { bad: 'B42318', warn: 'A16207', ok: '17643A' };
 const cap = s => String(s || '').replace(/\b\w/g, c => c.toUpperCase());
 const clean = s => String(s == null ? '' : s).replace(/—/g, ', ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const cut = (s, n) => { s = clean(s); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
 const host = u => { try { return new URL(u).host; } catch { return u; } };
 const fmtDate = d => new Date(d || Date.now()).toLocaleString('en-GB', { timeZone: process.env.REPORT_TIMEZONE || 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const dur = ms => { const s = Math.round((ms || 0) / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
-const where = f => (f.pages && f.pages.length ? f.pages.length + ' page' + (f.pages.length === 1 ? '' : 's') : 'Whole site') + (f.viewports && f.viewports.length ? ', ' + f.viewports.join(', ') : '') + (f.langs && f.langs.filter(Boolean).length ? ', ' + f.langs.filter(Boolean).join(', ').toUpperCase() : '');
-function examples(f) {
-  const e = f.evidence || {};
-  const list = e.samples || (e.items && e.items.map(i => (i.label || i.text || '') + (i.size ? ' (' + i.size + ')' : ''))) || (e.nodes && e.nodes.slice(0, 6).map(n => (n.page ? n.page + ': ' : '') + n.target)) ||
-    (e.foundOn && e.foundOn.map(p => 'Linked from ' + p)) || (e.broken && e.broken.map(b => b.url + ' (' + b.status + ')')) || (e.differences) || (e.examples) || (e.fonts) ||
-    (e.labels && e.labels.map(x => x)) || (e.suggestions && e.sentence ? ['In: "' + e.sentence + '"'] : null) || (e.images && e.images.map(i => i.kb + ' KB ' + i.url)) || null;
-  return (list || []).slice(0, 6).map(x => clean(typeof x === 'string' ? x : JSON.stringify(x)).slice(0, 220));
-}
+const LANGS = { en: 'English', ar: 'Arabic' };
+
 // Width and height of a JPEG, read from its header.
 function jpegSize(buf) {
   if (!buf || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
@@ -31,165 +31,303 @@ function jpegSize(buf) {
   while (i < buf.length - 9) { if (buf[i] !== 0xff) { i++; continue; } const m = buf[i + 1], len = buf.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) }; i += 2 + len; }
   return null;
 }
-function order(findings) { return findings.slice().sort((a, b) => SEV.indexOf(a.severity) - SEV.indexOf(b.severity) || (b.pages || []).length - (a.pages || []).length); }
-function overall(scores) { const v = Object.values(scores || {}); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; }
+
+// Shared facts for all three formats.
+function facts(run, findings, filter) {
+  const P = E.prepare(run, findings, filter || {}), s = run.summary || {};
+  // Menu links without an address: list the menu items themselves, so the reader sees exactly which ones.
+  for (const g of P.groups) if (g.key === 'menu-dead') {
+    const rows = [];
+    for (const [lg, tree] of Object.entries(s.menu || {})) { if (lg.startsWith('mobile:')) continue; const home = P.ctx.origin + '/' + (lg === 'default' ? '' : lg);
+      for (const n of tree || []) for (const ch of n.children || []) if (!ch.href || /#$/.test(ch.href)) rows.push({ name: ch.label, url: home, from: 'Main menu (' + (LANGS[lg] || lg) + ') > ' + n.label + ' > ' + ch.label, detail: 'No web address behind this link' }); }
+    if (rows.length) { g.menuRows = rows; g.what = rows.length + ' menu links have no web address: ' + rows.slice(0, 10).map(r => '"' + r.name + '"').join(', ') + (rows.length > 10 ? ' and ' + (rows.length - 10) + ' more' : '') + '. The full list, with where each sits in the menu, is below.'; }
+  }
+  const langs = (s.languages || []).filter(l => l && l !== 'default');
+  const pagesLine = (s.pages || 0) + ' pages' + (langs.length > 1 ? ', each in ' + langs.map(l => LANGS[l] || l.toUpperCase()).join(' and ') + ' (' + (s.pages || 0) * langs.length + ' page addresses)' : '');
+  const counts = {}; SEV.forEach(x => counts[x] = P.list.filter(f => f.severity === x).length);
+  const gcounts = {}; SEV.forEach(x => gcounts[x] = P.groups.filter(g => g.severity === x).length);
+  const owners = {}; P.groups.forEach(g => owners[g.owner] = (owners[g.owner] || 0) + 1);
+  const areas = Object.keys(AREA).filter(k => (s.lenses || Object.keys(AREA)).includes(k)).map(k => ({ k, name: AREA[k], findings: P.list.filter(f => f.lens === k).length, problems: P.groups.filter(g => g.lens === k).length }));
+  const checklist = CK ? CK.evaluate(P.real, s.lenses || (run.config || {}).lenses) : [];
+  const title = 'Website Test Report' + (P.section ? ': ' + P.section : '');
+  return Object.assign(P, { s, langs, pagesLine, counts, gcounts, owners, areas, checklist, title, siteHost: host(run.start_url) });
+}
+// The rows of "where it happens" for a group: one per page (single finding) or one per member (grouped finding).
+function whereRows(g, max, ctx) {
+  const rows = [];
+  if (g.key === 'menu-dead' && g.menuRows) return g.menuRows.slice(0, max || 1e6);
+  if (g.members.length === 1) { const x = g.members[0].x; for (const r of x.rows) rows.push(Object.assign({ detail: x.target && x.target.url ? x.target.label + ': ' + x.target.url + (x.target.status ? ' (' + x.target.status + ')' : '') : '' }, r)); }
+  else for (const { f, x } of g.members) { const r = x.rows[0]; const st = x.target && x.target.status; rows.push(Object.assign({ detail: x.target && x.target.url ? x.target.label + ': ' + x.target.url + (st ? ' (' + st + ')' : '') : (+st ? 'Server answered error ' + st : x.target && x.target.label === 'Server answer' ? 'No answer within 45 seconds' : cut(x.head, 90)) }, r, { more: x.pageCount > 1 ? x.pageCount - 1 : 0 })); }
+  return rows.slice(0, max || 1e6);
+}
+const firstShot = g => (g.members.find(m => m.f.shot) || {}).f;
+const meaningOf = g => g.members[0].x.meaning;
+const foundOf = g => g.menuRows ? g.what : g.members.length > 1 ? g.what + ' Found ' + g.members.length + ' times across ' + new Set(g.members.flatMap(m => m.x.rows.map(r => r.path))).size + ' page addresses.' : g.members[0].x.what;
+const whyOf = g => g.why || g.members[0].x.why;
+const seenOn = g => { const sc = new Set(), lg = new Set(); g.members.forEach(m => { (m.f.viewports || []).forEach(v => sc.add(v)); (m.f.langs || []).filter(Boolean).forEach(l => lg.add(LANGS[l] || l.toUpperCase())); }); return [[...sc].join(', '), [...lg].join(', ')]; };
 
 // ---------------------------------------------------------------- Word
-async function toDocx(run, findings) {
-  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, HeadingLevel, BorderStyle, ShadingType, ImageRun, AlignmentType, PageBreak, Footer, PageNumber, LevelFormat } = docx;
-  const s = run.summary || {}, list = order(findings), W = 9026, bd = { style: BorderStyle.SINGLE, size: 4, color: '000000' }, borders = { top: bd, bottom: bd, left: bd, right: bd };
-  const P = (t, o = {}) => new Paragraph({ spacing: { after: 100 }, ...o, children: [new TextRun({ text: clean(t), font: 'Arial', size: 20, ...(o.run || {}) })] });
-  const H1 = t => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(clean(t))] }), H2 = t => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(clean(t))] });
-  const B = t => new Paragraph({ numbering: { reference: 'b', level: 0 }, spacing: { after: 40 }, children: [new TextRun({ text: clean(t), font: 'Arial', size: 20 })] });
-  const cell = (t, w, head, color) => new TableCell({ borders, width: { size: w, type: WidthType.DXA }, margins: { top: 50, bottom: 50, left: 90, right: 90 }, shading: head ? { type: ShadingType.CLEAR, fill: 'EDEDED', color: 'auto' } : undefined,
-    children: [new Paragraph({ children: [new TextRun({ text: clean(t), font: 'Arial', size: 18, bold: !!head || !!color, color: color || undefined })] })] });
-  const T = (widths, head, rows) => new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: widths, rows: [...(head ? [new TableRow({ tableHeader: true, children: head.map((h, i) => cell(h, widths[i], true)) })] : []), ...rows.map(r => new TableRow({ cantSplit: true, children: r.map((c, i) => Array.isArray(c) ? cell(c[0], widths[i], false, c[1]) : cell(c, widths[i])) }))] });
-  const img = (buf, maxW = 600) => { const d = jpegSize(buf); if (!d) return null; const k = Math.min(maxW / d.w, 420 / d.h, 1); return new Paragraph({ spacing: { before: 80, after: 160 }, children: [new ImageRun({ type: 'jpg', data: buf, transformation: { width: Math.round(d.w * k), height: Math.round(d.h * k) }, altText: { title: 'Screenshot', description: 'Screenshot of the finding', name: 'Screenshot' } })] }); };
-  const c = []; let n1 = 0; const S = t => { n1++; return H1(n1 + '. ' + t); };
-  const counts = {}; SEV.forEach(x => counts[x] = list.filter(f => f.severity === x).length);
-  c.push(new Paragraph({ spacing: { before: 2600, after: 200 }, children: [new TextRun({ text: 'Website Test Report', font: 'Arial', size: 52, bold: true })] }),
-    P(host(run.start_url), { run: { size: 30 } }), P('Start address: ' + run.start_url), P('Run #' + run.id + ', ' + fmtDate(run.started_at || run.created_at)), P('Prepared with Spotfix Agents'), new Paragraph({ children: [new PageBreak()] }));
-  c.push(S('Summary'), P('Automated agents opened ' + (s.pages || 0) + ' pages in a real browser on ' + (s.viewports || []).join(', ') + ' screens, in ' + (s.languages || []).map(l => l.toUpperCase()).join(' and ') + ', and checked menus, layout, content and translation, links, search readiness, accessibility and speed. Each problem below appears once, with the pages, screens and languages where it was seen.'),
-    T([4513, 4513], null, [['Pages tested', String(s.pages || 0)], ['Page views checked', String(s.renders || 0)], ['Screens', (s.viewports || []).join(', ')], ['Languages', (s.languages || []).join(', ').toUpperCase()], ['Duration', dur(s.durationMs)], ['Findings', list.length + ' (critical ' + counts.critical + ', high ' + counts.high + ', medium ' + counts.medium + ', low ' + counts.low + ')'], ['Overall health score', overall(s.scores) == null ? 'n/a' : overall(s.scores) + ' out of 100']]),
-    new Paragraph({ spacing: { after: 120 }, children: [] }), H2('Health By Area'), T([4013, 2507, 2506], ['Area', 'Score (out of 100)', 'Findings'], Object.keys(AREA).filter(k => (s.lenses || Object.keys(AREA)).includes(k)).map(k => [AREA[k], String((s.scores || {})[k] == null ? 100 : s.scores[k]), String(list.filter(f => f.lens === k).length)])),
-    P('Scores fall with the number and severity of findings in each area. They compare runs of the same website; they are not an industry benchmark.', { run: { italics: true, size: 18 } }));
-  const top = list.filter(f => f.severity === 'critical' || f.severity === 'high').slice(0, 12);
-  if (top.length) { c.push(S('Issues To Fix First')); top.forEach((f, i) => c.push(P((i + 1) + '. [' + f.severity.toUpperCase() + '] ' + f.title + ' (' + where(f) + ')'))); }
-  const ck = checklistOf(run, findings);
-  if (ck.length) { c.push(new Paragraph({ children: [new PageBreak()] }), S('Launch Readiness Checklist'), P('Each item is marked from this run: Failed (the agents found problems), Passed (checked, nothing found), Partly checked (only part can be automated) or Needs a person. Assign an owner and a date to every item that is not Passed.'));
-    for (const g of ck) { c.push(H2(g.category), T([1900, 7126], ['Status', 'Item'], g.items.map(i => [[i.status + (i.count ? ' (' + i.count + ')' : ''), CK_HEX[i.status]], i.text + (i.note ? '. ' + i.note : '') + (i.findings.length ? ' Found: ' + i.findings.slice(0, 3).join('; ') : '')]))); } }
+async function toDocx(run, findings, filter) {
+  const R = facts(run, findings, filter), s = R.s;
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, HeadingLevel, BorderStyle, ShadingType, ImageRun, AlignmentType, PageBreak, Footer, PageNumber, LevelFormat, ExternalHyperlink } = docx;
+  const W = 9300, bd = { style: BorderStyle.SINGLE, size: 4, color: '000000' }, borders = { top: bd, bottom: bd, left: bd, right: bd };
+  const runs = (t, o) => { // text with clickable addresses
+    const out = [], re = /(https?:\/\/[^\s,;)"']+)/g; let last = 0, m; t = clean(t);
+    while ((m = re.exec(t))) { if (m.index > last) out.push(new TextRun(Object.assign({ text: t.slice(last, m.index) }, o))); out.push(new ExternalHyperlink({ link: m[1], children: [new TextRun(Object.assign({}, o, { text: m[1], color: '1F4E9E', underline: {} }))] })); last = m.index + m[1].length; }
+    if (last < t.length) out.push(new TextRun(Object.assign({ text: t.slice(last) }, o))); return out; };
+  const P = (t, o = {}) => new Paragraph({ spacing: { after: 100 }, ...o, children: runs(t, Object.assign({ font: 'Arial', size: 20 }, o.run || {})) });
+  const L = (label, t, o = {}) => new Paragraph({ spacing: { after: 90 }, children: [new TextRun({ text: label + ': ', bold: true, font: 'Arial', size: 20 }), ...runs(t, Object.assign({ font: 'Arial', size: 20 }, o))] });
+  const H1 = t => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(clean(t))] }), H2 = t => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(clean(t))] }), H3 = t => new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun(clean(t))] });
+  const B = t => new Paragraph({ numbering: { reference: 'b', level: 0 }, spacing: { after: 40 }, children: runs(t, { font: 'Arial', size: 20 }) });
+  const N = (t, ref) => new Paragraph({ numbering: { reference: ref, level: 0 }, spacing: { after: 40 }, children: runs(t, { font: 'Arial', size: 20 }) });
+  const cell = (t, w, head, color, fill) => new TableCell({ borders, width: { size: w, type: WidthType.DXA }, margins: { top: 50, bottom: 50, left: 90, right: 90 }, shading: head || fill ? { type: ShadingType.CLEAR, fill: fill || 'EDEDED', color: 'auto' } : undefined,
+    children: [new Paragraph({ children: runs(t, { font: 'Arial', size: 18, bold: !!head || !!color, color: color || undefined }) })] });
+  const T = (widths, head, rows) => new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: widths, rows: [...(head ? [new TableRow({ tableHeader: true, children: head.map((h, i) => cell(h, widths[i], true)) })] : []), ...rows.map(r => new TableRow({ cantSplit: true, children: r.map((c, i) => Array.isArray(c) ? cell(c[0], widths[i], false, c[1], c[2]) : cell(c, widths[i])) }))] });
+  const img = (buf, maxW = 600) => { const d = jpegSize(buf); if (!d) return null; const k = Math.min(maxW / d.w, 420 / d.h, 1); return new Paragraph({ spacing: { before: 80, after: 160 }, children: [new ImageRun({ type: 'jpg', data: buf, transformation: { width: Math.round(d.w * k), height: Math.round(d.h * k) }, altText: { title: 'Screenshot', description: 'Screenshot of the problem', name: 'Screenshot' } })] }); };
+  const brk = () => new Paragraph({ children: [new PageBreak()] });
+  const c = []; let n1 = 0, nref = 0; const S = t => { n1++; return H1(n1 + '. ' + t); }; const numRefs = [];
+  const steps = list => { const ref = 'n' + (nref++); numRefs.push(ref); return list.map(t => N(t, ref)); };
+
+  // cover
+  c.push(new Paragraph({ spacing: { before: 2400, after: 200 }, children: [new TextRun({ text: 'Website Test Report', font: 'Arial', size: 52, bold: true })] }),
+    P(R.siteHost, { run: { size: 30 } }), ...(R.section ? [P('Section: ' + R.section, { run: { size: 26, bold: true } })] : []), P('Website tested: ' + run.start_url), P('Run #' + run.id + ', ' + fmtDate(run.started_at || run.created_at)), P('Prepared with Spotfix Agents'), brk());
+
+  // 1. verdict
+  c.push(S('The Verdict'));
+  c.push(new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [W], rows: [new TableRow({ children: [new TableCell({ borders: { top: { style: BorderStyle.SINGLE, size: 12, color: LEVEL_HEX[R.health.level] }, bottom: { style: BorderStyle.SINGLE, size: 12, color: LEVEL_HEX[R.health.level] }, left: { style: BorderStyle.SINGLE, size: 12, color: LEVEL_HEX[R.health.level] }, right: { style: BorderStyle.SINGLE, size: 12, color: LEVEL_HEX[R.health.level] } }, margins: { top: 140, bottom: 140, left: 180, right: 180 }, width: { size: W, type: WidthType.DXA },
+    children: [new Paragraph({ children: [new TextRun({ text: clean(R.health.verdict), font: 'Arial', size: 23, bold: true, color: LEVEL_HEX[R.health.level] })] })] })] })] }), P(' '));
+  c.push(T([3000, 6300], null, [['What was tested', R.pagesLine + ', on ' + (s.viewports || []).length + ' screen sizes (' + (s.viewports || []).join(', ') + ')'], ['Problems to fix', R.groups.length + ' problems (' + R.list.length + ' individual findings, grouped by cause)'],
+    ...SEV.map(x => [[SEV_MEANS[x], SEV_HEX[x]], R.gcounts[x] + ' problems (' + R.counts[x] + ' findings)']), ['Not counted as problems', R.noise.length + ' findings that are expected on a test site, valid, or not reliable (listed in section ' + 'Not Counted' + ')'], ['Test duration', dur(s.durationMs)]]));
+  c.push(P(' '), H3('Who Needs To Act'), T([5300, 4000], ['Team', 'Problems to fix'], Object.entries(R.owners).sort((a, b) => b[1] - a[1]).map(([o, n]) => [o, String(n)])));
+
+  // 2. server outage
+  if (R.health.unstable && !R.section) {
+    c.push(brk(), S('The Server Was Down During The Test'),
+      P('While the agents were testing, the website\'s server stopped answering for ' + R.health.down.length + ' of ' + R.health.total + ' page addresses. When a page does not open, everything on it fails too: its images, its files and the links that lead to it. That is why many findings in this report repeat the same failure. Fix the server, then run the test again: most of those findings will disappear.'),
+      P('Pages that did not open:', { run: { bold: true } }));
+    const downRows = R.real.filter(f => (f.rule === 'page-error' || f.rule === 'missing-translation') && R.health.down.includes(((f.pages || [])[0] || '').replace(/\/+$/, '') || '/')).map(f => { const r = f.x.rows[0], st = (f.evidence || {}).status; return [r.name, r.url, r.from, +st ? 'Error ' + st : 'No answer']; });
+    c.push(T([2300, 3100, 2700, 1200], ['Page', 'Full address', 'How visitors reach it', 'Server answer'], downRows));
+    c.push(P(' '), P('What error 502 means: the web server is up, but the website application behind it (the program that builds the pages, usually with the CMS) did not answer. "No answer" means the server did not respond within 45 seconds. Both point to the application or CMS being stopped, crashing or overloaded.', { run: { italics: true, size: 18 } }));
+  }
+
+  // 3. top problems
+  const top = R.groups.filter(g => g.severity === 'critical' || g.severity === 'high').slice(0, 12);
+  if (top.length) { c.push(brk(), S('Fix These First'), P('The most serious problems, each in one line. Details follow later in the report.'));
+    c.push(T([500, 4100, 2700, 2000], ['#', 'Problem', 'Where', 'Who fixes it'], top.map((g, i) => { const r = whereRows(g, 1)[0] || {}; return [String(i + 1), [cut(g.head, 150), SEV_HEX[g.severity]], r.name ? r.name + (Math.max(g.members.length, g.members[0].x.pageCount) > 1 ? ' and ' + (Math.max(g.members.length, g.members[0].x.pageCount) - 1) + ' more' : '') : '', g.owner]; }))); }
+
+  // 4. how to read
+  c.push(S('How To Read This Report'),
+    P('Each problem below has the same parts:'), B('A screenshot of the problem, when there is something to see.'), B('What it means: the definition of the check, in plain words.'), B('The problem found: exactly what the agents saw.'), B('Why it matters and How to fix: the effect on visitors, and the change that removes it.'),
+    B('Where it happens: the page name, its full address (click to open) and how a visitor gets there.'), B('How to check: steps anyone can follow to see the problem.'), B('Technical details: for developers, at the end of each problem.'),
+    P('Severity: Critical stops visitors and must be fixed now. High is serious and should be fixed before launch. Medium is noticeable. Low is polish.'),
+    P('"Page addresses" counts each page once per language: the English and the Arabic version of a page are two addresses.', { run: { italics: true, size: 18 } }));
+
+  // 5. problems by area
+  c.push(H2('Problems By Area'), T([4300, 2500, 2500], ['Area', 'Problems', 'Findings'], R.areas.filter(a => a.findings).map(a => [a.name, String(a.problems), String(a.findings)])));
+
+  // 6. the problems
+  for (const a of R.areas) {
+    const gs = R.groups.filter(g => g.lens === a.k); if (!gs.length) continue;
+    c.push(brk(), S(a.name + ' (' + gs.length + (gs.length === 1 ? ' problem)' : ' problems)'))); let n2 = 0;
+    for (const g of gs) {
+      n2++; c.push(H2(n1 + '.' + n2 + ' ' + g.head));
+      const [sc, lg] = seenOn(g);
+      c.push(T([2200, 7100], null, [['Severity', [SEV_MEANS[g.severity], SEV_HEX[g.severity]]], ['Who fixes it', g.owner], ['Seen on', [sc, lg].filter(Boolean).join(' · ') || 'Whole site']]));
+      const shotF = firstShot(g), im = shotF && img(shotF.shot);
+      c.push(im || P(g.members[0].f.rule === 'page-error' || g.members[0].f.rule === 'missing-translation' ? 'No screenshot: the page did not open, so there is nothing on screen to show.' : 'No screenshot: this was measured in the page code or the network, not on screen.', { run: { italics: true, size: 18, color: '555555' }, spacing: { before: 80, after: 80 } }));
+      if (meaningOf(g)) c.push(L('What it means (definition)', meaningOf(g)));
+      c.push(L('The problem found', foundOf(g)));
+      if (whyOf(g)) c.push(L('Why it matters', whyOf(g)));
+      if (g.fix) c.push(L('How to fix', g.fix, { bold: true }));
+      const rows = whereRows(g, 40), more = whereRows(g).length - rows.length;
+      c.push(H3('Where It Happens'));
+      const hasDetail = rows.some(r => r.detail);
+      c.push(hasDetail ? T([2000, 2800, 2300, 2200], [g.menuRows ? 'Menu link' : 'Page', g.menuRows ? 'Menu shown on' : 'Full address', g.menuRows ? 'Where it sits in the menu' : 'How visitors reach it', 'What fails'], rows.map(r => [r.name + (r.more ? ' (and ' + r.more + ' more pages)' : ''), r.url, r.from, r.detail || '']))
+        : T([2500, 3600, 3200], ['Page', 'Full address', 'How visitors reach it'], rows.map(r => [r.name + (r.more ? ' (and ' + r.more + ' more pages)' : ''), r.url, r.from])));
+      if (more > 0) c.push(P('And ' + more + ' more. The Excel file lists all of them.', { run: { italics: true, size: 18 } }));
+      const st = g.members[0].x.steps; if (st.length) { c.push(H3('How To Check')); c.push(...steps(st)); }
+      const m0 = g.members[0];
+      c.push(P('Technical details: ' + E.fullify(R.ctx, g.members.slice(0, 3).map(m => m.f.title).join(' | ') + (m0.f.detail && !/^Visible text/.test(m0.f.detail) ? '. ' + m0.f.detail : '')) + (m0.f.selector ? '. Element: ' + m0.f.selector.slice(0, 240) : '') + '. Check: ' + m0.f.rule + (m0.f.source === 'ai' ? ' (AI review' + (m0.f.confidence ? ', ' + Math.round(m0.f.confidence * 100) + '% sure' : '') + ')' : '') + (m0.f.issue_code ? '. Issue: ' + m0.f.issue_code : ''), { run: { size: 16, color: '555555' } }));
+    }
+  }
+
+  // 7. not counted
+  if (R.noise.length) { c.push(brk(), S('Not Counted As Problems (' + R.noise.length + ')'), P('The agents flagged these, but they are not real problems for this website, so they are left out of the counts above. They are listed so nothing is hidden.'));
+    c.push(T([4300, 5000], ['What the agents flagged', 'Why it is not counted'], R.noise.map(f => [f.x.head + ' (' + ((f.x.rows[0] || {}).url || '') + ')', f.noise]))); }
+
+  // 8. checklist
+  if (R.checklist.length && !R.section) { c.push(brk(), S('Launch Readiness Checklist'), P('Each item is marked from this run: Failed (problems found), Passed (checked, nothing found), Partly checked (only part can be checked automatically) or Needs a person. The number is how many findings sit behind the item. Give every item that is not Passed an owner and a date.'));
+    for (const g of R.checklist) c.push(H2(g.category), T([1900, 7400], ['Status', 'Item'], g.items.map(i => [[i.status + (i.count ? ' (' + i.count + ')' : ''), CK_HEX[i.status]], i.text + (i.note ? '. ' + i.note : '')]))); }
+
+  // 9. menu
   const menu = s.menu || {};
-  if (Object.keys(menu).length) {
-    c.push(S('Menu Structure'));
+  if (Object.keys(menu).length && (!R.section || (filter || {}).lens === 'nav')) {
+    c.push(brk(), S('Menu Structure The Agents Found'));
     for (const [lg, tree] of Object.entries(menu)) {
-      if (lg.startsWith('mobile:')) { c.push(H2('Phone Menu (' + lg.split(':')[1].toUpperCase() + ')'), P(tree.found ? (tree.links || []).length + ' items open from the menu button: ' + (tree.links || []).map(l => l.label).filter(Boolean).slice(0, 20).join(', ') : 'No menu button was found.')); continue; }
-      c.push(H2('Main Menu (' + lg.toUpperCase() + ')'), T([2400, 1100, 900, 4626], ['Item', 'Opens By', 'Links', 'What It Contains'], tree.map(nd => [nd.label, nd.opens === 'none' ? (nd.href ? 'Direct link' : 'Nothing') : cap(nd.opens), String(nd.children.length), nd.children.map(ch => ch.label).filter(Boolean).slice(0, 14).join(', ') + (nd.children.length > 14 ? ', ...' : '')])));
+      if (lg.startsWith('mobile:')) { c.push(H2('Phone Menu (' + (LANGS[lg.split(':')[1]] || lg.split(':')[1]) + ')'), P(tree.found ? (tree.links || []).length + ' items open from the menu button: ' + (tree.links || []).map(l => l.label).filter(Boolean).slice(0, 20).join(', ') : 'No menu button was found.')); continue; }
+      c.push(H2('Main Menu (' + (LANGS[lg] || lg.toUpperCase()) + ')'), T([2200, 7100], ['Menu item', 'Links it opens (full address, or "no address")'], tree.filter(nd => nd.label).map(nd => [nd.label, nd.children.length ? nd.children.slice(0, 16).map(ch => ch.label + ': ' + (ch.href && !/#$/.test(ch.href) ? ch.href : 'no address')).join('\n') : (nd.href ? 'Direct link: ' + nd.href : 'Nothing opens')])));
     }
   }
-  for (const lens of Object.keys(AREA)) {
-    const fs = list.filter(f => f.lens === lens); if (!fs.length) continue;
-    c.push(new Paragraph({ children: [new PageBreak()] }), S(AREA[lens] + ' (' + fs.length + ')')); let n2 = 0;
-    for (const f of fs) {
-      n2++; c.push(H2(n1 + '.' + n2 + ' ' + f.title));
-      c.push(T([2000, 7026], null, [['Severity', [cap(f.severity), SEV_HEX[f.severity]]], ['Where', where(f)], ...(f.pages && f.pages.length ? [['Pages', f.pages.slice(0, 12).join(', ') + (f.pages.length > 12 ? ' and ' + (f.pages.length - 12) + ' more' : '')]] : []), ['Check', f.rule + (f.source === 'ai' ? ' (AI review' + (f.confidence ? ', ' + Math.round(f.confidence * 100) + '% sure' : '') + ')' : '')], ...(f.issue_code ? [['Issue', f.issue_code]] : [])]));
-      if (f.detail) c.push(P(f.detail, { spacing: { before: 100, after: 80 } }));
-      if (f.why) c.push(P('Why it matters: ' + f.why));
-      if (f.fix) c.push(P('How to fix: ' + f.fix, { run: { bold: true } }));
-      const ex = examples(f); if (ex.length) { c.push(P('Examples:', { run: { bold: true } })); ex.forEach(x => c.push(B(x))); }
-      if (f.selector) c.push(P('Element: ' + f.selector.slice(0, 300), { run: { size: 16, color: '555555' } }));
-      const im = f.shot && img(f.shot); if (im) c.push(im);
-    }
-  }
-  const cmp = run.compare;
-  if (cmp && cmp.fixed && cmp.fixed.length) { c.push(new Paragraph({ children: [new PageBreak()] }), S('Fixed Since Run #' + cmp.prevRun)); cmp.fixed.forEach(x => c.push(B('[' + x.severity.toUpperCase() + '] ' + x.title))); }
-  if ((s.pagesTested || []).length) { c.push(S('Pages Tested')); s.pagesTested.forEach(p => c.push(B(p))); }
-  c.push(P(' '), P('Limits: the agents measure what can be checked automatically (covered, cut off, broken, missing, untranslated, slow). They do not judge whether a design is attractive, and some findings may be intended. Speed is measured from a data centre without network throttling.', { run: { italics: true, size: 18 } }));
-  const doc = new Document({ creator: 'Spotfix Agents', title: 'Website Test Report: ' + host(run.start_url), numbering: { config: [{ reference: 'b', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 460, hanging: 240 } } } }] }] },
-    styles: { default: { document: { run: { font: 'Arial', size: 20 } }, heading1: { run: { font: 'Arial', size: 30, bold: true, color: '000000' }, paragraph: { spacing: { before: 320, after: 140 }, keepNext: true } }, heading2: { run: { font: 'Arial', size: 23, bold: true, color: '000000' }, paragraph: { spacing: { before: 240, after: 100 }, keepNext: true } } } },
-    sections: [{ properties: { page: { margin: { top: 1200, bottom: 1200, left: 1300, right: 1300 } } }, footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Website Test Report, ' + host(run.start_url) + ', run #' + run.id + '   Page ', font: 'Arial', size: 16 }), new TextRun({ children: [PageNumber.CURRENT], font: 'Arial', size: 16 })] })] }) }, children: c }] });
+  // 10. pages tested
+  if ((s.pagesTested || []).length && !R.section) { c.push(brk(), S('Pages Tested')); s.pagesTested.forEach(p => c.push(B(E.pageName(R.ctx, p) + ': ' + R.ctx.origin + p))); }
+  c.push(P(' '), P('Limits: the agents check what can be measured automatically (pages that fail, things covered, cut off, broken, missing, untranslated or slow). They do not judge whether a design is attractive, and some findings may be intended. Speed is measured from a data centre without network throttling.', { run: { italics: true, size: 18 } }));
+
+  const bullet = { reference: 'b', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 460, hanging: 240 } } } }] };
+  const doc = new Document({ creator: 'Spotfix Agents', title: R.title + ': ' + R.siteHost, numbering: { config: [bullet, ...numRefs.map(r => ({ reference: r, levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 460, hanging: 300 } } } }] }))] },
+    styles: { default: { document: { run: { font: 'Arial', size: 20 } }, heading1: { run: { font: 'Arial', size: 30, bold: true, color: '000000' }, paragraph: { spacing: { before: 320, after: 140 }, keepNext: true } }, heading2: { run: { font: 'Arial', size: 24, bold: true, color: '000000' }, paragraph: { spacing: { before: 300, after: 100 }, keepNext: true } }, heading3: { run: { font: 'Arial', size: 20, bold: true, color: '333333' }, paragraph: { spacing: { before: 160, after: 80 }, keepNext: true } } } },
+    sections: [{ properties: { page: { margin: { top: 1150, bottom: 1150, left: 1300, right: 1300 } } }, footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: R.title + ', ' + R.siteHost + ', run #' + run.id + '   Page ', font: 'Arial', size: 16 }), new TextRun({ children: [PageNumber.CURRENT], font: 'Arial', size: 16 })] })] }) }, children: c }] });
   return Packer.toBuffer(doc);
 }
 
 // ---------------------------------------------------------------- PowerPoint
-async function toPptx(run, findings) {
-  const s = run.summary || {}, list = order(findings), INK = '0B1220', MUTED = '5B6475', LINE = 'D9DEE7', ACC = '1A3CFF', FONT = 'Arial';
-  const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Spotfix Agents'; pptx.title = 'Website Test Report: ' + host(run.start_url);
-  const counts = {}; SEV.forEach(x => counts[x] = list.filter(f => f.severity === x).length);
+async function toPptx(run, findings, filter) {
+  const R = facts(run, findings, filter), s = R.s, INK = '0B1220', MUTED = '5B6475', LINE = 'D9DEE7', SOFT = 'F6F7FA', FONT = 'Arial';
+  const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Spotfix Agents'; pptx.title = R.title + ': ' + R.siteHost;
   let pageNo = 0;
   const frame = (sl, title) => { pageNo++; sl.background = { color: 'FFFFFF' };
     if (title) sl.addText(clean(title), { x: 0.6, y: 0.35, w: 12.1, h: 0.7, fontFace: FONT, fontSize: 26, bold: true, color: INK });
     sl.addShape(pptx.ShapeType.line, { x: 0.6, y: 7.0, w: 12.1, h: 0, line: { color: LINE, width: 0.75 } });
-    sl.addText(host(run.start_url) + '   ·   Run #' + run.id + '   ·   ' + pageNo, { x: 0.6, y: 7.05, w: 12.1, h: 0.3, fontFace: FONT, fontSize: 9, color: MUTED, align: 'right' }); };
+    sl.addText(R.siteHost + (R.section ? '   ·   ' + R.section : '') + '   ·   Run #' + run.id + '   ·   ' + pageNo, { x: 0.6, y: 7.05, w: 12.1, h: 0.3, fontFace: FONT, fontSize: 9, color: MUTED, align: 'right' }); };
+  const box = (sl, x, y, w, h, fill, line) => sl.addShape(pptx.ShapeType.rect, { x, y, w, h, fill: { color: fill || SOFT }, line: { color: line || LINE, width: 0.75 } });
+  const divider = (t, sub) => { const sl = pptx.addSlide(); pageNo++; sl.background = { color: INK }; sl.addText(t, { x: 0.8, y: 2.6, w: 11.5, h: 0.9, fontFace: FONT, fontSize: 38, bold: true, color: 'FFFFFF' }); if (sub) sl.addText(sub, { x: 0.8, y: 3.55, w: 11.5, h: 1, fontFace: FONT, fontSize: 16, color: 'C8D0DE', valign: 'top' }); };
+
   // cover
   let sl = pptx.addSlide(); sl.background = { color: INK };
-  sl.addText('Website Test Report', { x: 0.8, y: 2.2, w: 11.5, h: 1, fontFace: FONT, fontSize: 44, bold: true, color: 'FFFFFF' });
-  sl.addText(host(run.start_url), { x: 0.8, y: 3.25, w: 11.5, h: 0.6, fontFace: FONT, fontSize: 24, color: 'AFC0FF' });
-  sl.addText(fmtDate(run.started_at || run.created_at) + '   ·   ' + (s.pages || 0) + ' pages   ·   ' + (s.viewports || []).length + ' screen sizes   ·   ' + (s.languages || []).join(', ').toUpperCase(), { x: 0.8, y: 4.0, w: 11.5, h: 0.4, fontFace: FONT, fontSize: 14, color: 'C8D0DE' });
+  sl.addText('Website Test Report', { x: 0.8, y: 2.1, w: 11.5, h: 1, fontFace: FONT, fontSize: 44, bold: true, color: 'FFFFFF' });
+  sl.addText(R.siteHost + (R.section ? ': ' + R.section : ''), { x: 0.8, y: 3.15, w: 11.5, h: 0.6, fontFace: FONT, fontSize: 24, color: 'AFC0FF' });
+  sl.addText(fmtDate(run.started_at || run.created_at) + '   ·   ' + R.pagesLine + '   ·   ' + (s.viewports || []).length + ' screen sizes', { x: 0.8, y: 3.9, w: 11.5, h: 0.4, fontFace: FONT, fontSize: 14, color: 'C8D0DE' });
   sl.addText('Prepared with Spotfix Agents', { x: 0.8, y: 6.5, w: 11.5, h: 0.4, fontFace: FONT, fontSize: 12, color: '8592A8' });
-  // summary
-  sl = pptx.addSlide(); frame(sl, 'Summary');
-  const kp = [['Pages Tested', s.pages || 0], ['Page Views Checked', s.renders || 0], ['Findings', list.length], ['Critical And High', counts.critical + counts.high]];
-  kp.forEach((k, i) => { const x = 0.6 + i * 3.1; sl.addShape(pptx.ShapeType.rect, { x, y: 1.3, w: 2.9, h: 1.35, fill: { color: i === 3 ? 'FDECEC' : 'F4F6FA' }, line: { color: i === 3 ? 'F3C1C1' : LINE, width: 0.75 } });
-    sl.addText(String(k[1]), { x: x + 0.2, y: 1.38, w: 2.5, h: 0.75, fontFace: FONT, fontSize: 34, bold: true, color: i === 3 ? 'B42318' : INK }); sl.addText(k[0], { x: x + 0.2, y: 2.1, w: 2.5, h: 0.4, fontFace: FONT, fontSize: 12, color: MUTED }); });
-  sl.addText('Findings By Severity', { x: 0.6, y: 2.95, w: 5.8, h: 0.35, fontFace: FONT, fontSize: 14, bold: true, color: INK });
-  sl.addChart(pptx.ChartType.bar, [{ name: 'Findings', labels: SEV.map(cap), values: SEV.map(x => counts[x]) }], { x: 0.6, y: 3.3, w: 5.8, h: 3.5, barDir: 'bar', chartColors: SEV.map(x => SEV_HEX[x]), showValue: true, dataLabelFontSize: 11, catAxisLabelFontSize: 11, valAxisHidden: true, valGridLine: { style: 'none' }, showLegend: false, catAxisOrientation: 'maxMin' });
-  const areas = Object.keys(AREA).filter(k => (s.lenses || Object.keys(AREA)).includes(k));
-  sl.addText('Health By Area (out of 100)', { x: 6.9, y: 2.95, w: 5.8, h: 0.35, fontFace: FONT, fontSize: 14, bold: true, color: INK });
-  sl.addChart(pptx.ChartType.bar, [{ name: 'Score', labels: areas.map(k => AREA[k]), values: areas.map(k => (s.scores || {})[k] == null ? 100 : s.scores[k]) }], { x: 6.9, y: 3.3, w: 5.8, h: 3.5, barDir: 'bar', chartColors: [ACC], showValue: true, dataLabelFontSize: 10, catAxisLabelFontSize: 10, valAxisMaxVal: 100, valAxisHidden: true, valGridLine: { style: 'none' }, showLegend: false, catAxisOrientation: 'maxMin' });
-  // fix first
-  const top = list.filter(f => f.severity === 'critical' || f.severity === 'high').slice(0, 8);
-  if (top.length) { sl = pptx.addSlide(); frame(sl, 'Issues To Fix First');
-    top.forEach((f, i) => { const y = 1.25 + i * 0.7; sl.addShape(pptx.ShapeType.rect, { x: 0.6, y, w: 12.1, h: 0.6, fill: { color: 'F7F8FB' }, line: { color: LINE, width: 0.5 } });
-      sl.addShape(pptx.ShapeType.rect, { x: 0.6, y, w: 0.08, h: 0.6, fill: { color: SEV_HEX[f.severity] }, line: { color: SEV_HEX[f.severity], width: 0 } });
-      sl.addText(String(i + 1), { x: 0.8, y, w: 0.5, h: 0.6, fontFace: FONT, fontSize: 16, bold: true, color: INK, valign: 'middle' });
-      sl.addText([{ text: clean(f.title).slice(0, 120), options: { bold: true, color: INK, fontSize: 13 } }, { text: '   ' + where(f), options: { color: MUTED, fontSize: 10.5 } }], { x: 1.3, y, w: 9.6, h: 0.6, fontFace: FONT, valign: 'middle' });
-      sl.addText(cap(f.severity), { x: 11.0, y: y + 0.13, w: 1.5, h: 0.34, fontFace: FONT, fontSize: 10.5, bold: true, color: 'FFFFFF', align: 'center', fill: { color: SEV_HEX[f.severity] } }); }); }
-  // launch readiness checklist: one slide per two categories
-  const ck = checklistOf(run, findings);
-  for (let gi = 0; gi < ck.length; gi += 2) { sl = pptx.addSlide(); frame(sl, 'Launch Readiness Checklist');
-    ck.slice(gi, gi + 2).forEach((g, k) => { const x = 0.6 + k * 6.15; sl.addText(g.category, { x, y: 1.15, w: 5.95, h: 0.4, fontFace: FONT, fontSize: 14, bold: true, color: INK });
-      g.items.forEach((it, j) => { const y = 1.6 + j * 0.52; sl.addShape(pptx.ShapeType.rect, { x, y, w: 5.95, h: 0.46, fill: { color: 'F7F8FB' }, line: { color: LINE, width: 0.5 } });
-        sl.addText(it.status + (it.count ? ' (' + it.count + ')' : ''), { x: x + 0.08, y: y + 0.08, w: 1.55, h: 0.3, fontFace: FONT, fontSize: 9, bold: true, color: 'FFFFFF', align: 'center', fill: { color: CK_HEX[it.status] } });
-        sl.addText(clean(it.text).slice(0, 95), { x: x + 1.72, y, w: 4.18, h: 0.46, fontFace: FONT, fontSize: 9.5, color: INK, valign: 'middle' }); }); }); }
-  // menu
-  const tree = (s.menu || {}).en || (s.menu || {}).default || (s.menu || {}).ar;
-  if (tree && tree.length) { sl = pptx.addSlide(); frame(sl, 'Menu Structure');
-    const items = tree.filter(n => n.label).slice(0, 10), w = 12.1 / Math.max(items.length, 1);
-    items.forEach((n, i) => { const x = 0.6 + i * w; const broken = list.some(f => f.lens === 'nav' && f.title.includes('"' + n.label + '"') && ['critical', 'high'].includes(f.severity));
-      sl.addShape(pptx.ShapeType.rect, { x: x + 0.04, y: 1.25, w: w - 0.08, h: 0.7, fill: { color: broken ? 'FDECEC' : 'EEF2FF' }, line: { color: broken ? 'B42318' : ACC, width: 1 } });
-      sl.addText(clean(n.label).slice(0, 28), { x: x + 0.08, y: 1.25, w: w - 0.16, h: 0.7, fontFace: FONT, fontSize: 10.5, bold: true, color: INK, align: 'center', valign: 'middle' });
-      sl.addText(n.children.length ? n.children.slice(0, 14).map(c => ({ text: clean(c.label).slice(0, 34), options: { breakLine: true } })) : [{ text: n.href ? 'Direct link' : 'Nothing opens', options: { italic: true } }], { x: x + 0.08, y: 2.05, w: w - 0.16, h: 4.7, fontFace: FONT, fontSize: 8.5, color: MUTED, valign: 'top' }); });
-    sl.addText('Each column is a top-level menu item and the links its dropdown opens (first 14). Red boxes have a high or critical menu finding.', { x: 0.6, y: 6.6, w: 12.1, h: 0.3, fontFace: FONT, fontSize: 10, color: MUTED }); }
-  // one slide per finding
-  const per = list.filter(f => f.severity !== 'low').slice(0, 45);
-  if (per.length) { sl = pptx.addSlide(); sl.background = { color: INK }; pageNo++;
-    sl.addText('Findings', { x: 0.8, y: 2.8, w: 11, h: 0.9, fontFace: FONT, fontSize: 40, bold: true, color: 'FFFFFF' });
-    sl.addText(per.length + ' critical, high and medium findings follow, one per slide, each with its screenshot, where it was seen and how to fix it.' + (list.length > per.length ? ' The full list is in the Word report and the Excel file.' : ''), { x: 0.8, y: 3.7, w: 11, h: 0.8, fontFace: FONT, fontSize: 16, color: 'C8D0DE' }); }
-  for (const f of per) {
-    sl = pptx.addSlide(); frame(sl, null);
-    sl.addText(cap(f.severity), { x: 0.6, y: 0.4, w: 1.3, h: 0.36, fontFace: FONT, fontSize: 11, bold: true, color: 'FFFFFF', align: 'center', fill: { color: SEV_HEX[f.severity] } });
-    sl.addText(AREA[f.lens] || f.lens, { x: 2.0, y: 0.4, w: 6, h: 0.36, fontFace: FONT, fontSize: 11, bold: true, color: MUTED, valign: 'middle' });
-    sl.addText(clean(f.title).slice(0, 160), { x: 0.6, y: 0.85, w: 12.1, h: 0.85, fontFace: FONT, fontSize: 20, bold: true, color: INK, valign: 'top' });
-    const d = f.shot && jpegSize(f.shot); const IW = 7.4, IH = 4.9; let usedW = IW;
-    if (d) { const k = Math.min(IW / d.w, IH / d.h), w = d.w * k, h = d.h * k; usedW = w; sl.addImage({ data: 'data:image/jpeg;base64,' + f.shot.toString('base64'), x: 0.6, y: 1.85, w, h }); sl.addShape(pptx.ShapeType.rect, { x: 0.6, y: 1.85, w, h, fill: { type: 'none' }, line: { color: LINE, width: 0.75 } }); }
-    else { sl.addShape(pptx.ShapeType.rect, { x: 0.6, y: 1.85, w: IW, h: 2.2, fill: { color: 'F4F6FA' }, line: { color: LINE, width: 0.75 } }); sl.addText('Measured by the agents; there is nothing to point at on screen.', { x: 0.8, y: 1.85, w: IW - 0.4, h: 2.2, fontFace: FONT, fontSize: 12, color: MUTED, align: 'center', valign: 'middle' }); }
-    const rx = Math.max(0.6 + usedW + 0.45, 4.2), rw = 12.7 - rx, parts = [];
-    const add = (h, t) => { if (!t) return; parts.push({ text: h, options: { bold: true, color: INK, fontSize: rw > 6 ? 13.5 : 11, breakLine: true } }); parts.push({ text: clean(t).slice(0, 360), options: { color: '344054', fontSize: rw > 6 ? 13 : 10.5, breakLine: true, paraSpaceAfter: 8 } }); };
-    add('Where', where(f) + (f.pages && f.pages.length ? ': ' + f.pages.slice(0, 5).join(', ') + (f.pages.length > 5 ? ', ...' : '') : ''));
-    add('Why it matters', f.why); add('How to fix', f.fix);
-    const ex = examples(f); if (ex.length) add('Examples', ex.slice(0, 3).join('\n'));
-    sl.addText(parts, { x: rx, y: 1.85, w: rw, h: 5.0, fontFace: FONT, valign: 'top', margin: 0 });
+
+  // verdict
+  sl = pptx.addSlide(); frame(sl, 'The Verdict');
+  const lv = LEVEL_HEX[R.health.level];
+  box(sl, 0.6, 1.2, 12.1, 1.75, 'FFFFFF', lv); sl.addShape(pptx.ShapeType.rect, { x: 0.6, y: 1.2, w: 0.12, h: 1.75, fill: { color: lv }, line: { color: lv, width: 0 } });
+  sl.addText(clean(R.health.verdict), { x: 0.95, y: 1.25, w: 11.6, h: 1.65, fontFace: FONT, fontSize: 16, bold: true, color: lv, valign: 'middle' });
+  const kp = [[R.groups.length, 'Problems to fix', 'grouped from ' + R.list.length + ' findings'], [R.gcounts.critical + R.gcounts.high, 'Critical or high', 'fix before launch'], R.health.unstable ? [R.health.down.length, 'Pages that did not open', 'of ' + R.health.total + ' page addresses'] : [R.gcounts.medium, 'Medium', 'noticeable, fix soon'], [R.noise.length, 'Not counted', 'expected, valid or unreliable']];
+  kp.forEach((k, i) => { const x = 0.6 + i * 3.075; box(sl, x, 3.25, 2.9, 1.6); sl.addText(String(k[0]), { x: x + 0.2, y: 3.3, w: 2.5, h: 0.75, fontFace: FONT, fontSize: 32, bold: true, color: i === 1 || (i === 2 && R.health.unstable) ? 'B42318' : INK });
+    sl.addText([{ text: k[1], options: { bold: true, color: INK, fontSize: 12, breakLine: true } }, { text: k[2], options: { color: MUTED, fontSize: 10.5 } }], { x: x + 0.2, y: 4.05, w: 2.6, h: 0.7, fontFace: FONT, valign: 'top' }); });
+  sl.addText('Who needs to act', { x: 0.6, y: 5.1, w: 6, h: 0.35, fontFace: FONT, fontSize: 13, bold: true, color: INK });
+  const ow = Object.entries(R.owners).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = Math.max(1, ...ow.map(o => o[1]));
+  ow.forEach(([o, n], i) => { const y = 5.5 + i * 0.28; sl.addText(o, { x: 0.6, y, w: 3.2, h: 0.25, fontFace: FONT, fontSize: 10.5, color: INK, valign: 'middle' }); sl.addShape(pptx.ShapeType.rect, { x: 3.85, y: y + 0.05, w: Math.max(0.05, 7.6 * n / mx), h: 0.16, fill: { color: '5B6B8C' }, line: { color: '5B6B8C', width: 0 } }); sl.addText(String(n) + (n === 1 ? ' problem' : ' problems'), { x: 3.95 + 7.6 * n / mx, y, w: 1.4, h: 0.25, fontFace: FONT, fontSize: 10, color: MUTED, valign: 'middle' }); });
+
+  // server outage
+  if (R.health.unstable && !R.section) {
+    sl = pptx.addSlide(); frame(sl, 'The Server Was Down During The Test');
+    sl.addText('While testing, the server stopped answering for ' + R.health.down.length + ' of ' + R.health.total + ' page addresses. When a page does not open, its images, files and the links to it fail too, so many findings repeat this one failure. Fix the server, then run the test again.', { x: 0.6, y: 1.1, w: 12.1, h: 0.8, fontFace: FONT, fontSize: 13, color: '344054', valign: 'top' });
+    const downs = R.real.filter(f => (f.rule === 'page-error' || f.rule === 'missing-translation') && R.health.down.includes(((f.pages || [])[0] || '').replace(/\/+$/, '') || '/'));
+    downs.slice(0, 16).forEach((f, i) => { const col = i < 8 ? 0 : 1, y = 2.0 + (i % 8) * 0.6, x = 0.6 + col * 6.1, r = f.x.rows[0], st = (f.evidence || {}).status;
+      box(sl, x, y, 5.95, 0.52); sl.addText([{ text: cut(r.name, 60), options: { bold: true, color: INK, fontSize: 10.5, breakLine: true } }, { text: cut(r.url, 85), options: { color: '1F4E9E', fontSize: 8.5, hyperlink: { url: r.url } } }], { x: x + 0.12, y, w: 4.75, h: 0.52, fontFace: FONT, valign: 'middle', margin: 0 });
+      sl.addText(+st ? 'Error ' + st : 'No answer', { x: x + 4.9, y: y + 0.12, w: 0.95, h: 0.28, fontFace: FONT, fontSize: 9, bold: true, color: 'FFFFFF', align: 'center', fill: { color: 'B42318' } }); });
+    if (downs.length > 16) sl.addText('And ' + (downs.length - 16) + ' more. The Word and Excel files list every page.', { x: 0.6, y: 6.75, w: 12.1, h: 0.25, fontFace: FONT, fontSize: 10, color: MUTED });
   }
-  const lows = list.filter(f => f.severity === 'low');
-  if (lows.length) { sl = pptx.addSlide(); frame(sl, 'Low-Severity Findings (' + lows.length + ')');
-    sl.addText(lows.slice(0, 18).map(f => ({ text: clean(f.title).slice(0, 140) + '  (' + where(f) + ')', options: { bullet: true, breakLine: true } })), { x: 0.6, y: 1.25, w: 12.1, h: 5.6, fontFace: FONT, fontSize: 12, color: '344054', valign: 'top', paraSpaceAfter: 4 }); }
-  const cmp = run.compare;
-  if (cmp && cmp.fixed && cmp.fixed.length) { sl = pptx.addSlide(); frame(sl, 'Fixed Since Run #' + cmp.prevRun + ' (' + cmp.fixed.length + ')');
-    sl.addText(cmp.fixed.slice(0, 18).map(x => ({ text: clean(x.title).slice(0, 140), options: { bullet: true, breakLine: true } })), { x: 0.6, y: 1.25, w: 12.1, h: 5.6, fontFace: FONT, fontSize: 12, color: '344054', valign: 'top' }); }
+
+  // fix first
+  const top = R.groups.filter(g => g.severity === 'critical' || g.severity === 'high').slice(0, 8);
+  if (top.length) { sl = pptx.addSlide(); frame(sl, 'Fix These First');
+    top.forEach((g, i) => { const y = 1.2 + i * 0.7, r = whereRows(g, 1)[0] || {}, many = Math.max(g.members.length, g.members[0].x.pageCount);
+      box(sl, 0.6, y, 12.1, 0.6, 'F7F8FB'); sl.addShape(pptx.ShapeType.rect, { x: 0.6, y, w: 0.08, h: 0.6, fill: { color: SEV_HEX[g.severity] }, line: { color: SEV_HEX[g.severity], width: 0 } });
+      sl.addText(String(i + 1), { x: 0.8, y, w: 0.45, h: 0.6, fontFace: FONT, fontSize: 16, bold: true, color: INK, valign: 'middle' });
+      sl.addText([{ text: cut(g.head, 105), options: { bold: true, color: INK, fontSize: 12.5, breakLine: true } }, { text: (r.name ? cut(r.name, 60) + (many > 1 ? ' and ' + (many - 1) + ' more' : '') : '') + '   ·   ' + g.owner, options: { color: MUTED, fontSize: 10 } }], { x: 1.25, y, w: 9.7, h: 0.6, fontFace: FONT, valign: 'middle', margin: 0 });
+      sl.addText(cap(g.severity), { x: 11.1, y: y + 0.14, w: 1.45, h: 0.32, fontFace: FONT, fontSize: 10.5, bold: true, color: 'FFFFFF', align: 'center', fill: { color: SEV_HEX[g.severity] } }); }); }
+
+  // by area (bars, no scores)
+  const ar = R.areas.filter(a => a.problems);
+  if (ar.length > 1) { sl = pptx.addSlide(); frame(sl, 'Problems By Area');
+    const am = Math.max(1, ...ar.map(a => a.problems));
+    ar.forEach((a, i) => { const y = 1.4 + i * 0.72; sl.addText(a.name, { x: 0.6, y, w: 3.6, h: 0.5, fontFace: FONT, fontSize: 13, bold: true, color: INK, valign: 'middle' });
+      sl.addShape(pptx.ShapeType.rect, { x: 4.3, y: y + 0.1, w: Math.max(0.06, 6.6 * a.problems / am), h: 0.3, fill: { color: '5B6B8C' }, line: { color: '5B6B8C', width: 0 } });
+      sl.addText(a.problems + (a.problems === 1 ? ' problem' : ' problems') + ' (' + a.findings + ' findings)', { x: 4.4 + 6.6 * a.problems / am, y, w: 2.5, h: 0.5, fontFace: FONT, fontSize: 11, color: MUTED, valign: 'middle' }); });
+    sl.addText('A problem is one thing to fix. Findings are every place the agents saw it.', { x: 0.6, y: 6.6, w: 12.1, h: 0.3, fontFace: FONT, fontSize: 10.5, color: MUTED }); }
+
+  // one slide per problem
+  const per = R.groups.filter(g => g.severity !== 'low').slice(0, 40);
+  if (per.length) divider('The Problems', per.length + ' critical, high and medium problems follow, one per slide: what it means, what we found, why it matters, how to fix it, who fixes it, and where it happens with the full page address.' + (R.groups.length > per.length ? ' The Word report and the Excel file list all ' + R.groups.length + '.' : ''));
+  for (const g of per) {
+    sl = pptx.addSlide(); frame(sl, null);
+    sl.addText(cap(g.severity), { x: 0.6, y: 0.38, w: 1.25, h: 0.34, fontFace: FONT, fontSize: 10.5, bold: true, color: 'FFFFFF', align: 'center', fill: { color: SEV_HEX[g.severity] } });
+    sl.addText(g.area + '   ·   Who fixes it: ' + g.owner, { x: 2.0, y: 0.38, w: 10.7, h: 0.34, fontFace: FONT, fontSize: 10.5, bold: true, color: MUTED, valign: 'middle' });
+    sl.addText(cut(g.head, 130), { x: 0.6, y: 0.8, w: 12.1, h: 0.75, fontFace: FONT, fontSize: 19, bold: true, color: INK, valign: 'top' });
+    const sf = firstShot(g), d = sf && jpegSize(sf.shot), IW = 5.6, IH = 3.55; let rx = 0.6, rw = 12.1;
+    if (d) { const k = Math.min(IW / d.w, IH / d.h), w = d.w * k, h = d.h * k; sl.addImage({ data: 'data:image/jpeg;base64,' + sf.shot.toString('base64'), x: 0.6, y: 1.65, w, h }); sl.addShape(pptx.ShapeType.rect, { x: 0.6, y: 1.65, w, h, fill: { type: 'none' }, line: { color: LINE, width: 0.75 } }); rx = 0.6 + w + 0.35; rw = 12.7 - rx; }
+    const fs = rw > 8 ? 11.5 : 10.5, lim = rw > 8 ? 330 : 230, parts = [];
+    const add = (h, t) => { if (!t) return; parts.push({ text: h, options: { bold: true, color: INK, fontSize: fs + 0.5, breakLine: true } }); parts.push({ text: cut(t, lim), options: { color: '344054', fontSize: fs, breakLine: true, paraSpaceAfter: 6 } }); };
+    add('What it means', meaningOf(g)); add('The problem found', foundOf(g)); add('Why it matters', whyOf(g)); add('How to fix', g.fix);
+    sl.addText(parts, { x: rx, y: 1.65, w: rw, h: 3.6, fontFace: FONT, valign: 'top', margin: 0 });
+    // where it happens: boxed rows with the full address
+    const rows = whereRows(g), show = rows.slice(0, 3);
+    sl.addText('Where it happens' + (rows.length > 3 ? ' (first 3 of ' + rows.length + ')' : ''), { x: 0.6, y: 5.35, w: 12.1, h: 0.28, fontFace: FONT, fontSize: 11, bold: true, color: INK });
+    show.forEach((r, i) => { const y = 5.66 + i * 0.43; box(sl, 0.6, y, 12.1, 0.38);
+      sl.addText([{ text: cut(r.name, 55) + '   ', options: { bold: true, color: INK } }, { text: cut(r.url, 95), options: { color: '1F4E9E', hyperlink: { url: r.url } } }, { text: '   ·   ' + cut(r.from, 120 - Math.min(95, r.url.length)), options: { color: MUTED } }], { x: 0.72, y, w: 11.9, h: 0.38, fontFace: FONT, fontSize: 9.5, valign: 'middle', margin: 0 }); });
+  }
+  const lows = R.groups.filter(g => g.severity === 'low');
+  if (lows.length) { sl = pptx.addSlide(); frame(sl, 'Low Severity: Polish (' + lows.length + ')');
+    sl.addText(lows.slice(0, 16).map(g => ({ text: cut(g.head, 120) + '  (' + g.owner + ')', options: { bullet: true, breakLine: true } })), { x: 0.6, y: 1.2, w: 12.1, h: 5.6, fontFace: FONT, fontSize: 12, color: '344054', valign: 'top', paraSpaceAfter: 4 }); }
+  if (R.noise.length) { sl = pptx.addSlide(); frame(sl, 'Not Counted As Problems (' + R.noise.length + ')');
+    sl.addText('The agents flagged these, but they are not real problems here. Listed so nothing is hidden.', { x: 0.6, y: 1.05, w: 12.1, h: 0.4, fontFace: FONT, fontSize: 12, color: MUTED });
+    R.noise.slice(0, 8).forEach((f, i) => { const y = 1.55 + i * 0.64; box(sl, 0.6, y, 12.1, 0.56); sl.addText([{ text: cut(f.x.head, 100), options: { bold: true, color: INK, fontSize: 11, breakLine: true } }, { text: cut(f.noise, 150), options: { color: MUTED, fontSize: 10 } }], { x: 0.75, y, w: 11.8, h: 0.56, fontFace: FONT, valign: 'middle', margin: 0 }); }); }
+  // checklist, one slide per two categories
+  if (!R.section) for (let gi = 0; gi < R.checklist.length; gi += 2) { sl = pptx.addSlide(); frame(sl, 'Launch Readiness Checklist');
+    R.checklist.slice(gi, gi + 2).forEach((g, k) => { const x = 0.6 + k * 6.15; sl.addText(g.category, { x, y: 1.15, w: 5.95, h: 0.4, fontFace: FONT, fontSize: 14, bold: true, color: INK });
+      g.items.forEach((it, j) => { const y = 1.6 + j * 0.5; box(sl, x, y, 5.95, 0.44, 'F7F8FB');
+        sl.addText(it.status + (it.count ? ' (' + it.count + ')' : ''), { x: x + 0.08, y: y + 0.07, w: 1.55, h: 0.3, fontFace: FONT, fontSize: 9, bold: true, color: 'FFFFFF', align: 'center', fill: { color: CK_HEX[it.status] } });
+        sl.addText(cut(it.text, 92), { x: x + 1.72, y, w: 4.18, h: 0.44, fontFace: FONT, fontSize: 9.5, color: INK, valign: 'middle' }); }); }); }
   sl = pptx.addSlide(); frame(sl, 'Next Steps');
-  sl.addText([['Fix the critical and high findings first; they block visitors or break key journeys.'], ['Each finding names the pages, screens and languages where it was seen, and the element involved.'], ['When fixes are deployed, run the agents again: findings that are gone are confirmed fixed, and ones still there are listed as still there.'], ['Findings that are intended designs can be marked as ignored in Spotfix and will not come back.']].map(x => ({ text: x[0], options: { bullet: { type: 'number' }, breakLine: true } })), { x: 0.6, y: 1.35, w: 12.1, h: 4.5, fontFace: FONT, fontSize: 16, color: INK, valign: 'top', paraSpaceAfter: 14 });
+  const next = (R.health.unstable ? ['Server and hosting team: find out why the website application stopped answering during the test, fix it, and confirm every page in the outage list opens.', 'Run the agents again on a stable server. Findings caused by the outage will disappear; what is left is the real list.'] : [])
+    .concat(['Fix the critical and high problems first; each slide names the team that usually owns it.', 'Use the Excel file to assign each problem an owner and a date.', 'When fixes are live, run the agents again: problems that are gone are confirmed fixed, and ones still there are marked still there.']);
+  sl.addText(next.map(t => ({ text: t, options: { bullet: { type: 'number' }, breakLine: true } })), { x: 0.6, y: 1.35, w: 12.1, h: 5, fontFace: FONT, fontSize: 16, color: INK, valign: 'top', paraSpaceAfter: 14 });
   return pptx.write({ outputType: 'nodebuffer' });
 }
 
 // ---------------------------------------------------------------- Excel
-async function toXlsx(run, findings) {
-  const s = run.summary || {}, list = order(findings), wb = new ExcelJS.Workbook(); wb.creator = 'Spotfix Agents';
-  const sum = wb.addWorksheet('Summary'); sum.columns = [{ width: 28 }, { width: 70 }];
-  [['Website', run.start_url], ['Run', '#' + run.id], ['Date', fmtDate(run.started_at || run.created_at)], ['Pages tested', s.pages || 0], ['Page views checked', s.renders || 0], ['Screens', (s.viewports || []).join(', ')], ['Languages', (s.languages || []).join(', ').toUpperCase()], ['Findings', list.length], ...SEV.map(x => [cap(x), list.filter(f => f.severity === x).length]), ...Object.keys(AREA).map(k => ['Score: ' + AREA[k], (s.scores || {})[k] == null ? '' : s.scores[k]])].forEach(r => sum.addRow(r));
-  sum.getColumn(1).font = { bold: true };
-  const ws = wb.addWorksheet('Findings', { views: [{ state: 'frozen', ySplit: 1 }] });
-  ws.columns = [['#', 5], ['Severity', 10], ['Area', 22], ['Title', 60], ['Detail', 50], ['Why It Matters', 45], ['How To Fix', 45], ['Pages', 8], ['Page List', 50], ['Screens', 22], ['Languages', 10], ['Element', 40], ['Check', 22], ['State', 10], ['Issue', 10], ['Trend', 10], ['Examples', 60]].map(([h, w]) => ({ header: h, width: w }));
-  list.forEach((f, i) => ws.addRow([i + 1, cap(f.severity), AREA[f.lens] || f.lens, clean(f.title), clean(f.detail), clean(f.why), clean(f.fix), (f.pages || []).length, (f.pages || []).join(', '), (f.viewports || []).join(', '), (f.langs || []).join(', ').toUpperCase(), f.selector || '', f.rule, f.state || '', f.issue_code || '', f.trend || '', examples(f).join(' | ')]));
-  ws.getRow(1).font = { bold: true }; ws.autoFilter = { from: 'A1', to: 'Q1' };
-  ws.eachRow((r, n) => { if (n > 1) { r.alignment = { vertical: 'top', wrapText: true }; const c = r.getCell(2); const col = SEV_HEX[String(c.value).toLowerCase()]; if (col) c.font = { bold: true, color: { argb: 'FF' + col } }; } });
-  const ck = checklistOf(run, findings);
-  if (ck.length) { const cs = wb.addWorksheet('Launch Checklist'); cs.columns = [{ header: 'Category', width: 28 }, { header: 'Item', width: 60 }, { header: 'Status', width: 16 }, { header: 'Findings', width: 10 }, { header: 'Note', width: 50 }, { header: 'Owner', width: 18 }, { header: 'Target Date', width: 14 }];
-    ck.forEach(g => g.items.forEach(i => cs.addRow([g.category, i.text, i.status, i.count, i.note + (i.findings.length ? ' Found: ' + i.findings.slice(0, 3).join('; ') : ''), '', '']))); cs.getRow(1).font = { bold: true };
-    cs.eachRow((r, n) => { if (n > 1) { r.alignment = { vertical: 'top', wrapText: true }; const c = r.getCell(3), col = CK_HEX[c.value]; if (col) c.font = { bold: true, color: { argb: 'FF' + col } }; } }); }
+async function toXlsx(run, findings, filter) {
+  const R = facts(run, findings, filter), s = R.s, wb = new ExcelJS.Workbook(); wb.creator = 'Spotfix Agents';
+  const head = (ws, n) => { const r = ws.getRow(1); r.font = { bold: true, color: { argb: 'FFFFFFFF' } }; r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B1220' } }; r.alignment = { vertical: 'middle', wrapText: true }; r.height = 30; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: n } }; };
+  const wrap = ws => ws.eachRow((r, n) => { if (n > 1) r.alignment = { vertical: 'top', wrapText: true }; });
+  const sevColor = (cell) => { const col = SEV_HEX[String(cell.value).toLowerCase()]; if (col) cell.font = { bold: true, color: { argb: 'FF' + col } }; };
+  const link = (cell, url) => { if (url && /^https?:/.test(url)) { cell.value = { text: url, hyperlink: url }; cell.font = { color: { argb: 'FF1F4E9E' }, underline: true }; } };
+
+  // Read Me
+  const rm = wb.addWorksheet('Read Me'); rm.columns = [{ width: 30 }, { width: 110 }];
+  [['Report', R.title], ['Website', run.start_url], ['Run', '#' + run.id + ', ' + fmtDate(run.started_at || run.created_at)], ...(R.section ? [['Section', R.section]] : []), ['Verdict', R.health.verdict], ['What was tested', R.pagesLine + ', on ' + (s.viewports || []).join(', ')],
+    ['Problems to fix', R.groups.length + ' (grouped from ' + R.list.length + ' findings)'], ...SEV.map(x => [SEV_MEANS[x], R.gcounts[x] + ' problems']), ['Not counted', R.noise.length + ' findings (see the Not Counted sheet)'], [],
+    ['How to use this file', 'Problems: one row per thing to fix, with an empty Owner, Due Date and Status for your team. All Findings: every place the agents saw a problem, with the full page address. ' + (R.health.unstable ? 'Pages Down: the pages that did not open during the test. ' : '') + 'Use the filters in the header row.']].forEach(r => rm.addRow(r));
+  rm.getColumn(1).font = { bold: true }; rm.eachRow(r => r.alignment = { vertical: 'top', wrapText: true });
+  const vr = rm.getRow(R.section ? 5 : 4); vr.getCell(2).font = { bold: true, color: { argb: 'FF' + LEVEL_HEX[R.health.level] } };
+
+  // Problems (grouped)
+  const pr = wb.addWorksheet('Problems', { views: [{ state: 'frozen', ySplit: 1 }] });
+  pr.columns = [['#', 5], ['Severity', 10], ['Problem', 48], ['What It Means (Definition)', 50], ['The Problem Found', 55], ['Why It Matters', 45], ['How To Fix', 50], ['Who Fixes It', 22], ['Area', 20], ['Times Found', 9], ['First Page', 34], ['Full Address', 55], ['How Visitors Reach It', 45], ['All Addresses', 60], ['How To Check', 60], ['Owner', 16], ['Due Date', 12], ['Status', 14], ['Notes', 30]].map(([h, w]) => ({ header: h, width: w }));
+  R.groups.forEach((g, i) => { const rows = whereRows(g), r0 = rows[0] || {};
+    const row = pr.addRow([i + 1, cap(g.severity), clean(g.head), clean(meaningOf(g)), clean(foundOf(g)), clean(whyOf(g)), clean(g.fix), g.owner, g.area, g.members.length, r0.name || '', r0.url || '', r0.from || '', rows.slice(0, 80).map(r => r.url + (r.detail ? '  (' + r.detail + ')' : '')).join('\n'), g.members[0].x.steps.map((t, k) => (k + 1) + '. ' + t).join('\n'), '', '', 'Open', '']);
+    link(row.getCell(12), r0.url); });
+  head(pr, 19); wrap(pr); pr.eachRow((r, n) => { if (n > 1) sevColor(r.getCell(2)); });
+
+  // All findings
+  const ws = wb.addWorksheet('All Findings', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = [['#', 5], ['Severity', 10], ['Problem', 50], ['What It Means (Definition)', 45], ['The Problem Found', 55], ['Why It Matters', 40], ['How To Fix', 45], ['Who Fixes It', 22], ['Area', 20], ['Page', 34], ['Full Address', 55], ['How Visitors Reach It', 45], ['Other Pages', 60], ['What Fails', 50], ['Screens', 22], ['Languages', 14], ['How To Check', 60], ['Technical Detail', 60], ['Element (For Developers)', 40], ['Check ID', 20], ['State', 10], ['Issue', 10], ['Trend', 10]].map(([h, w]) => ({ header: h, width: w }));
+  E.order(R.list).forEach((f, i) => { const x = f.x, r0 = x.rows[0] || {};
+    const row = ws.addRow([i + 1, cap(f.severity), clean(x.head), clean(x.meaning), clean(x.what), clean(x.why), clean(x.fix), x.owner, x.area, r0.name || '', r0.url || '', r0.from || '', x.rows.slice(1, 60).map(r => r.name + ': ' + r.url).join('\n'), x.target && x.target.url ? x.target.label + ': ' + x.target.url + (x.target.status ? ' (' + x.target.status + ')' : '') : '', x.screens, x.langs, x.steps.map((t, k) => (k + 1) + '. ' + t).join('\n'), clean(x.technical), f.selector || '', f.rule, f.state || '', f.issue_code || '', f.trend || '']);
+    link(row.getCell(11), r0.url); });
+  head(ws, 23); wrap(ws); ws.eachRow((r, n) => { if (n > 1) sevColor(r.getCell(2)); });
+
+  // Pages down
+  if (R.health.unstable && !R.section) { const pd = wb.addWorksheet('Pages Down'); pd.columns = [{ header: 'Page', width: 40 }, { header: 'Full Address', width: 60 }, { header: 'How Visitors Reach It', width: 55 }, { header: 'Server Answer', width: 16 }, { header: 'Screens', width: 30 }];
+    R.real.filter(f => (f.rule === 'page-error' || f.rule === 'missing-translation') && R.health.down.includes(((f.pages || [])[0] || '').replace(/\/+$/, '') || '/')).forEach(f => { const r = f.x.rows[0], st = (f.evidence || {}).status; const row = pd.addRow([r.name, r.url, r.from, +st ? 'Error ' + st : 'No answer', f.x.screens]); link(row.getCell(2), r.url); });
+    head(pd, 5); wrap(pd); }
+  // Not counted
+  if (R.noise.length) { const nc = wb.addWorksheet('Not Counted'); nc.columns = [{ header: 'What The Agents Flagged', width: 70 }, { header: 'Why It Is Not Counted', width: 80 }, { header: 'Page', width: 50 }];
+    R.noise.forEach(f => nc.addRow([clean(f.x.head), f.noise, (f.x.rows[0] || {}).url || ''])); head(nc, 3); wrap(nc); }
+  // Checklist
+  if (R.checklist.length && !R.section) { const cs = wb.addWorksheet('Launch Checklist'); cs.columns = [{ header: 'Category', width: 28 }, { header: 'Item', width: 60 }, { header: 'Status', width: 16 }, { header: 'Findings', width: 10 }, { header: 'Note', width: 60 }, { header: 'Owner', width: 18 }, { header: 'Target Date', width: 14 }];
+    R.checklist.forEach(g => g.items.forEach(i => cs.addRow([g.category, i.text, i.status, i.count, i.note || '', '', '']))); head(cs, 7); wrap(cs);
+    cs.eachRow((r, n) => { if (n > 1) { const c = r.getCell(3), col = CK_HEX[c.value]; if (col) c.font = { bold: true, color: { argb: 'FF' + col } }; } }); }
+  // Menu
   const menu = s.menu || {};
-  if (Object.keys(menu).length) { const ms = wb.addWorksheet('Menu'); ms.columns = [{ header: 'Language', width: 10 }, { header: 'Menu Item', width: 30 }, { header: 'Link', width: 40 }, { header: 'Address', width: 60 }];
-    for (const [lg, tree] of Object.entries(menu)) { if (lg.startsWith('mobile:')) { (tree.links || []).forEach(l => ms.addRow([lg, 'Phone menu', l.label, l.href])); continue; } tree.forEach(nd => { ms.addRow([lg.toUpperCase(), nd.label, '', nd.href]); nd.children.forEach(ch => ms.addRow([lg.toUpperCase(), nd.label, ch.label, ch.href])); }); }
-    ms.getRow(1).font = { bold: true }; }
+  if (Object.keys(menu).length && (!R.section || (filter || {}).lens === 'nav')) { const ms = wb.addWorksheet('Menu'); ms.columns = [{ header: 'Menu', width: 18 }, { header: 'Menu Item', width: 32 }, { header: 'Link', width: 45 }, { header: 'Full Address', width: 70 }];
+    for (const [lg, tree] of Object.entries(menu)) { if (lg.startsWith('mobile:')) { (tree.links || []).forEach(l => ms.addRow(['Phone (' + (LANGS[lg.split(':')[1]] || lg) + ')', '', l.label, l.href || 'No address'])); continue; } tree.forEach(nd => { ms.addRow(['Main (' + (LANGS[lg] || lg.toUpperCase()) + ')', nd.label, '', nd.href && !/#$/.test(nd.href) ? nd.href : (nd.children.length ? '' : 'No address')]); nd.children.forEach(ch => ms.addRow(['Main (' + (LANGS[lg] || lg.toUpperCase()) + ')', nd.label, ch.label, ch.href && !/#$/.test(ch.href) ? ch.href : 'No address'])); }); }
+    head(ms, 4); }
+  if ((s.pagesTested || []).length && !R.section) { const pt = wb.addWorksheet('Pages Tested'); pt.columns = [{ header: 'Page', width: 50 }, { header: 'Full Address', width: 80 }]; s.pagesTested.forEach(p => { const row = pt.addRow([E.pageName(R.ctx, p), R.ctx.origin + p]); link(row.getCell(2), R.ctx.origin + p); }); head(pt, 2); }
   return wb.xlsx.writeBuffer();
 }
-module.exports = { toDocx, toPptx, toXlsx, jpegSize };
+
+module.exports = { toDocx, toPptx, toXlsx, jpegSize, facts };

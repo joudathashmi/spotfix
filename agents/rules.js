@@ -21,6 +21,10 @@ const RULES = {
   'menu-mobile-broken': R('nav', 'critical', 'The phone menu button does not open a usable menu.', 'Fix the phone menu so it opens and lists every main section.'),
   'menu-mobile-small': R('nav', 'medium', 'Links in the phone menu are too small to tap reliably.', 'Make each phone menu link at least 44 pixels tall.'),
   // ----- more content and design checks -----
+  'image-placeholder': R('content', 'high', 'Visitors see a placeholder or an empty box where a real picture should be, which makes the page look unfinished.', 'Upload the real picture in the CMS for this item, or remove the image slot.'),
+  'image-duplicate': R('content', 'medium', 'The same picture appears several times on one page, often because the real pictures for each item were never uploaded and a default was reused.', 'Upload a distinct picture for each item, or show the picture once.'),
+  'offensive-word': R('content', 'critical', 'An offensive or abusive word on an official website damages trust and reputation immediately, and may breach content rules.', 'Remove or replace the word right away, and check who can publish content.'),
+  'name-inconsistent': R('content', 'medium', 'The same name is written differently on different pages. Readers wonder whether they are different places or people, and search engines may treat them as different.', 'Choose one official spelling and use it everywhere; add it to the content style guide.'),
   'spelling': R('content', 'medium', 'A word on the page looks misspelled.', 'Correct the spelling. If the word is a correct name or term, mark the finding as ignored and it will not come back.'),
   'lang-parity': R('content', 'medium', 'The English and Arabic versions of this page have clearly different content (sections, images or links), so one language is missing content.', 'Compare both versions and add what is missing.'),
   'image-stretched': R('visual', 'medium', 'An image is shown with different proportions than the file, so it looks stretched or squashed.', 'Use object-fit: cover or keep the original proportions.'),

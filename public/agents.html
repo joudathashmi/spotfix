@@ -114,7 +114,13 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-b
 .f .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 .f code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#f3f5f9;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 .f ul{margin:4px 0 0;padding-inline-start:18px}
-.empty{padding:30px;text-align:center;color:var(--muted)}
+.verdict{margin:12px 0;padding:12px 14px;border-radius:10px;border:1.5px solid;font-weight:700;line-height:1.45;font-size:14px}.verdict.bad{border-color:#b42318;color:#b42318;background:#fff6f5}.verdict.warn{border-color:#a16207;color:#8a5306;background:#fffaeb}.verdict.ok{border-color:#17643a;color:#17643a;background:#f2fbf5}
+.xps{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.xps small{color:var(--muted);font-weight:700;font-size:11.5px}
+.f .plain{margin:8px 0 0;display:grid;gap:7px;font-size:13.5px;line-height:1.5}.f .plain b{display:block;font-size:12px;color:var(--ink,#0b1220);letter-spacing:.01em}
+.f .wt{width:100%;border-collapse:collapse;margin-top:6px;font-size:12.5px}.f .wt th,.f .wt td{text-align:start;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.f .wt th{font-size:11.5px;color:var(--muted);background:#f6f7fa}
+.f .wt a{color:var(--accent)}.f ol{margin:4px 0 0;padding-inline-start:20px}.f .tech{color:var(--muted);font-size:12px}.f .owner{font-size:11.5px;font-weight:700;color:#3c4a5c;background:#eef1f6;padding:2px 7px;border-radius:6px}
+.f .noisy{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:#eceff4;color:#475467}.f.noise{opacity:.75}
+.empty{padding:30px;text-align:center;color:var(--muted)}text-align:center;color:var(--muted)}
 .fixed{margin-top:14px}.fixed ul{margin:6px 0 0;padding-inline-start:18px;color:var(--muted);font-size:13px}
 .sched{padding:0}.sched table{width:100%;border-collapse:collapse}.sched th,.sched td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:start;font-size:13px}.sched th{font-size:12px;color:var(--muted);background:#f3f5fa}
 .lb{position:fixed;inset:0;background:rgba(11,18,32,.82);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;cursor:zoom-out}.lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -344,16 +350,16 @@ function curId(){var m=/run=(\d+)/.exec(location.hash);return m?+m[1]:null}
 function openRun(){
   var id=curId();clearTimeout(detailTimer);if(!id){$("detail").hidden=true;liveStop();return}
   api("/runs/"+id).then(function(j){
-    var changed=!state.cur||state.cur.id!==j.run.id;state.cur=j.run;state.findings=j.findings;state.checklist=j.checklist;
+    var changed=!state.cur||state.cur.id!==j.run.id;state.cur=j.run;state.findings=j.findings;state.checklist=j.checklist;state.health=j.health;
     if(changed){state.filter={lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:""}}
     paintDetail(changed);paintRuns();
     if(j.run.status==="running"||j.run.status==="queued"){liveStart(j.run);detailTimer=setTimeout(openRun,8000)}else if(live.id===j.run.id||live.id)liveStop();
   }).catch(function(e){$("detail").hidden=false;$("detail").innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
 }
 function lensRail(sc,F,fl){
-  var keys=Object.keys(LENS),total=F.filter(function(f){return f.state!=="ignored"}).length;
+  var keys=Object.keys(LENS),total=F.filter(function(f){return f.state!=="ignored"&&!f.noise}).length;
   var h='<nav class="lensrail" aria-label="Issue categories"><button class="lr allrow" data-lens="" aria-pressed="'+(fl===""?"true":"false")+'"><span class="ic">▦</span><span class="nm">All Issues<small>Every category</small></span><span class="ct'+(total?" has":"")+'">'+total+'</span></button>';
-  h+=keys.map(function(k){var n=F.filter(function(f){return f.lens===k&&f.state!=="ignored"}).length;var score=sc[k]==null?null:sc[k];
+  h+=keys.map(function(k){var n=F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length;var score=sc[k]==null?null:sc[k];
     return '<button class="lr" data-lens="'+k+'" aria-pressed="'+(fl===k?"true":"false")+'"><span class="ic">'+LENSICON[k]+'</span><span class="nm">'+LENS[k]+'<small>'+(score==null?LENSSUB[k]:"Score "+score+" · "+LENSSUB[k])+'</small></span><span class="ct'+(n?" has":"")+'">'+n+'</span></button>'}).join("");
   return h+'</nav>';
 }
@@ -380,14 +386,15 @@ function paintDetail(scroll){
     +'<div class="dhead"><div><h2>Run #'+r.id+' <span class="pill '+r.status+'">'+r.status+'</span></h2><div class="meta">'+esc(r.site_name||"")+' · '+esc(r.start_url)+' · started by '+esc(r.by_name||"a schedule")+' '+ago(r.created_at)
     +(s.pages?' · '+s.pages+' pages · '+(s.viewports||[]).join(", ")+' · '+(s.languages||[]).join(", ").toUpperCase()+' · '+dur(s.durationMs):'')+(s.ai?' · with AI review':'')+'</div></div><div class="sp">'
     +(r.status==="running"||r.status==="queued"?'<button class="btn d" id="cancel">Stop</button>':'')
-    +(r.status==="done"?'<a class="btn" href="'+A+'/runs/'+r.id+'/export/pptx" download>⬇ PowerPoint</a><a class="btn" href="'+A+'/runs/'+r.id+'/export/docx" download>⬇ Word Report</a><a class="btn" href="'+A+'/runs/'+r.id+'/export/xlsx" download>⬇ Excel</a>':'')
+    +(r.status==="done"?'<span class="xps" id="xps"></span>':'')
     +(hi?'<button class="btn p" id="fileHi">File '+hi+' High And Critical</button>':'')
     +(r.status!=="running"?'<button class="btn d" id="del">Delete Run</button>':'')+'</div></div>';
   h+='<div class="rd">'+lensRail(sc,F,state.filter.lens)+'<div class="runmain">';
   if(r.status==="running"||r.status==="queued"){var p=r.progress||{},pct=p.total?Math.round(100*p.done/p.total):0;h+='<div style="margin:14px 0"><div class="bar"><i style="width:'+pct+'%"></i></div><div class="phase" style="margin-top:6px">'+esc(r.status==="queued"?"Waiting for an agent to pick this up":(p.phase||"")+" · "+(p.current||"")+" · "+(p.findings||0)+" found so far")+'</div></div>'}
   if(r.status==="failed")h+='<p class="msg">'+esc(r.error)+'</p>';
+  if(r.status==="done"&&state.health)h+='<div class="verdict '+esc(state.health.level)+'" role="status">'+esc(state.health.verdict)+'</div>';
   if(avg!=null){h+='<div class="scores"><button class="sc all" data-lens="" aria-pressed="'+(state.filter.lens===""?"true":"false")+'">'+ring(avg,48,true)+'<span>Overall Health</span></button>'
-    +keys.map(function(k){return '<button class="sc" data-lens="'+k+'" aria-pressed="'+(state.filter.lens===k)+'">'+ring(sc[k]==null?100:sc[k],44)+'<span>'+LENS[k]+'<br>'+F.filter(function(f){return f.lens===k&&f.state!=="ignored"}).length+' found</span></button>'}).join("")+'</div>'}
+    +keys.map(function(k){return '<button class="sc" data-lens="'+k+'" aria-pressed="'+(state.filter.lens===k)+'">'+ring(sc[k]==null?100:sc[k],44)+'<span>'+LENS[k]+'<br>'+F.filter(function(f){return f.lens===k&&f.state!=="ignored"&&!f.noise}).length+' found</span></button>'}).join("")+'</div>'}
   if(c){h+='<div class="cmp">'+(c.prevRun?'<span class="phase" style="align-self:center">Compared with run #'+c.prevRun+':</span>':'<span class="phase" style="align-self:center">First run for this address, so everything is new.</span>')
     +'<button class="chip newc" data-trend="new" aria-pressed="'+(state.filter.trend==="new")+'"><b>'+c.new+'</b>New</button><button class="chip" data-trend="recurring" aria-pressed="'+(state.filter.trend==="recurring")+'"><b>'+c.recurring+'</b>Still There</button><span class="chip fixc" style="cursor:default"><b>'+c.fixed.length+'</b>Fixed</span></div>'}
   if(s.notes&&s.notes.length)h+='<p class="phase">'+s.notes.map(esc).join(" ")+'</p>';
@@ -397,7 +404,7 @@ function paintDetail(scroll){
     +Object.keys(mn).filter(function(k){return k.indexOf("mobile:")===0}).map(function(k){var m=mn[k];return '<p class="phase">Phone menu ('+esc(k.split(":")[1].toUpperCase())+'): '+(m.found?m.links.length+" items open from the menu button":"no menu button found")+'</p>'}).join("")+'</details>'}
   var vps=[],langs=[];F.forEach(function(f){(f.viewports||[]).forEach(function(v){if(vps.indexOf(v)<0)vps.push(v)});(f.langs||[]).forEach(function(v){if(v&&langs.indexOf(v)<0)langs.push(v)})});
   h+='<div class="filters"><select id="fsev" aria-label="Severity"><option value="">All severities</option>'+SEV.map(function(x){return '<option value="'+x+'"'+(state.filter.sev===x?" selected":"")+'>'+x[0].toUpperCase()+x.slice(1)+'</option>'}).join("")+'</select>'
-    +'<select id="fstate" aria-label="State"><option value="open"'+(state.filter.state==="open"?" selected":"")+'>To review</option><option value="filed"'+(state.filter.state==="filed"?" selected":"")+'>Filed to the board</option><option value="ignored"'+(state.filter.state==="ignored"?" selected":"")+'>Ignored</option><option value="all"'+(state.filter.state==="all"?" selected":"")+'>Everything</option></select>'
+    +'<select id="fstate" aria-label="State"><option value="open"'+(state.filter.state==="open"?" selected":"")+'>To review</option><option value="filed"'+(state.filter.state==="filed"?" selected":"")+'>Filed to the board</option><option value="ignored"'+(state.filter.state==="ignored"?" selected":"")+'>Ignored</option><option value="noise"'+(state.filter.state==="noise"?" selected":"")+'>Not counted (not real problems)</option><option value="all"'+(state.filter.state==="all"?" selected":"")+'>Everything</option></select>'
     +'<select id="fvp" aria-label="Screen"><option value="">All screens</option>'+vps.map(function(x){return '<option'+(state.filter.vp===x?" selected":"")+'>'+esc(x)+'</option>'}).join("")+'</select>'
     +'<select id="flang" aria-label="Language"><option value="">All languages</option>'+langs.map(function(x){return '<option value="'+esc(x)+'"'+(state.filter.lang===x?" selected":"")+'>'+esc(x.toUpperCase())+'</option>'}).join("")+'</select>'
     +'<input id="fq" type="search" placeholder="Search findings, pages, elements" value="'+esc(state.filter.q)+'" aria-label="Search"></div><div class="list" id="flist"></div>';
@@ -417,28 +424,39 @@ function paintDetail(scroll){
   if($("fileHi"))$("fileHi").onclick=function(){var b=this;b.disabled=true;api("/runs/"+r.id+"/file",{method:"POST",body:{min_severity:"high"}}).then(function(j){b.textContent="Filed "+j.filed;openRun()}).catch(function(e){alert(e.message);b.disabled=false})};
   if(scroll)d.scrollIntoView({behavior:"smooth",block:"start"});
 }
+function linkify(t){return esc(t||"").replace(/(https?:\/\/[^\s,;)"'<&]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'})}
+// Export buttons follow the current view: with a category, severity, screen, language or search chosen, the files hold only that section.
+function paintExports(){var el=$("xps");if(!el||!state.cur)return;var f=state.filter,p=[];
+  ["lens","sev","trend","vp","lang","q"].forEach(function(k){if(f[k])p.push(k+"="+encodeURIComponent(f[k]))});if(f.state&&f.state!=="open"&&f.state!=="noise")p.push("state="+f.state);
+  var qs=p.length?"?"+p.join("&"):"",lab=p.length?[f.lens?LENS[f.lens]:"",f.sev?f.sev[0].toUpperCase()+f.sev.slice(1):"",f.vp,f.lang?f.lang.toUpperCase():"",f.trend==="new"?"New":f.trend==="recurring"?"Still there":"",f.q?'"'+f.q+'"':""].filter(Boolean).join(", "):"";
+  var u=A+"/runs/"+state.cur.id+"/export/";el.innerHTML=(lab?'<small>Export '+esc(lab)+':</small>':'<small>Export all:</small>')+'<a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a>'}
 function paintList(){
   var f=state.filter,q=f.q,list=state.findings.filter(function(x){
-    if(f.lens&&x.lens!==f.lens)return false;if(f.sev&&x.severity!==f.sev)return false;if(f.state!=="all"&&x.state!==f.state)return false;if(f.trend&&x.trend!==f.trend)return false;
+    if(f.lens&&x.lens!==f.lens)return false;if(f.sev&&x.severity!==f.sev)return false;if(f.state==="noise"){if(!x.noise)return false}else{if(f.state!=="all"&&x.state!==f.state)return false;if(f.state!=="all"&&x.noise)return false}if(f.trend&&x.trend!==f.trend)return false;
     if(f.vp&&(x.viewports||[]).indexOf(f.vp)<0)return false;if(f.lang&&(x.langs||[]).indexOf(f.lang)<0)return false;
-    if(q&&(x.title+" "+x.detail+" "+(x.pages||[]).join(" ")+" "+x.selector+" "+x.rule).toLowerCase().indexOf(q)<0)return false;return true});
+    if(q&&(x.title+" "+x.detail+" "+(x.pages||[]).join(" ")+" "+x.selector+" "+x.rule+" "+(x.x?x.x.head+" "+x.x.rows.map(function(r){return r.name+" "+r.url}).join(" "):"")).toLowerCase().indexOf(q)<0)return false;return true});
+  paintExports();
   if(!list.length){$("flist").innerHTML='<div class="empty">'+(state.findings.length?"Nothing matches these filters.":state.cur.status==="done"?"The agents found no problems.":"Findings are listed here when the run finishes. Watch them appear live above.")+'</div>';return}
   $("flist").innerHTML=list.map(function(x){
-    var ev=x.evidence||{},pages=x.pages||[],sm=ev.samples||(ev.items?ev.items.map(function(i){return (i.label||i.text||"")+(i.size?" ("+i.size+")":"")}):null)||(ev.nodes?ev.nodes.slice(0,8).map(function(n){return (n.page?n.page+": ":"")+n.target}):null)||(ev.foundOn?ev.foundOn.map(function(p){return "Linked from "+p}):null)||(ev.broken?ev.broken.map(function(b){return b.url+" ("+b.status+")"}):null)||(ev.pages?ev.pages.map(function(p){return typeof p==="string"?p:(p.title||"")+" "+(p.url||"")}):null)||(ev.images?ev.images.map(function(i){return i.kb+" KB "+i.url}):null);
-    var where=(pages.length?pages.length+" page"+(pages.length===1?"":"s"):"Whole site")+((x.viewports||[]).length?" · "+x.viewports.join(", "):"")+((x.langs||[]).filter(Boolean).length?" · "+x.langs.join(", ").toUpperCase():"");
-    return '<article class="f'+(x.state==="ignored"?" ignored":"")+'">'
-      +(x.has_shot?'<img class="shot" loading="lazy" src="'+A+'/shot/'+x.id+'" alt="Screenshot of: '+esc(x.title)+'" data-zoom="1">':'<div class="noshot">'+(x.lens==="seo"||x.lens==="perf"||x.lens==="links"?"Measured, nothing to point at on screen":"No screenshot")+'</div>')
-      +'<div><div class="tags"><span class="sev '+x.severity+'">'+x.severity+'</span><span class="lens">'+(LENS[x.lens]||x.lens)+'</span>'+(x.trend==="new"&&state.cur.compare&&state.cur.compare.prevRun?'<span class="trend">New</span>':x.trend==="recurring"?'<span class="trend recurring">Still there</span>':'')+(x.source==="ai"?'<span class="ai">AI'+(x.confidence?" "+Math.round(x.confidence*100)+"%":"")+'</span>':'')+'</div>'
-      +'<h3 dir="auto">'+esc(x.title)+'</h3><div class="where">'+esc(where)+'</div>'
-      +(x.detail?'<p style="margin:6px 0 0" dir="auto">'+esc(x.detail)+'</p>':'')
-      +'<details><summary>Why it matters, how to fix, evidence</summary><dl class="kv">'
-      +(x.why?'<dt>Why it matters</dt><dd>'+esc(x.why)+'</dd>':'')+(x.fix?'<dt>How to fix</dt><dd dir="auto">'+esc(x.fix)+'</dd>':'')+(x.ref?'<dt>Reference</dt><dd>'+esc(x.ref)+'</dd>':'')
-      +(x.selector?'<dt>Element</dt><dd><code>'+esc(x.selector)+'</code></dd>':'')
-      +(pages.length?'<dt>Pages</dt><dd>'+pages.slice(0,25).map(function(p){return '<a href="'+esc(new URL(x.url||state.cur.start_url).origin+p)+'" target="_blank" rel="noopener">'+esc(p)+'</a>'}).join(", ")+(pages.length>25?" and "+(pages.length-25)+" more":"")+'</dd>':'')
-      +(sm&&sm.length?'<dt>Examples</dt><dd><ul>'+sm.slice(0,12).map(function(t){return '<li dir="auto">'+esc(typeof t==="string"?t:JSON.stringify(t))+'</li>'}).join("")+'</ul></dd>':'')
-      +'<dt>Check</dt><dd><code>'+esc(x.rule)+'</code> · seen '+x.occurrences+' time'+(x.occurrences===1?"":"s")+'</dd></dl></details>'
+    var P=x.x||{head:x.title,rows:[],steps:[]},rows=P.rows||[],tgt=P.target;
+    var first=rows[0],where=first?esc(first.name)+(P.pageCount>1?' and '+(P.pageCount-1)+' more page'+(P.pageCount>2?'s':''):'')+' · <a href="'+esc(first.url)+'" target="_blank" rel="noopener">'+esc(first.url)+'</a>':'Whole site';
+    var seen=[P.screens,P.langs].filter(Boolean).join(' · ');
+    var link=function(u){return /^https?:/.test(u||"")?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u)+'</a>':esc(u||"")};
+    return '<article class="f'+(x.state==="ignored"?" ignored":"")+(x.noise?" noise":"")+'">'
+      +(x.has_shot?'<img class="shot" loading="lazy" src="'+A+'/shot/'+x.id+'" alt="Screenshot of: '+esc(P.head)+'" data-zoom="1">':'<div class="noshot">'+(x.rule==="page-error"||x.rule==="missing-translation"?"No screenshot: the page did not open":x.lens==="seo"||x.lens==="perf"||x.lens==="links"?"Measured in the page code or network, nothing to point at on screen":"No screenshot")+'</div>')
+      +'<div><div class="tags"><span class="sev '+x.severity+'">'+x.severity+'</span><span class="lens">'+(LENS[x.lens]||x.lens)+'</span>'+(P.owner?'<span class="owner">'+esc(P.owner)+'</span>':'')+(x.noise?'<span class="noisy">Not counted</span>':'')+(x.trend==="new"&&state.cur.compare&&state.cur.compare.prevRun?'<span class="trend">New</span>':x.trend==="recurring"?'<span class="trend recurring">Still there</span>':'')+(x.source==="ai"?'<span class="ai">AI'+(x.confidence?" "+Math.round(x.confidence*100)+"%":"")+'</span>':'')+'</div>'
+      +'<h3 dir="auto">'+esc(P.head)+'</h3><div class="where">'+where+(seen?' · '+esc(seen):'')+'</div>'
+      +(x.noise?'<p class="tech" style="margin:6px 0 0"><b>Why it is not counted:</b> '+esc(x.noise)+'</p>':'')
+      +'<div class="plain">'+(P.meaning?'<div><b>What it means</b>'+esc(P.meaning)+'</div>':'')+(P.what?'<div dir="auto"><b>The problem found</b>'+linkify(P.what)+'</div>':'')+'</div>'
+      +'<details><summary>Why it matters, how to fix, where it happens, how to check</summary><div class="plain">'
+      +(P.why?'<div><b>Why it matters</b>'+esc(P.why)+'</div>':'')+(P.fix?'<div dir="auto"><b>How to fix</b>'+esc(P.fix)+'</div>':'')+(P.owner?'<div><b>Who usually fixes it</b>'+esc(P.owner)+'</div>':'')
+      +(tgt&&tgt.url?'<div><b>'+esc(tgt.label)+'</b>'+link(tgt.url)+(tgt.status?' ('+esc(String(tgt.status))+')':'')+'</div>':'')
+      +(rows.length?'<div><b>Where it happens</b><table class="wt"><thead><tr><th>Page</th><th>Full address</th><th>How visitors reach it</th></tr></thead><tbody>'+rows.slice(0,30).map(function(r){return '<tr><td dir="auto">'+esc(r.name)+'</td><td>'+link(r.url)+'</td><td dir="auto">'+linkify(r.from)+'</td></tr>'}).join("")+'</tbody></table>'+(rows.length>30?'<div class="tech">And '+(rows.length-30)+' more. The Excel export lists all of them.</div>':'')+'</div>':'')
+      +(P.steps&&P.steps.length?'<div><b>How to check</b><ol>'+P.steps.map(function(t){return '<li dir="auto">'+linkify(t)+'</li>'}).join("")+'</ol></div>':'')
+      +'<div class="tech"><b>Technical details</b>'+linkify(P.technical||x.title)+(x.selector?'<br>Element: <code>'+esc(x.selector)+'</code>':'')+'<br>Check: <code>'+esc(x.rule)+'</code> · seen '+x.occurrences+' time'+(x.occurrences===1?"":"s")+(x.ref?' · Reference: '+esc(x.ref):'')+'</div>'
+      +'</div></details>'
       +'<div class="acts">'+(x.issue_id?'<a class="btn s" href="/__review/work#i='+x.issue_id+'" target="_blank">'+esc(x.issue_code)+(x.issue_status?" · "+esc(x.issue_status.replace(/_/g," ")):"")+'</a>':x.state==="ignored"?'<button class="btn s" data-act="reopen" data-id="'+x.id+'">Bring Back</button>':'<button class="btn s p" data-act="file" data-id="'+x.id+'">File Issue</button><button class="btn s" data-act="ignore" data-id="'+x.id+'">Ignore</button>')
-      +(x.url?'<a class="btn s" href="'+esc(x.url)+'" target="_blank" rel="noopener">Open Page</a>':'')+'</div></div></article>'}).join("");
+      +(first?'<a class="btn s" href="'+esc(first.url)+'" target="_blank" rel="noopener">Open Page</a>':'')+'</div></div></article>'}).join("");
   Array.prototype.forEach.call($("flist").querySelectorAll("[data-act]"),function(b){b.onclick=function(){
     var act=b.getAttribute("data-act"),id=b.getAttribute("data-id"),body={};
     if(act==="ignore"){var why=prompt("Why ignore this? It will stay ignored on future runs of this website.\n(e.g. false positive, intended design, won't fix)","");if(why===null)return;body.note=why}

@@ -258,7 +258,7 @@ async function runAudit(job, hooks = {}) {
 
   // ----- pages to test -----
   const pages = new Map(); // primary-language url -> { url, alts: {lang: url}, depth }
-  const addPage = (u, depth) => { u = normUrl(u); if (!u || !allowed(u) || pages.has(u) || pages.size >= cfg.maxPages) return; pages.set(u, { url: u, alts: {}, depth }); };
+  const addPage = (u, depth, from) => { u = normUrl(u); if (!u || !allowed(u) || pages.has(u) || pages.size >= cfg.maxPages) return; pages.set(u, { url: u, alts: {}, depth, from: from || null }); }; // from: where the page was first found, for the reports
   addPage(start, 0);
   const linkIndex = new Map(); // href -> { text, from:Set }
   const menuHrefs = new Map();  // href -> 'Sectors > Mining', for links found in the main menu
@@ -272,6 +272,7 @@ async function runAudit(job, hooks = {}) {
   const contacts = { tel: new Map(), mail: new Map(), social: new Map() };
   const integrations = new Set(); const keyboard = {}; const formsSeen = { count: 0, pages: new Set() };
   const vitals = []; const vitalsSeen = new Set(); // Core Web Vitals, one row per page+device+language
+  const nameSeen = new Map();  // capitalised word -> { pages, n, text }, for spelling consistency across pages
   const titles = new Map();    // lang|title -> [paths]
   const rawDone = new Set();
   let aiBudget = cfg.ai ? cfg.aiPages : 0;
@@ -358,6 +359,8 @@ async function runAudit(job, hooks = {}) {
           const res = add({ rule: 'empty-area', scope: 'page', key: String(Math.round(e.top / 200)), title: 'Large empty area (' + e.height + ' px tall) on ' + vpName.toLowerCase(), evidence: { top: e.top, height: e.height, pageHeight: e.docH } });
           if (res.isNew) { const sy = await page.evaluate(() => scrollY); res.group.shot = await shoot(page, [{ x: 8, y: e.top - sy, w: VIEWPORTS[vp].width - 16, h: Math.min(e.height, vh - (e.top - sy) - 8), label: 'Empty area' }]); } }
         for (const im of full.brokenImages) { const res = add({ rule: 'broken-image', scope: 'element', key: im.src.split('?')[0], selector: im.sel, title: 'Image does not load' + (im.alt ? ': "' + im.alt.slice(0, 60) + '"' : ''), evidence: { src: im.src, alt: im.alt } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Broken image' }, await locate(page, im.sel) || im.rect)]); }
+        for (const im of (full.placeholders || []).slice(0, 6)) { const res = add({ rule: 'image-placeholder', scope: 'element', key: im.src.split('?')[0] + '|' + im.why, selector: im.sel, title: (im.why === 'placeholder' ? 'Placeholder image shown instead of the real picture' : 'Empty image slot, no picture uploaded') + (im.alt ? ': "' + im.alt.slice(0, 60) + '"' : ''), evidence: { src: im.src, alt: im.alt, kind: im.why } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Missing picture' }, await locate(page, im.sel) || im.rect)]); }
+        if (isMain) for (const im of (full.dupImages || []).slice(0, 4)) { const res = add({ rule: 'image-duplicate', scope: 'element', key: im.src.split('?')[0], selector: im.sel, title: 'The same picture is used ' + im.n + ' times on one page' + (im.alts.length > 1 ? ' for different items ("' + im.alts.slice(0, 2).join('", "') + '")' : ''), evidence: { src: im.src, times: im.n, alts: im.alts } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Repeated picture' }, await locate(page, im.sel) || im.rect)]); }
       }
       if (full.language && lens('content')) {
         const lg = full.language;
@@ -372,6 +375,8 @@ async function runAudit(job, hooks = {}) {
           const res = add({ rule: id, scope: 'element', key: h.key + '|' + h.text.slice(0, 40), selector: h.sel, title: h.what + ': "' + h.text.slice(0, 70) + '"', evidence: { text: h.text } });
           if (res.isNew) await shotFor(res, [Object.assign({ label: h.what }, await locate(page, h.sel) || h.rect)]);
         }
+        for (const o of (full.offensive || []).slice(0, 5)) { const res = add({ rule: 'offensive-word', scope: 'element', key: o.word.toLowerCase(), selector: o.sel, severity: 'critical', title: 'Offensive word on the page: "' + o.word + '"', evidence: { word: o.word, text: o.text } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Offensive word' }, await locate(page, o.sel) || o.rect)]); }
+        if (isMain && full.properNames) for (const [w, info] of Object.entries(full.properNames)) { const e = nameSeen.get(w) || { pages: new Set(), n: 0, text: info.text }; e.pages.add(pathOf(url)); e.n += info.n; nameSeen.set(w, e); }
       }
       // ----- what this screen size shows (compared across sizes at the end) -----
       if (full.inventory) { const base = pathOf(url); ((inv[base] = inv[base] || {})[L || 'default'] = inv[base][L || 'default'] || {})[vp] = { heads: full.inventory.heads.map(h => h.t), media: full.inventory.media.map(m => m.k), url }; }
@@ -446,7 +451,7 @@ async function runAudit(job, hooks = {}) {
       }
       if (full.links && full.links.length) {
         for (const l of full.links) { if (!linkIndex.has(l.href)) linkIndex.set(l.href, { text: l.text, from: new Set() }); linkIndex.get(l.href).from.add(pathOf(url)); }
-        if (discover) for (const l of full.links.filter(l => l.nav).concat(full.links.filter(l => !l.nav))) addPage(l.href, entry.depth + 1);
+        if (discover) for (const l of full.links.filter(l => l.nav).concat(full.links.filter(l => !l.nav))) addPage(l.href, entry.depth + 1, { page: pathOf(url), text: String(l.text || '').trim().slice(0, 80), nav: !!l.nav });
       }
       if (full.deadLinks && full.deadLinks.length && lens('links')) for (const d of full.deadLinks.slice(0, 8)) { const res = add({ rule: 'dead-link', scope: 'element', key: d.key + '|' + d.label, selector: d.sel, title: 'Link goes nowhere: "' + (d.label || d.href || 'no text').slice(0, 60) + '"', evidence: { href: d.href } }); if (res.isNew) await shotFor(res, [Object.assign({ label: 'Link goes nowhere' }, await locate(page, d.sel) || d.rect)]); }
       if (isMobile && full.taps && full.taps.length && lens('visual') && !lens('a11y')) { const t = full.taps; const res = add({ rule: 'tap-target', scope: 'element', key: 'all', many: 'Tap targets smaller than 24 px on phone on {n} pages', metric: t.length, selector: t[0].sel, title: plural(t.length, 'tap target') + ' smaller than 24 by 24 px on phone, e.g. "' + (t[0].label || t[0].sel).slice(0, 40) + '" (' + t[0].w + '×' + t[0].h + ')', evidence: { items: t.slice(0, 20).map(x => ({ label: x.label, size: x.w + '×' + x.h, selector: x.sel })) } }); if (res.isNew) await shotFor(res, [Object.assign({ label: t[0].w + '×' + t[0].h + ' px' }, await locate(page, t[0].sel) || t[0].rect)]); }
@@ -519,7 +524,7 @@ async function runAudit(job, hooks = {}) {
           if (/favicon|third-party cookie|Failed to load resource|ResizeObserver loop/i.test(m)) continue;
           add({ rule: 'console-error', scope: 'element', key: k, title: 'JavaScript error: ' + m.split('\n')[0].slice(0, 110), evidence: { message: m } }, false); }
         const own = failed.filter(f => { try { return new URL(f.url).hostname.endsWith(host.split('.').slice(-2).join('.')); } catch { return false; } });
-        for (const f of own.slice(0, 10)) add({ rule: 'failed-request', scope: 'element', key: f.url.split('?')[0], severity: /script|stylesheet|document|fetch|xhr/.test(f.type) ? 'high' : 'medium', title: 'File failed to load (' + f.status + '): ' + f.url.split('?')[0].slice(-90), evidence: f }, false);
+        for (const f of own.slice(0, 10)) add({ rule: 'failed-request', scope: 'element', key: f.url.split('?')[0], severity: /script|stylesheet|document|fetch|xhr/.test(f.type) ? 'high' : 'medium', title: 'File failed to load (' + f.status + '): ' + f.url.split('?')[0].slice(0, 220), evidence: f }, false);
       }
       // ----- delivery: caching, compression, CDN, image formats, minified files, analytics (start page) -----
       if (isMain && entry.depth === 0 && L === (primary || '')) {
@@ -617,15 +622,16 @@ async function runAudit(job, hooks = {}) {
             const normal = await mp.evaluate(visibleText).catch(() => 0);
             const rp = await c.ctx.newPage(); await rp.emulateMedia({ reducedMotion: 'reduce' });
             try {
-              await rp.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {}); await rp.waitForLoadState('load', { timeout: 20000 }).catch(() => {}); await sleep(1800); await clearOverlays(rp); await sleep(500);
+              const rmResp = await rp.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => null); await rp.waitForLoadState('load', { timeout: 20000 }).catch(() => {}); await sleep(1800); await clearOverlays(rp); await sleep(500);
               const reduced = await rp.evaluate(visibleText).catch(() => 0), wide = await rp.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 0);
               let menuOk = true; if (isMobile) { const m2 = await menuAgent.exploreMobile(rp, async () => null).catch(() => null); const mNorm = menuData['mobile:' + (L || 'default')]; menuOk = !(m2 && m2.problems.some(p2 => p2.kind === 'burger-broken') && mNorm && (mNorm.links || []).length >= 3); }
               const lost = normal > 400 ? 1 - reduced / normal : 0;
-              if (lost > 0.3 || !menuOk || wide > 40) {
+              // A page that did not load (server error, timeout) says nothing about motion: skip it rather than report a false failure.
+              if (rmResp && rmResp.status() < 400 && reduced > 0 && (lost > 0.3 || !menuOk || wide > 40)) {
                 const parts = []; if (lost > 0.3) parts.push(Math.round(lost * 100) + '% of the text does not appear'); if (!menuOk) parts.push('the menu does not open'); if (wide > 40) parts.push('the page is ' + wide + ' px wider than the screen');
                 await rp.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await sleep(1800); await clearOverlays(rp); await scrollTo(rp, 0);
                 const res = add({ rule: 'reduced-motion', scope: 'element', key: vp + '|' + L, severity: (!menuOk || lost > 0.5) ? 'critical' : 'high', title: 'With "reduce motion" turned on, ' + parts.join(' and ') + ' (' + vpName + (L ? ' ' + L.toUpperCase() : '') + ')',
-                  detail: 'Visible text with normal motion: ' + normal + ' characters; with reduce motion: ' + reduced + '. Content that only appears through an animation stays hidden for these visitors.', evidence: { normal, reduced, lostShare: Math.round(lost * 100), menuOpens: menuOk, extraWidth: wide } }, false);
+                  detail: [lost > 0.3 ? 'Visible text with normal motion: ' + normal + ' characters; with reduce motion: ' + reduced + ' characters, so content that only appears through an animation stays hidden.' : '', !menuOk ? 'The phone menu button opens ' + ((menuData['mobile:' + (L || 'default')] || {}).links || []).length + ' links normally, but almost none with reduce motion on.' : '', wide > 40 ? 'With reduce motion on, the page is ' + wide + ' px wider than the screen.' : ''].filter(Boolean).join(' '), evidence: { normal, reduced, lostShare: Math.round(lost * 100), menuOpens: menuOk, extraWidth: wide } }, false);
                 if (res.isNew) res.group.shot = await rp.screenshot({ type: 'jpeg', quality: 62 }).catch(() => null);
               }
             } finally { await rp.close().catch(() => {}); }
@@ -710,7 +716,7 @@ async function runAudit(job, hooks = {}) {
     }
     await siteChecks;
     // Pages listed in the sitemap but not linked from the pages crawled count too, up to the limit.
-    for (const u of sitemapUrls) { if (pages.size >= cfg.maxPages) break; addPage(u, 9); }
+    for (const u of sitemapUrls) { if (pages.size >= cfg.maxPages) break; addPage(u, 9, { page: '/sitemap.xml', text: 'sitemap', nav: false }); }
     const late = [...pages.values()].filter(p => !crawled.has(p.url));
     for (let i = 0; i < late.length && !stop(); i += cfg.concurrency) await Promise.all(late.slice(i, i + cfg.concurrency).map((p, k) => { crawled.add(p.url); return render(p, mainVp, primary || 'default', false, k).catch(e => log('render failed', e.message)).then(() => { state.done++; state.pages = crawled.size; progress(); }); }));
 
@@ -770,6 +776,29 @@ async function runAudit(job, hooks = {}) {
               evidence: { reference: VIEWPORTS[ref].name + ' ' + VIEWPORTS[ref].width + ' px', missingMedia: mm, missingHeadings: mh.slice(0, 20) } }); } }
       }
     }
+    // ----- the same name spelled differently on different pages (Asir and Aseer, Alexander and Alexandar) -----
+    if (lens('content') && nameSeen.size) {
+      const sp = await getSpeller().catch(() => null), done = new Set(), out = [];
+      const regionOf = w => { const lw = w.toLowerCase().replace(/^al-/, ''); const g = KSA_REGIONS.find(r => r.en.some(v => !/\s/.test(v) && v.toLowerCase().replace(/^al-/, '') === lw)); return g ? g.id : null; };
+      // Official region names: two different spellings of one region anywhere on the site.
+      const byRegion = {}; for (const [w, e] of nameSeen) { const id = regionOf(w); if (id) (byRegion[id] = byRegion[id] || []).push([w, e]); }
+      for (const list of Object.values(byRegion)) { const forms = [...new Set(list.map(x => x[0].replace(/^Al-/, '')))]; if (forms.length > 1) out.push(list.map(x => x[0]).filter((v, i, a) => a.indexOf(v) === i).map(w => [w, nameSeen.get(w)])); }
+      // Other names: words a typo apart that are not dictionary words, both used at least twice.
+      const cand = [...nameSeen.entries()].filter(([w, e]) => e.n >= 2 && w.length >= 5 && !regionOf(w) && !(sp && sp.ok(w.toLowerCase())));
+      for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
+        const [a, ea] = cand[i], [b, eb] = cand[j]; if (a[0] !== b[0] || Math.abs(a.length - b.length) > 2) continue;
+        const la = a.toLowerCase(), lb = b.toLowerCase(); if (la + 's' === lb || lb + 's' === la || la.replace(/['’]s$/, '') === lb.replace(/['’]s$/, '')) continue;
+        const d = editDistance(la, lb); if (!(d === 1 || (d === 2 && Math.min(a.length, b.length) >= 8))) continue;
+        const k = [a, b].sort().join('|'); if (done.has(k)) continue; done.add(k); out.push([[a, ea], [b, eb]]);
+        if (out.length > 30) break;
+      }
+      for (const forms of out.slice(0, 20)) {
+        const sorted = forms.sort((x, y) => y[1].n - x[1].n), main = sorted[0];
+        F.add({ rule: 'name-inconsistent', scope: 'site', key: sorted.map(x => x[0]).sort().join('|'), url: origin + [...main[1].pages][0], title: 'Name spelled in ' + sorted.length + ' ways: ' + sorted.map(x => '"' + x[0] + '" (' + plural(x[1].pages.size, 'page') + ')').join(' and '),
+          evidence: { forms: sorted.map(x => ({ word: x[0], pages: [...x[1].pages].slice(0, 15), times: x[1].n, example: x[1].text })) } });
+        const g = F.map.get(sha('name-inconsistent|site|' + sorted.map(x => x[0]).sort().join('|'))); if (g) sorted.forEach(x => x[1].pages.forEach(p => g.pages.add(p)));
+      }
+    }
     if (lens('seo')) for (const [k, set] of descs) if (set.size > 1) F.add({ rule: 'description-duplicate', scope: 'element', key: k, url: origin + [...set][0], title: plural(set.size, 'page') + ' share the same meta description', evidence: { pages: [...set], description: k.split('|').slice(1).join('|').slice(0, 200) } });
     if (lens('content')) {
       const badTel = [...contacts.tel.keys()].filter(n => !/^\+?\d{7,15}$/.test(n)), badMail = [...contacts.mail.keys()].filter(m => !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m));
@@ -794,7 +823,7 @@ async function runAudit(job, hooks = {}) {
 
   const list = F.list().map(f => { delete f._wantShot; return f; });
   const counts = {}; for (const s of SEV) counts[s] = list.filter(f => f.severity === s && !f.ignored).length;
-  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), menu: menuData, integrations: [...integrations], keyboard, forms: { count: formsSeen.count, pages: [...formsSeen.pages] }, webvitals: vitals, contacts: { phones: [...contacts.tel.keys()].slice(0, 20), emails: [...contacts.mail.keys()].slice(0, 20), social: [...contacts.social.keys()].slice(0, 20) }, browsers: cfg.browsers, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
+  return { findings: list, summary: { pages: pages.size, renders: state.renders, durationMs: Date.now() - t0, scores: scores(list), counts, viewports: vps.map(v => VIEWPORTS[v].name), languages: langs, lenses: cfg.lenses, ai: !!cfg.ai, aiCalls: state.aiCalls, notes: [...new Set(notes.filter(Boolean))], pagesTested: [...pages.keys()].map(pathOf), pageInfo: Object.fromEntries([...pages.values()].filter(p => p.from).map(p => [pathOf(p.url), { from: p.from.page, text: p.from.text, nav: p.from.nav }])), menu: menuData, integrations: [...integrations], keyboard, forms: { count: formsSeen.count, pages: [...formsSeen.pages] }, webvitals: vitals, contacts: { phones: [...contacts.tel.keys()].slice(0, 20), emails: [...contacts.mail.keys()].slice(0, 20), social: [...contacts.social.keys()].slice(0, 20) }, browsers: cfg.browsers, stopped: overTime() ? 'time' : (hooks.shouldStop && hooks.shouldStop()) ? 'cancelled' : '' } };
 }
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; await fn(x); } })); }
 
