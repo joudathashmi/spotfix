@@ -287,7 +287,8 @@ function targetOf(f, ctx) {
   const e = f.evidence || {};
   if (f.rule === 'failed-request' && e.url) return { label: 'File that fails', url: full(ctx, String(e.url).split('?')[0]), status: e.status };
   if (/broken-link|menu-link-broken/.test(f.rule) && e.href) return { label: 'Link points to', url: full(ctx, e.href), status: e.status, text: e.linkText || e.menu || '' };
-  if (f.rule === 'broken-image' && e.src) return { label: 'Image file', url: String(e.src).split('?')[0] };
+  if (f.rule === 'broken-image' && e.src) return { label: 'Image file', url: full(ctx, String(e.src).split('?')[0]), text: e.alt ? 'Image "' + e.alt + '"' : '' };
+  if (f.rule === 'image-placeholder' && e.src) return { label: 'Picture slot', url: e.src === '(no file)' ? '' : full(ctx, String(e.src).split('?')[0]), text: e.alt ? 'Picture "' + e.alt + '"' : '' };
   if (f.rule === 'video-broken' && e.src) return { label: 'Video file', url: full(ctx, e.src) };
   if ((f.rule === 'page-error' || f.rule === 'missing-translation')) return { label: 'Server answer', status: e.status || 0, url: '' };
   return null;

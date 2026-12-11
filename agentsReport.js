@@ -53,24 +53,33 @@ function facts(run, findings, filter) {
   return Object.assign(P, { s, langs, pagesLine, counts, gcounts, owners, areas, checklist, title, siteHost: host(run.start_url) });
 }
 // The rows of "where it happens" for a group: one per page (single finding) or one per member (grouped finding).
-function whereRows(g, max, ctx) {
+// The words that tell one case of a grouped problem from another: what is covered, which word, which file.
+const caseName = (f, x) => cut(String(f.title || x.head).replace(/covers (\d+) items/, (m, n) => { const c = /Covered: (.*?)\. Covering/.exec(f.detail || ''); return c ? 'covers ' + c[1].split(/", "|, /).slice(0, 3).map(t => '"' + t.replace(/^"|"$/g, '') + '"').join(', ') : m; }).replace(/\s+/g, ' ').replace(/ on (the )?(https?:\/\/\S+|\/\S+)$/, ''), 90);
+function whereRows(g, max, ctx) { return dedupe(whereRows0(g), max); }
+// Identical rows are merged with a count, so no line ever repeats.
+function dedupe(rows, max) { const seen = new Map(), out = []; for (const r of rows) { const k = [r.name, r.url, r.pageUrl, r.status].join('|'); if (seen.has(k)) { seen.get(k).times++; continue; } const c = Object.assign({ times: 1 }, r); seen.set(k, c); out.push(c); }
+  out.forEach(r => { if (r.times > 1) r.name += ' (' + r.times + ' times)'; }); return out.slice(0, max || 1e6); }
+function whereRows0(g) {
   const rows = [];
-  if (g.key === 'menu-dead' && g.menuRows) return g.menuRows.slice(0, max || 1e6);
+  if (g.key === 'menu-dead' && g.menuRows) return g.menuRows;
   // Problems about a thing on the page (a link, a file, an image, a video): the thing leads the row, then the page it is on.
   // One row per broken thing, so three broken links on the home page are three different rows, never "home page" three times.
   const thingOf = x => x.target && x.target.url && x.target.label !== 'Server answer' ? x.target : null;
   if (g.members.some(m => thingOf(m.x))) {
     for (const { f, x } of g.members) { const t = thingOf(x), on = x.rows.slice(0, 4);
       const tt = t && t.text ? String(t.text).replace(/\s+/g, ' ').trim() : '';
-      const label = t ? (tt ? (/^https?:/i.test(tt) ? 'Link written as "' + tt.slice(0, 38) + '…" (malformed address)' : /link/i.test(t.label) ? 'Link "' + cut(tt, 60) + '"' : '"' + cut(tt, 60) + '"') : t.label.replace(/ (that fails|points to)$/, '')) : cut(x.head, 70);
+      const label = t ? (tt ? (/^https?:/i.test(tt) ? 'Link written as "' + tt.slice(0, 38) + '…" (malformed address)' : /^(Image|Picture) "/.test(tt) ? cut(tt, 70) : /link/i.test(t.label) ? 'Link "' + cut(tt, 60) + '"' : '"' + cut(tt, 60) + '"') : t.label.replace(/ (that fails|points to)$/, '')) : cut(x.head, 70);
       rows.push({ thing: true, name: label, url: t ? t.url : (on[0] || {}).url || '', status: t && t.status ? (+t.status ? 'error ' + t.status : String(t.status) === '0' ? 'no answer' : String(t.status)) : '',
         from: on.length ? 'On ' + on.map(r => r.name + ' (' + r.url + ')').join(', ') + (x.rows.length > on.length ? ' and ' + (x.rows.length - on.length) + ' more pages' : '') : '', pageName: (on[0] || {}).name || '', pageUrl: (on[0] || {}).url || '',
         detail: (t && t.status ? (+t.status ? 'Error ' + t.status : 'No answer') : '') }); }
-    return rows.slice(0, max || 1e6);
+    return rows;
   }
   if (g.members.length === 1) { const x = g.members[0].x; for (const r of x.rows) rows.push(Object.assign({ detail: '' }, r)); }
-  else for (const { f, x } of g.members) { const r = x.rows[0]; const st = x.target && x.target.status; rows.push(Object.assign({ detail: +st ? 'Server answered error ' + st : x.target && x.target.label === 'Server answer' ? 'No answer within 45 seconds' : cut(x.head, 90) }, r, { more: x.pageCount > 1 ? x.pageCount - 1 : 0 })); }
-  return rows.slice(0, max || 1e6);
+  else if (/^down/.test(g.key)) for (const { f, x } of g.members) { const r = x.rows[0]; const st = x.target && x.target.status; rows.push(Object.assign({ detail: +st ? 'Server answered error ' + st : 'No answer within 45 seconds', status: +st ? 'error ' + st : 'no answer' }, r, { more: x.pageCount > 1 ? x.pageCount - 1 : 0 })); }
+  // Other grouped problems (covered items, spelling, names...): each case leads its row in its own words, then the page, so no page name repeats without saying what is wrong there.
+  else for (const { f, x } of g.members) { const on = x.rows.slice(0, 3); rows.push({ thing: true, name: caseName(f, x), url: (on[0] || {}).url || '', status: '', pageName: (on[0] || {}).name || '', pageUrl: (on[0] || {}).url || '',
+    from: on.length ? 'On ' + on.map(r => r.name + ' (' + r.url + ')').join(', ') + (x.rows.length > on.length ? ' and ' + (x.rows.length - on.length) + ' more pages' : '') : '', detail: '' }); }
+  return rows;
 }
 const firstShot = g => (g.members.find(m => m.f.shot) || {}).f;
 const meaningOf = g => g.members[0].x.meaning;
@@ -156,7 +165,8 @@ async function toDocx(run, findings, filter) {
       if (g.fix) c.push(L('How to fix', g.fix, { bold: true }));
       const rows = whereRows(g, 40), more = whereRows(g).length - rows.length;
       c.push(H3('Where It Happens'));
-      if (rows.length && rows[0].thing) c.push(T([2300, 3000, 2600, 1400], [/link/i.test(g.head) ? 'Broken link' : 'What fails', 'Full address it points to', 'Page it is on', 'Result'], rows.map(r => [r.name, r.url, r.pageName + (r.pageUrl ? ': ' + r.pageUrl : ''), r.status || ''])));
+      if (rows.length && rows[0].thing && rows.some(r => r.url !== r.pageUrl)) c.push(T([2300, 3000, 2600, 1400], [/link/i.test(g.head) ? 'Broken link' : 'What fails', 'Full address it points to', 'Page it is on', 'Result'], rows.map(r => [r.name, r.url, r.pageName + (r.pageUrl ? ': ' + r.pageUrl : ''), r.status || ''])));
+      else if (rows.length && rows[0].thing) c.push(T([4300, 2200, 2800], ['What was found', 'Page', 'Full address'], rows.map(r => [r.name, r.pageName, r.pageUrl])));
       const hasDetail = rows.some(r => r.detail);
       if (!(rows.length && rows[0].thing)) c.push(hasDetail ? T([2000, 2800, 2300, 2200], [g.menuRows ? 'Menu link' : 'Page', g.menuRows ? 'Menu shown on' : 'Full address', g.menuRows ? 'Where it sits in the menu' : 'How visitors reach it', 'What fails'], rows.map(r => [r.name + (r.more ? ' (and ' + r.more + ' more pages)' : ''), r.url, r.from, r.detail || '']))
         : T([2500, 3600, 3200], ['Page', 'Full address', 'How visitors reach it'], rows.map(r => [r.name + (r.more ? ' (and ' + r.more + ' more pages)' : ''), r.url, r.from])));
@@ -276,7 +286,8 @@ async function toPptx(run, findings, filter) {
     sl.addText('Where it happens' + (rows.length > n ? ' (first ' + n + ' of ' + rows.length + ', all in the Word and Excel files)' : ''), { x: 0.6, y: y0, w: 12.1, h: 0.28, fontFace: FONT, fontSize: 11, bold: true, color: INK });
     show.forEach((r, i) => { const y = y0 + 0.32 + i * 0.5; box(sl, 0.6, y, 12.1, 0.45);
       const runs = r.thing
-        ? [{ text: cut(r.name, 85) + (r.status ? '  (' + r.status + ')' : '') + '   ', options: { bold: true, color: INK } }, { text: cut(r.url, 80), options: { color: '1F4E9E', hyperlink: { url: r.url } } }, { text: '   ·   on ' + cut(r.pageName, 40) + ' ' + cut(r.pageUrl, 60), options: { color: MUTED } }]
+        ? (r.url === r.pageUrl ? [{ text: cut(r.name, 85) + '   ', options: { bold: true, color: INK } }, { text: 'on ' + cut(r.pageName, 45) + '  ', options: { color: MUTED } }, { text: cut(r.pageUrl, 80), options: { color: '1F4E9E', hyperlink: { url: r.pageUrl } } }]
+          : [{ text: cut(r.name, 85) + (r.status ? '  (' + r.status + ')' : '') + '   ', options: { bold: true, color: INK } }, { text: cut(r.url, 80), options: { color: '1F4E9E', hyperlink: { url: r.url } } }, { text: '   ·   on ' + cut(r.pageName, 40) + ' ' + cut(r.pageUrl, 60), options: { color: MUTED } }])
         : [{ text: cut(r.name, 55) + '   ', options: { bold: true, color: INK } }, { text: cut(r.url, 95), options: { color: '1F4E9E', hyperlink: { url: r.url } } }, { text: '   ·   ' + cut(r.from, 120 - Math.min(95, r.url.length)), options: { color: MUTED } }];
       sl.addText(runs, { x: 0.72, y, w: 11.9, h: 0.45, fontFace: FONT, fontSize: 9.5, valign: 'middle', margin: 0 }); });
   }
