@@ -202,6 +202,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
 <link rel="stylesheet" href="/__review/theme.css">
+<script src="/__review/i18n.js"></script>
 </head>
 <body>
 <header>
@@ -209,7 +210,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
   <span id="who" style="color:var(--muted);font-size:13px"></span>
   <a class="btn" href="/" target="_blank" data-t="openSite">Open Site</a>
 </header>
-<nav id="side" aria-label="Admin sections">
+<nav id="side" aria-label="Admin sections" data-al="alSide">
   <div class="tabs" role="tablist">
     <span class="ng" data-t="ngWork">Work</span>
     <button id="tabDash" role="tab" aria-selected="true" data-t="dash">Dashboard</button><button id="tabIssues" role="tab" aria-selected="false" data-t="issues">Issues</button><button id="tabBoard" role="tab" aria-selected="false" data-t="board">Board</button><button id="tabAgents" type="button" data-t="navAgents" onclick="location.href='/__review/agents'">AI Agents</button><button id="tabSuperbot" type="button" data-t="navSuperbot" onclick="location.href='/__review/agents#superbot'">Super Bot</button>
@@ -254,7 +255,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
   <div class="counts" id="counts"></div>
   <div class="filters" id="filters">
     <button class="btn" id="fToggle" type="button" aria-expanded="false">Filters</button>
-    <select id="fProject" aria-label="Project"></select><select id="fSite" aria-label="Website"></select><select id="fOwner" aria-label="Owner"></select><select id="fType" aria-label="Type"></select><select id="fSev" aria-label="Severity"></select><select id="fUser" aria-label="Tester"></select>
+    <select id="fProject" aria-label="Project" data-al="alProj"></select><select id="fSite" aria-label="Website" data-al="alSite"></select><select id="fOwner" aria-label="Owner" data-al="alOwner"></select><select id="fType" aria-label="Type" data-al="alType"></select><select id="fSev" aria-label="Severity" data-al="alSev"></select><select id="fUser" aria-label="Tester" data-al="alTester"></select>
     <input id="fPath" data-ph="phPath" placeholder="Page contains" size="16"><input id="fQ" data-ph="phQ" placeholder="Search text" size="18">
     <span class="sp">
       <button class="btn" id="btnMerge" disabled data-t="merge">Merge Selected</button>
@@ -263,7 +264,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
     </span>
   </div>
   <main>
-    <div class="card"><table class="g" id="itable"><thead><tr><th><input type="checkbox" id="all" aria-label="Select all"></th><th data-t="cId">ID</th><th data-t="cDate">Date</th><th data-t="cTester">Tester</th><th data-t="cPage">Page</th><th data-t="cType">Type</th><th data-t="cSev">Severity</th><th data-t="cStatus">Status</th><th data-t="cComment">Comment</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden data-t="noIssues">No issues match these filters.</div></div>
+    <div class="card"><table class="g" id="itable"><thead><tr><th><input type="checkbox" id="all" aria-label="Select all" data-al="alAll"></th><th data-t="cId">ID</th><th data-t="cDate">Date</th><th data-t="cTester">Tester</th><th data-t="cPage">Page</th><th data-t="cType">Type</th><th data-t="cSev">Severity</th><th data-t="cStatus">Status</th><th data-t="cComment">Comment</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden data-t="noIssues">No issues match these filters.</div></div>
     <div class="card"><div class="detail" id="detail"><div class="empty" data-t="pickOne">Select an issue to review it.</div></div></div>
   </main>
 </section>
@@ -280,8 +281,8 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
       <div><button class="btn p" type="submit" data-t="addUser">Add User</button></div>
     </form>
     <div class="form" style="grid-template-columns:minmax(200px,320px) auto 1fr;align-items:end">
-      <div><label for="cycle" data-t="cycle">Current Test Cycle (stamped on new issues)</label><input id="cycle" placeholder="UAT Round 1"></div>
-      <div><button class="btn" id="saveCycle" data-t="saveCycle">Save Cycle</button></div><div><label style="display:flex;gap:6px;align-items:center;margin:0 0 6px;color:var(--ink);font-weight:500;font-size:13.5px"><input type="checkbox" id="track" style="width:auto;flex:none"><span data-t="trackL">Record the pages testers open (for the Coverage view)</span></label><div class="msg" id="uMsg"></div><button class="btn" id="copyAll" type="button" data-t="copyAll" style="margin-top:6px">Copy All Pending Invite Links</button><input id="invOut" readonly hidden dir="ltr" style="width:100%;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,Menlo,Consolas,monospace" aria-label="Invite link"></div>
+      <div><label for="cycle" data-t="cycle">Current Test Cycle (stamped on new issues)</label><input id="cycle" placeholder="UAT Round 1" data-ph="cyclePh"></div>
+      <div><button class="btn" id="saveCycle" data-t="saveCycle">Save Cycle</button></div><div><label style="display:flex;gap:6px;align-items:center;margin:0 0 6px;color:var(--ink);font-weight:500;font-size:13.5px"><input type="checkbox" id="track" style="width:auto;flex:none"><span data-t="trackL">Record the pages testers open (for the Coverage view)</span></label><div class="msg" id="uMsg"></div><button class="btn" id="copyAll" type="button" data-t="copyAll" style="margin-top:6px">Copy All Pending Invite Links</button><input id="invOut" data-al="alInv" readonly hidden dir="ltr" style="width:100%;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,Menlo,Consolas,monospace" aria-label="Invite link"></div>
     </div>
     <table><thead><tr><th data-t="uName">User Name</th><th data-t="uDisp">Full Name</th><th data-t="uOrg">Ministry Or Organization</th><th data-t="uRole">Role</th><th data-t="issues">Issues</th><th data-t="uState">State</th><th></th></tr></thead><tbody id="urows"></tbody></table>
   </div>
@@ -303,7 +304,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
       <div><label for="mFrom" data-t="mFrom">Send From This Address</label><input id="mFrom" dir="ltr" placeholder="spotfix@example.com" autocomplete="off"></div>
       <div style="grid-column:span 2"><label for="mName" data-t="mName">Sender Name</label><input id="mName" dir="auto"></div>
       <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:600"><input type="checkbox" id="mOn" style="width:auto;flex:none"><span data-t="mOn">Send alerts by email</span></label></div>
-      <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn p" id="mSave" type="button" data-t="wSave">Save</button><input id="mTo" dir="ltr" placeholder="you@example.com" style="max-width:240px" aria-label="Test email address"><button class="btn" id="mTest" type="button" data-t="mTest">Send A Test Email</button><span class="msg" id="mMsg"></span></div>
+      <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn p" id="mSave" type="button" data-t="wSave">Save</button><input id="mTo" dir="ltr" placeholder="you@example.com" style="max-width:240px" aria-label="Test email address" data-al="alMTo"><button class="btn" id="mTest" type="button" data-t="mTest">Send A Test Email</button><span class="msg" id="mMsg"></span></div>
     </div>
     <div style="padding:8px 16px 6px;font-weight:700;font-size:13.5px;border-top:1px solid var(--line)" data-t="msWa">WhatsApp</div>
     <p style="margin:0;padding:0 16px 8px;color:var(--muted);font-size:13px" data-t="waHelp">The "Share By WhatsApp" buttons in Spotfix work without any setup. Automatic WhatsApp alerts need a WhatsApp Business account from Meta and an approved message template whose body is one variable, {{1}}. They are sent only to people who ticked WhatsApp under My Details, and only for assignments, mentions, tasks and failed retests.</p>
@@ -314,7 +315,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
       <div><label for="wVer" data-t="wVer">API Version</label><input id="wVer" dir="ltr" placeholder="v26.0"></div>
       <div style="grid-column:span 2"><label for="wTok" data-t="wTok">Access Token</label><input id="wTok" type="password" dir="ltr" autocomplete="new-password"></div>
       <div style="align-self:end;grid-column:span 2"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:600"><input type="checkbox" id="wOn" style="width:auto;flex:none"><span data-t="wOn">Send alerts by WhatsApp</span></label></div>
-      <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn p" id="wSave" type="button" data-t="wSave">Save</button><input id="wTo" dir="ltr" placeholder="+966 5x xxx xxxx" style="max-width:240px" aria-label="Test WhatsApp number"><button class="btn" id="wTest" type="button" data-t="wTest">Send A Test WhatsApp</button><span class="msg" id="wMsg2"></span></div>
+      <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn p" id="wSave" type="button" data-t="wSave">Save</button><input id="wTo" dir="ltr" placeholder="+966 5x xxx xxxx" style="max-width:240px" aria-label="Test WhatsApp number" data-al="alWTo"><button class="btn" id="wTest" type="button" data-t="wTest">Send A Test WhatsApp</button><span class="msg" id="wMsg2"></span></div>
     </div>
     <div style="padding:8px 16px 4px;font-weight:700;font-size:13.5px;border-top:1px solid var(--line)" data-t="msLog">Delivery Log</div>
     <table class="t"><thead><tr><th data-t="when">When</th><th data-t="msCh">Channel</th><th data-t="msTo">To</th><th data-t="msSub">About</th><th data-t="msRes">Result</th></tr></thead><tbody id="obRows"></tbody></table>
@@ -358,7 +359,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
       <div id="reqBox" style="display:flex;gap:8px 18px;flex-wrap:wrap"></div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
         <label style="display:flex;gap:6px;align-items:center;margin:0 0 6px;color:var(--ink);font-weight:600;font-size:13.5px"><input type="checkbox" id="joinOn" style="width:auto;flex:none"><span data-t="joinL">Join link is on: anyone who has the link can create their own tester account</span></label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="joinOut" readonly dir="ltr" aria-label="Join link" style="flex:1;min-width:220px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,Menlo,Consolas,monospace">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="joinOut" readonly dir="ltr" aria-label="Join link" data-al="alJoin" style="flex:1;min-width:220px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,Menlo,Consolas,monospace">
           <button class="btn" id="joinCopy" type="button" data-t="joinCopy">Copy Join Link</button><button class="btn" id="joinWa" type="button" data-t="shareWa">Share By WhatsApp</button><button class="btn d" id="joinNew" type="button" data-t="joinNew">Replace Link</button><button class="btn" id="ppXls" type="button" data-t="ppXls">Download People List</button></div>
         <div class="msg" id="ppMsg"></div>
       </div>
@@ -377,7 +378,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
 </section>
 
 <section id="viewBoard" hidden style="padding:12px 18px 18px;flex:1;min-height:0;flex-direction:column">
-  <div class="filters" style="padding:0 0 10px"><select id="bProject" aria-label="Project"></select><select id="bOwner" aria-label="Owner"></select><label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:500;color:var(--ink)"><input type="checkbox" id="bLate"><span data-t="lateOnly">Overdue Only</span></label><span style="color:var(--muted);font-size:13px" data-t="bHint">Drag a card to another column to change its status. Click a card to open it.</span></div>
+  <div class="filters" style="padding:0 0 10px"><select id="bProject" aria-label="Project" data-al="alProj"></select><select id="bOwner" aria-label="Owner" data-al="alOwner"></select><label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:500;color:var(--ink)"><input type="checkbox" id="bLate"><span data-t="lateOnly">Overdue Only</span></label><span style="color:var(--muted);font-size:13px" data-t="bHint">Drag a card to another column to change its status. Click a card to open it.</span></div>
   <div class="board" id="boardCols"></div>
 </section>
 
@@ -404,37 +405,37 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
 
 <section id="viewRules" hidden style="padding:16px 18px 28px;overflow:auto">
  <div class="rl">
-  <div class="rtop"><div><h2>Rules</h2><p class="sub">Let Spotfix do the routine work. A rule watches for something (an issue is logged, changes status, or goes overdue) and then acts: gives it to someone, sets priority, alerts people. Rules run in the order shown.</p></div>
-   <div style="display:flex;gap:8px"><button class="btn" id="rRunNow" type="button">Check Overdue Now</button><button class="btn p" id="rNew" type="button">New Rule</button></div></div>
+  <div class="rtop"><div><h2 data-t="ruT">Rules</h2><p class="sub" data-t="ruSub">Let Spotfix do the routine work. A rule watches for something (an issue is logged, changes status, or goes overdue) and then acts: gives it to someone, sets priority, alerts people. Rules run in the order shown.</p></div>
+   <div style="display:flex;gap:8px"><button class="btn" id="rRunNow" type="button" data-t="ruRun">Check Overdue Now</button><button class="btn p" id="rNew" type="button" data-t="ruNew">New Rule</button></div></div>
   <div class="rform" id="rForm" hidden>
    <h3 id="rFormT">New Rule</h3>
-   <div class="rrow"><span class="l">Rule Name</span><input type="text" id="rName" maxlength="80" style="flex:1;min-width:200px" dir="auto"></div>
-   <div class="rstep"><b>1. When</b>
-    <div class="rrow" id="rTrig"><button type="button" class="tg" data-v="created">An issue is logged</button><button type="button" class="tg" data-v="status">An issue changes status</button><button type="button" class="tg" data-v="overdue">An issue is overdue</button></div>
-    <div class="rrow" id="rToRow" hidden><span class="l">It moves to</span><span id="rTo" class="rrow" style="margin:0"></span></div>
-    <div class="rrow" id="rDaysRow" hidden><span class="l">Overdue by at least</span><input type="number" id="rDays" min="0" max="365" value="0" style="width:80px"> days</div></div>
-   <div class="rstep"><b>2. Only If (leave empty for all issues)</b>
-    <div class="rrow"><span class="l">Severity</span><span id="rSev" class="rrow" style="margin:0"></span></div>
-    <div class="rrow"><span class="l">Website</span><span id="rSites" class="rrow" style="margin:0"></span></div>
-    <div class="rrow" id="rProjRow"><span class="l">Project</span><span id="rProj" class="rrow" style="margin:0"></span></div>
-    <div class="rrow"><span class="l">Text contains</span><input type="text" id="rText" maxlength="80" placeholder="for example: payment" dir="auto"></div>
-    <div class="rrow"><span class="l">Owner</span><button type="button" class="tg" id="rUnas" aria-pressed="false">Only issues with no owner</button></div></div>
-   <div class="rstep"><b>3. Then</b>
-    <div class="rrow"><span class="l">Give it to</span><span id="rAssign" class="rrow" style="margin:0"></span></div>
-    <div class="rrow" style="margin-top:-4px"><span class="l"></span><span class="rprev">Pick several people and it goes to whoever has the fewest open issues.</span></div>
-    <div class="rrow"><span class="l">Set priority</span><select id="rPrio"><option value="">Leave as is</option></select></div>
-    <div class="rrow" id="rStatusRow"><span class="l">Move to status</span><select id="rStatus"><option value="">Leave as is</option></select></div>
-    <div class="rrow"><span class="l">Days to fix</span><input type="number" id="rDue" min="0" max="365" style="width:80px" placeholder="as is"></div>
-    <div class="rrow"><span class="l">Alert</span><button type="button" class="tg" id="rnAdmins" aria-pressed="false">Admins</button><button type="button" class="tg" id="rnOwner" aria-pressed="false">Owner</button><button type="button" class="tg" id="rnRep" aria-pressed="false">Reporter</button></div>
-    <div class="rrow"><span class="l">Also alert</span><span id="rNotify" class="rrow" style="margin:0"></span></div>
-    <div class="rrow"><span class="l">Add a comment</span><input type="text" id="rComment" maxlength="500" style="flex:1;min-width:200px" dir="auto"></div></div>
-   <div class="rrow" style="margin:6px 0 0"><button class="btn p" id="rSave" type="button">Save Rule</button><button class="btn" id="rPrev" type="button">How Many Issues Match Now?</button><button class="btn" id="rCancel" type="button">Cancel</button><span id="rMsg" role="status" class="rprev"></span></div>
+   <div class="rrow"><span class="l" data-t="ruName">Rule Name</span><input type="text" id="rName" maxlength="80" style="flex:1;min-width:200px" dir="auto"></div>
+   <div class="rstep"><b data-t="ruS1">1. When</b>
+    <div class="rrow" id="rTrig"><button type="button" class="tg" data-v="created" data-t="ruTg1">An issue is logged</button><button type="button" class="tg" data-v="status" data-t="ruTg2">An issue changes status</button><button type="button" class="tg" data-v="overdue" data-t="ruTg3">An issue is overdue</button></div>
+    <div class="rrow" id="rToRow" hidden><span class="l" data-t="ruTo">It moves to</span><span id="rTo" class="rrow" style="margin:0"></span></div>
+    <div class="rrow" id="rDaysRow" hidden><span class="l" data-t="ruOver">Overdue by at least</span><input type="number" id="rDays" min="0" max="365" value="0" style="width:80px"> <span data-t="ruDaysU">days</span></div></div>
+   <div class="rstep"><b data-t="ruS2">2. Only If (leave empty for all issues)</b>
+    <div class="rrow"><span class="l" data-t="ruSev">Severity</span><span id="rSev" class="rrow" style="margin:0"></span></div>
+    <div class="rrow"><span class="l" data-t="ruSite">Website</span><span id="rSites" class="rrow" style="margin:0"></span></div>
+    <div class="rrow" id="rProjRow"><span class="l" data-t="ruProj">Project</span><span id="rProj" class="rrow" style="margin:0"></span></div>
+    <div class="rrow"><span class="l" data-t="ruText">Text contains</span><input type="text" id="rText" maxlength="80" placeholder="for example: payment" data-ph="ruTextPh" dir="auto"></div>
+    <div class="rrow"><span class="l" data-t="ruOwner">Owner</span><button type="button" class="tg" id="rUnas" aria-pressed="false" data-t="ruUnas">Only issues with no owner</button></div></div>
+   <div class="rstep"><b data-t="ruS3">3. Then</b>
+    <div class="rrow"><span class="l" data-t="ruGive">Give it to</span><span id="rAssign" class="rrow" style="margin:0"></span></div>
+    <div class="rrow" style="margin-top:-4px"><span class="l"></span><span class="rprev" data-t="ruPick">Pick several people and it goes to whoever has the fewest open issues.</span></div>
+    <div class="rrow"><span class="l" data-t="ruPrio">Set priority</span><select id="rPrio"><option value="" data-t="ruLeave">Leave as is</option></select></div>
+    <div class="rrow" id="rStatusRow"><span class="l" data-t="ruMove">Move to status</span><select id="rStatus"><option value="" data-t="ruLeave">Leave as is</option></select></div>
+    <div class="rrow"><span class="l" data-t="ruDue">Days to fix</span><input type="number" id="rDue" min="0" max="365" style="width:80px" placeholder="as is" data-ph="ruDuePh"></div>
+    <div class="rrow"><span class="l" data-t="ruAlert">Alert</span><button type="button" class="tg" id="rnAdmins" aria-pressed="false" data-t="ruAdmins">Admins</button><button type="button" class="tg" id="rnOwner" aria-pressed="false" data-t="ruOwnerB">Owner</button><button type="button" class="tg" id="rnRep" aria-pressed="false" data-t="ruRep">Reporter</button></div>
+    <div class="rrow"><span class="l" data-t="ruAlso">Also alert</span><span id="rNotify" class="rrow" style="margin:0"></span></div>
+    <div class="rrow"><span class="l" data-t="ruCom">Add a comment</span><input type="text" id="rComment" maxlength="500" style="flex:1;min-width:200px" dir="auto"></div></div>
+   <div class="rrow" style="margin:6px 0 0"><button class="btn p" id="rSave" type="button" data-t="ruSave">Save Rule</button><button class="btn" id="rPrev" type="button" data-t="ruHow">How Many Issues Match Now?</button><button class="btn" id="rCancel" type="button" data-t="ruCancel">Cancel</button><span id="rMsg" role="status" class="rprev"></span></div>
   </div>
-  <div id="rEmpty" hidden><p class="sub" style="margin-bottom:6px">No rules yet. Start from one of these, or press New Rule.</p></div>
+  <div id="rEmpty" hidden><p class="sub" style="margin-bottom:6px" data-t="ruNone">No rules yet. Start from one of these, or press New Rule.</p></div>
   <div class="rstart" id="rStart"></div>
   <div id="rList"></div>
-  <h2 style="font-size:15px;margin:18px 0 6px">What Rules Did Recently</h2>
-  <div id="rRuns"></div><p class="sub" id="rRunsNone" hidden>Nothing yet. When a rule acts on an issue it shows here and in that issue's history.</p>
+  <h2 style="font-size:15px;margin:18px 0 6px" data-t="ruRecent">What Rules Did Recently</h2>
+  <div id="rRuns"></div><p class="sub" id="rRunsNone" hidden data-t="ruRunsNone">Nothing yet. When a rule acts on an issue it shows here and in that issue's history.</p>
  </div>
 </section>
 <section id="viewCoverage" hidden style="padding:14px 18px;overflow:auto">
@@ -450,7 +451,7 @@ details.tech{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddi
 
 <section id="viewActivity" hidden style="padding:0 0 18px;flex:1;min-height:0;flex-direction:column">
   <div class="filters">
-    <select id="aUser" aria-label="User"></select><select id="aGroup" aria-label="Kind"></select>
+    <select id="aUser" aria-label="User" data-al="alUser"></select><select id="aGroup" aria-label="Kind" data-al="alKind"></select>
     <label style="margin:0;display:flex;gap:5px;align-items:center"><span data-t="from">From</span><input type="date" id="aFrom"></label>
     <label style="margin:0;display:flex;gap:5px;align-items:center"><span data-t="to">To</span><input type="date" id="aTo"></label>
     <input id="aQ" data-ph="phQ" placeholder="Search text" size="18">
@@ -503,7 +504,7 @@ var L={en:{orgsL:"Organizations",addPerson:"Add A Person",title:"Spotfix: Admin 
  act:{login_ok:"Signed In",login_failed:"Sign-In Failed",login_locked:"Sign-In Locked",logout:"Signed Out",user_created:"User Created",user_updated:"User Changed",password_reset:"Password Reset",password_changed:"Password Changed",issue_created:"Issue Logged",issue_updated:"Issue Changed",issues_merged:"Issues Merged",export_word:"Word Report Downloaded",export_excel:"Excel List Downloaded",export_activity:"Activity Log Downloaded",settings_changed:"Setting Changed",file_uploaded:"File Uploaded",file_shared:"File Sharing Changed",file_deleted:"File Deleted",file_downloaded:"File Downloaded"},
  types:{content:"Content",data:"Data",design:"Design",functional:"Functional",translation:"Translation",other:"Other"},sev:{low:"Low",medium:"Medium",high:"High",critical:"Critical"},
  st:{new:"New",confirmed:"Confirmed",needs_clarification:"Needs Clarification",rejected:"Rejected",duplicate:"Duplicate",sent_to_dev:"Sent To Developers",in_progress:"In Progress",fixed:"Fixed",retest_passed:"Retest Passed"}},
-ar:{dgT:"الملخص الأسبوعي بالبريد",dgP:"بريد واحد كل أسبوع لكل مدير: ما سُجّل وما أُصلح، وما هو مفتوح ومتأخر، وما على كل شخص. لا يحتاج أحد إلى تسجيل الدخول ليبقى على اطلاع.",dgOnL:"أرسله كل أسبوع",dgDayL:"اليوم",dgD0:"الأحد",dgD1:"الاثنين",dgD2:"الثلاثاء",dgD3:"الأربعاء",dgD4:"الخميس",dgD5:"الجمعة",dgD6:"السبت",dgHourL:"الوقت",dgExtraL:"أرسله أيضاً إلى (عناوين بريد تفصل بينها فواصل)",dgSaveB:"حفظ",dgTestB:"أرسل لي معاينة الآن",dgWeek:"هذا الأسبوع حتى الآن",orgsL:"الجهات",addPerson:"إضافة شخص",title:"Spotfix: لوحة الإدارة",issues:"الملاحظات",users:"المستخدمون",openSite:"فتح الموقع",guide:"كيف تعمل المنصة",filesL:"الملفات",homeL:"الرئيسية",signOut:"تسجيل الخروج",merge:"دمج المحدد",word:"تقرير Word",withShots:"مع لقطات الشاشة",excel:"قائمة Excel",
+ar:{alSide:"أقسام الإدارة",alProj:"المشروع",alSite:"الموقع",alOwner:"المسؤول",alType:"النوع",alSev:"الأهمية",alTester:"المختبر",alAll:"تحديد الكل",cyclePh:"مثال: الجولة الأولى",alMTo:"عنوان البريد التجريبي",alWTo:"رقم واتساب التجريبي",alJoin:"رابط الانضمام",alUser:"المستخدم",alKind:"نوع النشاط",alInv:"رابط الدعوة",ruT:"القواعد",ruSub:"دع Spotfix تؤدي العمل الروتيني. تراقب القاعدة حدثاً (تسجيل ملاحظة، أو تغيّر حالتها، أو تأخرها) ثم تنفذ إجراء: تسندها إلى شخص، أو تحدد أولويتها، أو تنبّه أشخاصاً. وتعمل القواعد بالترتيب الظاهر.",ruRun:"فحص المتأخرة الآن",ruNew:"قاعدة جديدة",ruName:"اسم القاعدة",ruS1:"1. متى",ruTg1:"تسجيل ملاحظة",ruTg2:"تغيّر حالة ملاحظة",ruTg3:"تأخر ملاحظة",ruTo:"تنتقل إلى",ruOver:"متأخرة على الأقل",ruDaysU:"أيام",ruS2:"2. بشرط (اتركه فارغاً ليشمل كل الملاحظات)",ruSev:"الأهمية",ruSite:"الموقع",ruProj:"المشروع",ruText:"النص يحتوي على",ruTextPh:"مثال: الدفع",ruOwner:"المسؤول",ruUnas:"الملاحظات التي ليس لها مسؤول فقط",ruS3:"3. عندها",ruGive:"أسندها إلى",ruPick:"اختر عدة أشخاص فتذهب إلى صاحب أقل عدد من الملاحظات المفتوحة.",ruPrio:"حدد الأولوية",ruLeave:"بلا تغيير",ruMove:"انقلها إلى الحالة",ruDue:"أيام الإصلاح",ruDuePh:"بلا تغيير",ruAlert:"نبّه",ruAdmins:"المديرين",ruOwnerB:"المسؤول",ruRep:"من سجّلها",ruAlso:"نبّه أيضاً",ruCom:"أضف تعليقاً",ruSave:"حفظ القاعدة",ruHow:"كم ملاحظة تطابق الآن؟",ruCancel:"إلغاء",ruNone:"لا توجد قواعد بعد. ابدأ بواحدة من هذه، أو اضغط «قاعدة جديدة».",ruRecent:"ما فعلته القواعد مؤخراً",ruRunsNone:"لا شيء بعد. عندما تنفذ قاعدة إجراءً على ملاحظة يظهر هنا وفي سجل تلك الملاحظة.",dgT:"الملخص الأسبوعي بالبريد",dgP:"بريد واحد كل أسبوع لكل مدير: ما سُجّل وما أُصلح، وما هو مفتوح ومتأخر، وما على كل شخص. لا يحتاج أحد إلى تسجيل الدخول ليبقى على اطلاع.",dgOnL:"أرسله كل أسبوع",dgDayL:"اليوم",dgD0:"الأحد",dgD1:"الاثنين",dgD2:"الثلاثاء",dgD3:"الأربعاء",dgD4:"الخميس",dgD5:"الجمعة",dgD6:"السبت",dgHourL:"الوقت",dgExtraL:"أرسله أيضاً إلى (عناوين بريد تفصل بينها فواصل)",dgSaveB:"حفظ",dgTestB:"أرسل لي معاينة الآن",dgWeek:"هذا الأسبوع حتى الآن",orgsL:"الجهات",addPerson:"إضافة شخص",title:"Spotfix: لوحة الإدارة",issues:"الملاحظات",users:"المستخدمون",openSite:"فتح الموقع",guide:"كيف تعمل المنصة",filesL:"الملفات",homeL:"الرئيسية",signOut:"تسجيل الخروج",merge:"دمج المحدد",word:"تقرير Word",withShots:"مع لقطات الشاشة",excel:"قائمة Excel",
  cId:"الرقم",cDate:"التاريخ",cTester:"المختبر",cPage:"الصفحة",cType:"النوع",cSev:"الأهمية",cStatus:"الحالة",cComment:"التعليق",noIssues:"لا توجد ملاحظات مطابقة.",pickOne:"اختر ملاحظة لمراجعتها.",
  dash:"لوحة المتابعة",navAgents:"الوكلاء الآليون",navSuperbot:"سوبر بوت",users:"المستخدمون والمواقع",ngWork:"العمل",ngPlan:"التنظيم",ngSee:"المتابعة",ngSetup:"الإعداد",navRules:"القواعد",navPeople:"الأشخاص",navSites:"المواقع والمشاريع",navAlerts:"البريد وواتساب",navSettings:"الإعدادات",dReview:"جديدة للمراجعة",dFix:"إصلاحات متبقية",dRetest:"بانتظار إعادة الاختبار",dClosed:"أُصلحت وتم التحقق",dHot:"تحتاج انتباهاً: حرجة وعالية",dHotNone:"لا توجد ملاحظات حرجة أو عالية مفتوحة.",dSev:"الملاحظات المفتوحة حسب الأهمية",dGoRetest:"إعادة اختبار ما أُصلح",dItems:"حسب الموقع والملف",dItem:"الموقع أو الملف",dProg:"التقدم",dNone:"لا ملاحظات بعد. افتح موقعاً من الرئيسية وسجّل أول ملاحظة.",dProgT:" من الملاحظات أُصلحت وتم التحقق منها",allSites:"كل المواقع والملفات",filesOnly:"الملفات فقط",copyAll:"نسخ كل روابط الدعوة المعلقة",copiedAll:" روابط دعوة نُسخت. كل سطر لشخص.",noPending:"لا أحد بانتظار دعوة.",wTitle:"المواقع",wUrl:"عنوان الموقع",wName:"الاسم",wAdd:"إضافة موقع",wExtra:"نطاقات أخرى يستخدمها (اختياري)",wSave:"حفظ",wDel:"إزالة",wDelSure:"اضغط مرة أخرى للإزالة",wExists:"هذا الموقع موجود بالفعل.",
  uOrg:"الوزارة أو الجهة",noProfile:"لم تُستكمل البيانات بعد",pView:"عرض كل ما قام به هذا الشخص",pClose:"إغلاق",pIssues:"ما الذي سجّله",pPages:"ما الذي فتحه",pActivity:"النشاط",ppTitle:"بيانات التسجيل ورابط الانضمام",ppReq:"يجب على كل مختبر تعبئة هذه الحقول قبل البدء. أزل العلامة لجعل الحقل اختيارياً. الهاتف اختياري دائماً.",joinL:"رابط الانضمام مفعّل: كل من لديه الرابط يستطيع إنشاء حساب مختبر",joinCopy:"نسخ رابط الانضمام",joinNew:"استبدال الرابط",joinNewSure:"اضغط مرة أخرى: الرابط القديم سيتوقف",ppXls:"تنزيل قائمة الأشخاص",joinCopied:"تم نسخ رابط الانضمام.",joinOff:"فعّل رابط الانضمام أولاً.",
@@ -550,6 +551,7 @@ function paintStatic(){
  // A label keeps its English from the page itself, so a key missing from one language never empties it.
  document.querySelectorAll("[data-t]").forEach(function(n){if(n.__en==null)n.__en=n.textContent;var v=t(n.getAttribute("data-t"));n.textContent=v==null?n.__en:v});
  document.querySelectorAll("[data-ph]").forEach(function(n){if(n.__enp==null)n.__enp=n.placeholder;var v=t(n.getAttribute("data-ph"));n.placeholder=v==null?n.__enp:v});
+ document.querySelectorAll("[data-al]").forEach(function(n){if(n.__ena==null)n.__ena=n.getAttribute("aria-label");var v=t(n.getAttribute("data-al"));n.setAttribute("aria-label",v==null?n.__ena:v)});
  $("lang").textContent=t("lang");
  var pm={};projects.forEach(function(x){pm[x.id]=x.name});opts($("fProject"),t("allProjects"),pm,$("fProject").value);opts($("bProject"),t("allProjects"),pm,$("bProject").value);
  var om={none:t("nobody")};users.forEach(function(u){if(u.active)om[u.id]=u.display_name});opts($("fOwner"),t("allOwners"),om,$("fOwner").value);opts($("bOwner"),t("allOwners"),om,$("bOwner").value);
@@ -696,32 +698,45 @@ function tgv(box,num){return Array.prototype.filter.call(box.querySelectorAll(".
 function nice(s){return String(s).replace(/_/g," ")}
 function nameOf(list,id){var x=list.filter(function(u){return u.id===id})[0];return x?(x.display_name||x.name):"(removed)"}
 function orList(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" or "+a[a.length-1]}
-function ruleSay(r){var c=r.conds||{},a=r.acts||{},w=[],th=[];
+var AR_=function(){return lang==="ar"};
+function nAr(n,one,two,few,many){return n===1?one:n===2?two:n>=3&&n<=10?n+" "+few:n+" "+many}
+function orAr(a){return a.length<2?a.join(""):a.slice(0,-1).join("، ")+" أو "+a[a.length-1]}
+function andAr(a){return a.length<2?a.join(""):a.slice(0,-1).join("، ")+" و"+a[a.length-1]}
+function stN(s){return (AR_()&&L.ar.st[s])||nice(s)}function sevN(s){return (AR_()&&L.ar.sev[s])||s}function prN(p){return (AR_()&&L.ar.prio[p])||p}
+// The rule as a sentence in Arabic: names of statuses, severities and priorities as the panel shows them.
+function ruleSayAr(r){var c=r.conds||{},a=r.acts||{},w=[],th=[];
+ var when=r.trigger==="created"?"تسجيل ملاحظة":r.trigger==="status"?"انتقال ملاحظة إلى "+orAr((c.to||[]).map(stN)):"تأخر ملاحظة"+(c.overdue_days?" "+nAr(c.overdue_days,"يوماً واحداً","يومين","أيام","يوماً")+" أو أكثر":"");
+ if(c.severities)w.push("الأهمية "+orAr(c.severities.map(sevN)));if(c.site_ids)w.push("الموقع "+orAr(c.site_ids.map(function(i){return nameOf(RD.sites,i)})));if(c.project_ids)w.push("المشروع "+orAr(c.project_ids.map(function(i){return nameOf(RD.projects,i)})));if(c.text)w.push("النص يحتوي على «"+c.text+"»");if(c.unassigned)w.push("ليس لها مسؤول");
+ if(a.assign)th.push("أسندها إلى "+orAr(a.assign.user_ids.map(function(i){return nameOf(RD.users,i)}))+(a.assign.user_ids.length>1?" (الأقل انشغالاً)":""));if(a.priority)th.push("اجعل الأولوية "+prN(a.priority));if(a.status)th.push("انقلها إلى "+stN(a.status));if(a.due_days!==undefined)th.push("اجعل مهلة الإصلاح "+(a.due_days===0?"صفراً":nAr(a.due_days,"يوماً واحداً","يومين","أيام","يوماً")));
+ if(a.notify){var n=[];if(a.notify.admins)n.push("المديرين");if(a.notify.owner)n.push("المسؤول");if(a.notify.reporter)n.push("من سجّلها");(a.notify.user_ids||[]).forEach(function(i){n.push(nameOf(RD.users,i))});th.push("نبّه "+andAr(n))}if(a.comment)th.push("أضف تعليقاً");
+ var p=el("div",{cls:"say"});p.appendChild(el("b",{text:"عند "}));p.appendChild(document.createTextNode(when+(w.length?"، بشرط: "+andAr(w):"")+"، "));p.appendChild(el("b",{text:"عندها "}));p.appendChild(document.createTextNode(andAr(th)+"."));return p}
+function ruleSay(r){if(AR_())return ruleSayAr(r);var c=r.conds||{},a=r.acts||{},w=[],th=[];
  var when=r.trigger==="created"?"an issue is logged":r.trigger==="status"?"an issue moves to "+orList((c.to||[]).map(nice)):"an issue is overdue"+(c.overdue_days?" by "+c.overdue_days+" day"+(c.overdue_days===1?"":"s")+" or more":"");
  if(c.severities)w.push("severity is "+orList(c.severities));if(c.site_ids)w.push("website is "+orList(c.site_ids.map(function(i){return nameOf(RD.sites,i)})));if(c.project_ids)w.push("project is "+orList(c.project_ids.map(function(i){return nameOf(RD.projects,i)})));if(c.text)w.push('the text contains "'+c.text+'"');if(c.unassigned)w.push("it has no owner");
  if(a.assign)th.push("give it to "+orList(a.assign.user_ids.map(function(i){return nameOf(RD.users,i)}))+(a.assign.user_ids.length>1?" (least busy)":""));if(a.priority)th.push("set priority to "+a.priority);if(a.status)th.push("move it to "+nice(a.status));if(a.due_days!==undefined)th.push("allow "+a.due_days+" day"+(a.due_days===1?"":"s")+" to fix");
  if(a.notify){var n=[];if(a.notify.admins)n.push("admins");if(a.notify.owner)n.push("the owner");if(a.notify.reporter)n.push("the reporter");(a.notify.user_ids||[]).forEach(function(i){n.push(nameOf(RD.users,i))});th.push("alert "+n.join(", "))}if(a.comment)th.push("add a comment");
  var p=el("div",{cls:"say"});p.appendChild(el("b",{text:"When "}));p.appendChild(document.createTextNode(when+(w.length?", and "+w.join(" and "):"")+", "));p.appendChild(el("b",{text:"then "}));p.appendChild(document.createTextNode(th.join(", ")+"."));return p}
 function loadRules(){return api("GET","/admin/rules").then(function(d){RD=d;var L0=$("rList");L0.textContent="";$("rEmpty").hidden=d.rules.length>0;$("rStart").hidden=d.rules.length>0;
- d.rules.forEach(function(r,ix){var sw=el("button",{type:"button",cls:"sw",title:r.active?"Switch off":"Switch on"});sw.setAttribute("role","switch");sw.setAttribute("aria-checked",String(r.active));sw.setAttribute("aria-label","Rule on or off");sw.onclick=function(){api("PUT","/admin/rules/"+r.id,{active:!r.active}).then(loadRules)};
-  var up=el("button",{type:"button",cls:"btn",text:"↑",title:"Run earlier"});up.disabled=ix===0;up.onclick=function(){api("PUT","/admin/rules/"+r.id,{move:"up"}).then(loadRules)};
-  var dn=el("button",{type:"button",cls:"btn",text:"↓",title:"Run later"});dn.disabled=ix===d.rules.length-1;dn.onclick=function(){api("PUT","/admin/rules/"+r.id,{move:"down"}).then(loadRules)};
-  var ed=el("button",{type:"button",cls:"btn",text:"Edit"});ed.onclick=function(){openRule(r)};
-  var del=el("button",{type:"button",cls:"btn d",text:"Remove"});del.onclick=function(){if(confirm('Remove the rule "'+r.name+'"?'))api("DELETE","/admin/rules/"+r.id).then(loadRules)};
-  var card=el("div",{cls:"rule"+(r.active?"":" off")},[el("div",{},[el("h3",{text:r.name,dir:"auto"}),ruleSay(r),el("div",{cls:"meta",text:(r.active?"On":"Off")+" · "+(r.runs?"acted "+r.runs+" time"+(r.runs===1?"":"s")+", last "+fmt(r.last_run):"has not acted yet")})]),el("div",{cls:"ra"},[sw,up,dn,ed,del])]);card.setAttribute("data-rule",String(r.id));L0.appendChild(card)});
+ d.rules.forEach(function(r,ix){var sw=el("button",{type:"button",cls:"sw",title:AR_()?(r.active?"إيقاف":"تشغيل"):(r.active?"Switch off":"Switch on")});sw.setAttribute("role","switch");sw.setAttribute("aria-checked",String(r.active));sw.setAttribute("aria-label",AR_()?"تشغيل القاعدة أو إيقافها":"Rule on or off");sw.onclick=function(){api("PUT","/admin/rules/"+r.id,{active:!r.active}).then(loadRules)};
+  var up=el("button",{type:"button",cls:"btn",text:"↑",title:AR_()?"قدّمها في الترتيب":"Run earlier"});up.disabled=ix===0;up.onclick=function(){api("PUT","/admin/rules/"+r.id,{move:"up"}).then(loadRules)};
+  var dn=el("button",{type:"button",cls:"btn",text:"↓",title:AR_()?"أخّرها في الترتيب":"Run later"});dn.disabled=ix===d.rules.length-1;dn.onclick=function(){api("PUT","/admin/rules/"+r.id,{move:"down"}).then(loadRules)};
+  var ed=el("button",{type:"button",cls:"btn",text:AR_()?"تعديل":"Edit"});ed.onclick=function(){openRule(r)};
+  var del=el("button",{type:"button",cls:"btn d",text:AR_()?"حذف":"Remove"});del.onclick=function(){if(confirm(AR_()?"حذف القاعدة «"+r.name+"»؟":'Remove the rule "'+r.name+'"?'))api("DELETE","/admin/rules/"+r.id).then(loadRules)};
+  var card=el("div",{cls:"rule"+(r.active?"":" off")},[el("div",{},[el("h3",{text:r.name,dir:"auto"}),ruleSay(r),el("div",{cls:"meta",text:AR_()?(r.active?"مفعّلة":"متوقفة")+" · "+(r.runs?"نفّذت "+nAr(r.runs,"مرة واحدة","مرتين","مرات","مرة")+"، آخرها "+fmt(r.last_run):"لم تنفذ أي إجراء بعد"):(r.active?"On":"Off")+" · "+(r.runs?"acted "+r.runs+" time"+(r.runs===1?"":"s")+", last "+fmt(r.last_run):"has not acted yet")})]),el("div",{cls:"ra"},[sw,up,dn,ed,del])]);card.setAttribute("data-rule",String(r.id));L0.appendChild(card)});
  var R0=$("rRuns");R0.textContent="";$("rRunsNone").hidden=d.runs.length>0;d.runs.forEach(function(x){var a=el("a",{href:"#",text:"ISS-"+String(x.issue_id).padStart(4,"0")});a.onclick=function(e){e.preventDefault();tab("issues");setTimeout(function(){if(typeof openIssue==="function")openIssue(x.issue_id)},400)};R0.appendChild(el("div",{cls:"rrun"},[el("time",{text:fmt(x.at)}),el("span",{},[a,document.createTextNode(" · "+x.rule+": "+x.summary)])]))});
  var S0=$("rStart");S0.textContent="";var devs=d.users.filter(function(u){return u.role==="developer"}).map(function(u){return u.id});
- [["Route Critical Issues","When a critical issue is logged, make it urgent and alert admins.",{name:"Route critical issues",trigger:"created",conds:{severities:["critical"]},acts:{priority:"urgent",notify:{admins:true}}}],
-  ["Share Work Among Developers","When an issue is sent to development, give it to the least busy developer.",{name:"Share work among developers",trigger:"status",conds:{to:["sent_to_dev"]},acts:{assign:{user_ids:devs}}}],
-  ["Escalate Overdue Issues","When an issue is overdue, raise its priority and alert admins and the owner.",{name:"Escalate overdue issues",trigger:"overdue",conds:{overdue_days:0},acts:{priority:"urgent",notify:{admins:true,owner:true}}}]].forEach(function(s){var b=el("button",{type:"button"},[el("b",{text:s[0]}),el("span",{text:s[1]})]);b.onclick=function(){openRule(s[2],true)};S0.appendChild(b)})})}
+ var ar=AR_();
+ [[ar?"توجيه الملاحظات الحرجة":"Route Critical Issues",ar?"عند تسجيل ملاحظة حرجة، اجعلها عاجلة ونبّه المديرين.":"When a critical issue is logged, make it urgent and alert admins.",{name:ar?"توجيه الملاحظات الحرجة":"Route critical issues",trigger:"created",conds:{severities:["critical"]},acts:{priority:"urgent",notify:{admins:true}}}],
+  [ar?"توزيع العمل على المطورين":"Share Work Among Developers",ar?"عند إرسال ملاحظة للمطورين، أسندها إلى المطوّر الأقل انشغالاً.":"When an issue is sent to development, give it to the least busy developer.",{name:ar?"توزيع العمل على المطورين":"Share work among developers",trigger:"status",conds:{to:["sent_to_dev"]},acts:{assign:{user_ids:devs}}}],
+  [ar?"تصعيد الملاحظات المتأخرة":"Escalate Overdue Issues",ar?"عند تأخر ملاحظة، ارفع أولويتها ونبّه المديرين والمسؤول.":"When an issue is overdue, raise its priority and alert admins and the owner.",{name:ar?"تصعيد الملاحظات المتأخرة":"Escalate overdue issues",trigger:"overdue",conds:{overdue_days:0},acts:{priority:"urgent",notify:{admins:true,owner:true}}}]].forEach(function(s){var b=el("button",{type:"button"},[el("b",{text:s[0]}),el("span",{text:s[1]})]);b.onclick=function(){openRule(s[2],true)};S0.appendChild(b)})})}
 function setTrig(v){Array.prototype.forEach.call($("rTrig").querySelectorAll(".tg"),function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-v")===v))});$("rToRow").hidden=v!=="status";$("rDaysRow").hidden=v!=="overdue";$("rStatusRow").hidden=v==="status"}
-function openRule(r,isNew){rEdit=r&&r.id&&!isNew?r.id:null;var c=(r&&r.conds)||{},a=(r&&r.acts)||{};$("rFormT").textContent=rEdit?"Edit Rule":"New Rule";$("rName").value=(r&&r.name)||"";setTrig((r&&r.trigger)||"created");
- tgs($("rTo"),RD.statuses.map(function(s){return [s,nice(s)]}),c.to||[]);$("rDays").value=c.overdue_days||0;
- tgs($("rSev"),RD.severities.map(function(s){return [s,s]}),c.severities||[]);tgs($("rSites"),RD.sites.map(function(s){return [s.id,s.name]}),c.site_ids||[]);tgs($("rProj"),RD.projects.map(function(s){return [s.id,s.name]}),c.project_ids||[]);$("rProjRow").hidden=RD.projects.length<2;
+function openRule(r,isNew){rEdit=r&&r.id&&!isNew?r.id:null;var c=(r&&r.conds)||{},a=(r&&r.acts)||{};$("rFormT").textContent=AR_()?(rEdit?"تعديل القاعدة":"قاعدة جديدة"):(rEdit?"Edit Rule":"New Rule");$("rName").value=(r&&r.name)||"";setTrig((r&&r.trigger)||"created");
+ tgs($("rTo"),RD.statuses.map(function(s){return [s,stN(s)]}),c.to||[]);$("rDays").value=c.overdue_days||0;
+ tgs($("rSev"),RD.severities.map(function(s){return [s,sevN(s)]}),c.severities||[]);tgs($("rSites"),RD.sites.map(function(s){return [s.id,s.name]}),c.site_ids||[]);tgs($("rProj"),RD.projects.map(function(s){return [s.id,s.name]}),c.project_ids||[]);$("rProjRow").hidden=RD.projects.length<2;
  $("rText").value=c.text||"";$("rUnas").setAttribute("aria-pressed",String(!!c.unassigned));
- var ppl=RD.users.map(function(u){return [u.id,u.display_name+(u.role==="tester"?"":" ("+u.role+")")]});tgs($("rAssign"),ppl,(a.assign&&a.assign.user_ids)||[]);tgs($("rNotify"),ppl,(a.notify&&a.notify.user_ids)||[]);
- var sp=$("rPrio");sp.length=1;RD.priorities.forEach(function(p){sp.appendChild(el("option",{value:p,text:p}))});sp.value=a.priority||"";
- var ss=$("rStatus");ss.length=1;RD.statuses.filter(function(s){return ["fixed","retest_passed","duplicate"].indexOf(s)<0}).forEach(function(p){ss.appendChild(el("option",{value:p,text:nice(p)}))});ss.value=a.status||"";
+ var ppl=RD.users.map(function(u){return [u.id,u.display_name+(u.role==="tester"?"":" ("+(AR_()?({developer:"مطوّر",admin:"مدير"}[u.role]||u.role):u.role)+")")]});tgs($("rAssign"),ppl,(a.assign&&a.assign.user_ids)||[]);tgs($("rNotify"),ppl,(a.notify&&a.notify.user_ids)||[]);
+ var sp=$("rPrio");sp.length=1;RD.priorities.forEach(function(p){sp.appendChild(el("option",{value:p,text:prN(p)}))});sp.value=a.priority||"";
+ var ss=$("rStatus");ss.length=1;RD.statuses.filter(function(s){return ["fixed","retest_passed","duplicate"].indexOf(s)<0}).forEach(function(p){ss.appendChild(el("option",{value:p,text:stN(p)}))});ss.value=a.status||"";
  $("rDue").value=a.due_days===undefined?"":a.due_days;var n=a.notify||{};$("rnAdmins").setAttribute("aria-pressed",String(!!n.admins));$("rnOwner").setAttribute("aria-pressed",String(!!n.owner));$("rnRep").setAttribute("aria-pressed",String(!!n.reporter));
  $("rComment").value=a.comment||"";$("rMsg").textContent="";$("rForm").hidden=false;$("rForm").scrollIntoView({block:"start"});$("rName").focus()}
 function readRule(){var tr=tgv($("rTrig"))[0]||"created",c={},a={};var x;
@@ -734,8 +749,8 @@ Array.prototype.forEach.call($("rTrig").querySelectorAll(".tg"),function(b){b.on
 ["rUnas","rnAdmins","rnOwner","rnRep"].forEach(function(i){$(i).onclick=function(){$(i).setAttribute("aria-pressed",String($(i).getAttribute("aria-pressed")!=="true"))}});
 $("rNew").onclick=function(){openRule(null)};$("rCancel").onclick=function(){$("rForm").hidden=true};
 $("rSave").onclick=function(){var b=readRule();(rEdit?api("PUT","/admin/rules/"+rEdit,b):api("POST","/admin/rules",b)).then(function(){$("rForm").hidden=true;return loadRules()}).catch(function(e){$("rMsg").textContent=e.message})};
-$("rPrev").onclick=function(){api("POST","/admin/rules/preview",readRule()).then(function(j){$("rMsg").textContent=j.matching+" of "+j.open+" open issues match right now"+(j.examples.length?" ("+j.examples.join(", ")+(j.matching>j.examples.length?", ...":"")+")":"")+"."}).catch(function(e){$("rMsg").textContent=e.message})};
-$("rRunNow").onclick=function(){$("rRunNow").disabled=true;api("POST","/admin/rules/run-overdue").then(function(j){$("rRunNow").disabled=false;alert(j.acted?"Rules acted on "+j.acted+" overdue issue"+(j.acted===1?"":"s")+".":"No overdue issues needed action.");loadRules()}).catch(function(){$("rRunNow").disabled=false})};
+$("rPrev").onclick=function(){api("POST","/admin/rules/preview",readRule()).then(function(j){$("rMsg").textContent=AR_()?"تطابق الآن "+j.matching+" من أصل "+j.open+" ملاحظة مفتوحة"+(j.examples.length?" ("+j.examples.join("، ")+(j.matching>j.examples.length?"، ...":"")+")":"")+".":j.matching+" of "+j.open+" open issues match right now"+(j.examples.length?" ("+j.examples.join(", ")+(j.matching>j.examples.length?", ...":"")+")":"")+"."}).catch(function(e){$("rMsg").textContent=e.message})};
+$("rRunNow").onclick=function(){$("rRunNow").disabled=true;api("POST","/admin/rules/run-overdue").then(function(j){$("rRunNow").disabled=false;alert(AR_()?(j.acted?"نفّذت القواعد إجراءً على "+nAr(j.acted,"ملاحظة متأخرة واحدة","ملاحظتين متأخرتين","ملاحظات متأخرة","ملاحظة متأخرة")+".":"لا توجد ملاحظات متأخرة تحتاج إلى إجراء."):(j.acted?"Rules acted on "+j.acted+" overdue issue"+(j.acted===1?"":"s")+".":"No overdue issues needed action."));loadRules()}).catch(function(){$("rRunNow").disabled=false})};
 /* ----- Weekly digest ----- */
 (function(){var h=$("dgHour");for(var x=0;x<24;x++)h.appendChild(el("option",{value:String(x),text:(x<10?"0":"")+x+":00"}))})();
 function loadDigest(){return api("GET","/admin/digest").then(function(j){$("dgOn").checked=!!j.config.on;$("dgDay").value=String(j.config.day);$("dgHour").value=String(j.config.hour);$("dgExtra").value=(j.config.extra||[]).join(", ");$("dgPrev").textContent=j.preview;

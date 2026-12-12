@@ -61,6 +61,25 @@ textarea{width:100%;min-height:64px;padding:8px 10px;border:1px solid #cfd6e4;bo
 @media(max-width:700px){.pl form{grid-template-columns:1fr}.pl thead{display:none}.pl tr{display:block;border-bottom:8px solid #f1f3f8}.pl td{display:flex;gap:10px;border:0;padding:6px 11px}.pl td:before{content:attr(data-l);flex:0 0 96px;color:var(--muted);font-size:12px;font-weight:700}}
 </style>
 <link rel="stylesheet" href="/__review/theme.css">
+<script src="/__review/i18n.js" data-lang></script>
+<script>
+SFI18N.add({
+"Organizations | Spotfix": "الجهات | Spotfix", "Spotfix: Organizations": "Spotfix: الجهات", "Admin Panel": "لوحة الإدارة", "Home": "الرئيسية", "Organizations": "الجهات",
+"Each organization is a fully separate space: its own people, administrators, websites, issues, files and settings. Nothing is shared between them. You see only counts here, not their content.": "كل جهة مساحة مستقلة تماماً: لها أشخاصها ومديروها ومواقعها وملاحظاتها وملفاتها وإعداداتها، ولا يُشارك بينها شيء. ترى هنا الأعداد فقط، لا محتواها.",
+"Name": "الاسم", "Status": "الحالة", "Administrators": "المديرون", "People": "الأشخاص", "Websites": "المواقع", "Issues": "الملاحظات", "Last Activity": "آخر نشاط",
+"Set-up link": "رابط الإعداد", "Copy": "نسخ", "Copied": "تم النسخ", "Add An Organization": "إضافة جهة",
+"Its first administrator gets a one-time set-up link to choose a password. They then add their own people and websites.": "يحصل أول مدير للجهة على رابط إعداد صالح لمرة واحدة ليختار كلمة مرور، ثم يضيف أشخاصه ومواقعه.",
+"Organization Name": "اسم الجهة", "First Website (optional)": "أول موقع (اختياري)", "Administrator User Name": "اسم مستخدم المدير", "Administrator Full Name": "الاسم الكامل للمدير",
+"Administrator Email (optional, to send the link)": "بريد المدير الإلكتروني (اختياري، لإرسال الرابط إليه)", "Create Organization": "إنشاء الجهة",
+"On": "مفعّلة", "Off": "متوقفة", "None yet": "لا يوجد بعد", "None": "لا يوجد", "Switch Off": "إيقاف", "Switch On": "تفعيل", "New Set-Up Link": "رابط إعداد جديد",
+"{name} (yours)": "{name} (جهتك)",
+"Switch off {name}? Its people will not be able to sign in. Its data is kept.": "إيقاف {name}؟ لن يتمكن أشخاصها من تسجيل الدخول، وتبقى بياناتها محفوظة.",
+"Make a new set-up link for the administrator of {name}? Their current password stops working.": "إنشاء رابط إعداد جديد لمدير {name}؟ ستتوقف كلمة مروره الحالية عن العمل.",
+"New link for {user}. Send it to them; it works once.": "رابط جديد للمستخدم {user}. أرسله إليه، فهو يعمل مرة واحدة.",
+"Creating...": "جارٍ الإنشاء...", "Created. The set-up link was emailed.": "تم الإنشاء، وأُرسل رابط الإعداد بالبريد.",
+"Created. Copy the set-up link and send it to the administrator.": "تم الإنشاء. انسخ رابط الإعداد وأرسله إلى المدير.", "Something went wrong.": "حدث خطأ ما."
+});
+</script>
 </head>
 <body>
 <header>
@@ -68,37 +87,40 @@ textarea{width:100%;min-height:64px;padding:8px 10px;border:1px solid #cfd6e4;bo
   <span id="who" style="color:var(--muted);font-size:13px"></span>
   <a class="btn" href="/__review/admin">Admin Panel</a>
   <a class="btn" href="/__review/home">Home</a>
+  <button class="btn" id="lang" type="button" data-sfi18n>عربي</button>
 </header>
 <div class="pl">
   <h2>Organizations</h2>
   <p class="h">Each organization is a fully separate space: its own people, administrators, websites, issues, files and settings. Nothing is shared between them. You see only counts here, not their content.</p>
   <table><thead><tr><th>Name</th><th>Status</th><th>Administrators</th><th>People</th><th>Websites</th><th>Issues</th><th>Last Activity</th><th></th></tr></thead><tbody id="rows"></tbody></table>
-  <div class="out" id="linkBox" hidden><input id="linkOut" readonly aria-label="Set-up link"><button class="btn" id="linkCopy" type="button">Copy</button></div>
+  <div class="out" id="linkBox" hidden><input id="linkOut" readonly aria-label="Set-up link" dir="ltr"><button class="btn" id="linkCopy" type="button">Copy</button></div>
   <p id="rmsg" role="status"></p>
   <h2>Add An Organization</h2>
   <p class="h">Its first administrator gets a one-time set-up link to choose a password. They then add their own people and websites.</p>
   <form id="f">
     <div><label for="oName">Organization Name</label><input id="oName" required maxlength="80"></div>
-    <div><label for="oSite">First Website (optional)</label><input id="oSite" placeholder="https://"></div>
-    <div><label for="oUser">Administrator User Name</label><input id="oUser" required maxlength="80" autocapitalize="none"></div>
+    <div><label for="oSite">First Website (optional)</label><input id="oSite" placeholder="https://" dir="ltr"></div>
+    <div><label for="oUser">Administrator User Name</label><input id="oUser" required maxlength="80" autocapitalize="none" dir="ltr"></div>
     <div><label for="oFull">Administrator Full Name</label><input id="oFull" maxlength="120"></div>
-    <div class="full"><label for="oEmail">Administrator Email (optional, to send the link)</label><input id="oEmail" type="email"></div>
+    <div class="full"><label for="oEmail">Administrator Email (optional, to send the link)</label><input id="oEmail" type="email" dir="ltr"></div>
     <div class="full"><button class="btn p" id="oGo" type="submit">Create Organization</button> <span id="msg" role="status"></span></div>
   </form>
 </div>
 <script>
 var API="/__review/api";function $(i){return document.getElementById(i)}
-function api(m,u,b){return fetch(API+u,{method:m,headers:b?{"content-type":"application/json"}:{},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Something went wrong.");return j})})}
-function td(l,t,cls){var c=document.createElement("td");c.setAttribute("data-l",l);c.textContent=t==null?"":String(t);if(cls)c.className=cls;return c}
+function api(m,u,b){return fetch(API+u,{method:m,headers:b?{"content-type":"application/json"}:{},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||SFI18N.t("Something went wrong."));return j})})}
+var T=SFI18N.t;
+function td(l,t,cls,raw){var c=document.createElement("td");c.setAttribute("data-l",T(l));if(raw)c.setAttribute("translate","no");c.textContent=t==null?"":String(t);if(cls)c.className=cls;return c}
 function showLink(tok){$("linkBox").hidden=false;$("linkOut").value=location.origin+"/__review/invite?t="+tok;$("linkOut").focus();$("linkOut").select()}
 function load(){return api("GET","/platform/orgs").then(function(j){var tb=$("rows");tb.textContent="";j.orgs.forEach(function(o){var tr=document.createElement("tr");
-  tr.appendChild(td("Name",o.name+(o.main?" (yours)":"")));tr.appendChild(td("Status",o.active?"On":"Off",o.active?"on":"off"));tr.appendChild(td("Administrators",o.admins||"None yet"));tr.appendChild(td("People",o.people));tr.appendChild(td("Websites",o.websites));tr.appendChild(td("Issues",o.issues));tr.appendChild(td("Last Activity",o.last_activity?new Date(o.last_activity).toLocaleDateString():"None"));
-  var a=td("","");if(!o.main){var b1=document.createElement("button");b1.className="btn";b1.type="button";b1.textContent=o.active?"Switch Off":"Switch On";b1.setAttribute("data-act","toggle");b1.onclick=function(){if(o.active&&!confirm("Switch off "+o.name+"? Its people will not be able to sign in. Its data is kept."))return;api("PATCH","/platform/orgs/"+o.id,{active:!o.active}).then(load).catch(function(e){$("rmsg").textContent=e.message})};a.appendChild(b1);
-   var b2=document.createElement("button");b2.className="btn";b2.type="button";b2.textContent="New Set-Up Link";b2.style.marginInlineStart="6px";b2.setAttribute("data-act","link");b2.onclick=function(){if(!confirm("Make a new set-up link for the administrator of "+o.name+"? Their current password stops working."))return;api("POST","/platform/orgs/"+o.id+"/admin-link").then(function(r){showLink(r.invite);$("rmsg").textContent="New link for "+r.username+". Send it to them; it works once."}).catch(function(e){$("rmsg").textContent=e.message})};a.appendChild(b2)}
+  tr.appendChild(td("Name",o.main?T("{name} (yours)",{name:o.name}):o.name,"",1));tr.appendChild(td("Status",o.active?"On":"Off",o.active?"on":"off"));tr.appendChild(td("Administrators",o.admins||T("None yet"),"",1));tr.appendChild(td("People",o.people));tr.appendChild(td("Websites",o.websites));tr.appendChild(td("Issues",o.issues));tr.appendChild(td("Last Activity",o.last_activity?new Date(o.last_activity).toLocaleDateString(SFI18N.ar()?"ar-SA-u-ca-gregory-nu-latn":"en-GB"):T("None"),"",1));
+  var a=td("","");if(!o.main){var b1=document.createElement("button");b1.className="btn";b1.type="button";b1.textContent=o.active?"Switch Off":"Switch On";b1.setAttribute("data-act","toggle");b1.onclick=function(){if(o.active&&!confirm(T("Switch off {name}? Its people will not be able to sign in. Its data is kept.",{name:o.name})))return;api("PATCH","/platform/orgs/"+o.id,{active:!o.active}).then(load).catch(function(e){$("rmsg").textContent=e.message})};a.appendChild(b1);
+   var b2=document.createElement("button");b2.className="btn";b2.type="button";b2.textContent="New Set-Up Link";b2.style.marginInlineStart="6px";b2.setAttribute("data-act","link");b2.onclick=function(){if(!confirm(T("Make a new set-up link for the administrator of {name}? Their current password stops working.",{name:o.name})))return;api("POST","/platform/orgs/"+o.id+"/admin-link").then(function(r){showLink(r.invite);$("rmsg").textContent=T("New link for {user}. Send it to them; it works once.",{user:r.username})}).catch(function(e){$("rmsg").textContent=e.message})};a.appendChild(b2)}
   tr.appendChild(a);tb.appendChild(tr)})})}
 $("linkCopy").onclick=function(){navigator.clipboard&&navigator.clipboard.writeText($("linkOut").value);$("linkCopy").textContent="Copied"};
 $("f").onsubmit=function(e){e.preventDefault();$("oGo").disabled=true;$("msg").textContent="Creating...";
   api("POST","/platform/orgs",{name:$("oName").value,website:$("oSite").value,admin_username:$("oUser").value,admin_name:$("oFull").value,admin_email:$("oEmail").value}).then(function(r){$("msg").textContent=r.emailed?"Created. The set-up link was emailed.":"Created. Copy the set-up link and send it to the administrator.";showLink(r.invite);$("f").reset();return load()}).catch(function(e){$("msg").textContent=e.message}).then(function(){$("oGo").disabled=false})};
+SFI18N.on(function(){load()});
 api("GET","/me").then(function(j){if(!j.platform){location.href="/__review/home";return}$("who").textContent=j.user.display_name;load()}).catch(function(){location.href="/__review/login"});
 </script>
 <script src="/__review/shell.js"></script>

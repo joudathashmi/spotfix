@@ -14,7 +14,7 @@
   // The logo and name in the header always lead back to Home.
   function goHome() {
     var h = document.querySelector("body>header h1"); if (!h || h.getAttribute("data-home")) return;
-    h.setAttribute("data-home", "1"); h.setAttribute("role", "link"); h.tabIndex = 0; h.style.cursor = "pointer"; h.title = "Home";
+    h.setAttribute("data-home", "1"); h.setAttribute("role", "link"); h.tabIndex = 0; h.style.cursor = "pointer"; h.title = (document.documentElement.lang || "").slice(0, 2) === "ar" ? "الرئيسية" : "Home";
     h.addEventListener("click", function () { location.href = "/__review/home"; });
     h.addEventListener("keydown", function (e) { if (e.key === "Enter") location.href = "/__review/home"; });
   }
@@ -256,7 +256,7 @@
     openA = el("a", "sfopenb"); openA.href = "/"; openA.target = "_blank"; openA.rel = "noopener"; openA.innerHTML = I.open + "<span></span>";
     admA = el("a", "sfic sfadm"); admA.href = P + "/admin"; admA.innerHTML = I.shield + '<span class="sflbl"></span>';
     helpA = el("a", "sfic sftip"); helpA.href = P + "/docs"; helpA.innerHTML = I.help;
-    langB = el("button", "sfic sflang"); langB.type = "button"; langB.innerHTML = I.globe + '<span class="sflbl"></span>'; langB.hidden = !pageLang;
+    langB = el("button", "sfic sflang"); langB.type = "button"; langB.setAttribute("translate", "no"); langB.innerHTML = I.globe + '<span class="sflbl"></span>'; langB.hidden = !pageLang;
     langB.onclick = function () { if (pageLang) { pageLang.click(); setTimeout(paint, 40); } };
     acct = el("div", "sfacct sfdd"); ab = el("button", "sfab"); ab.type = "button"; ab.innerHTML = '<span class="sfav" aria-hidden="true"></span><span class="sfan"></span>' + I.chev; am = el("div", "sfmenu sfend"); acct.appendChild(ab); acct.appendChild(am);
     var bellWrap = orig.querySelector("#spotfixBell"); bellWrap = bellWrap && bellWrap.parentNode;
@@ -338,6 +338,7 @@
     helpA.setAttribute("aria-label", L("Help and user manual", "المساعدة ودليل المستخدم")); helpA.setAttribute("data-tip", L("Help", "المساعدة")); helpA.hidden = !known;
     if (/^\/__review\/docs$/.test(path())) helpA.setAttribute("aria-current", "page"); else helpA.removeAttribute("aria-current");
     var sk = hd && hd.querySelector(".sfskip"); if (sk) sk.textContent = L("Skip to content", "انتقل إلى المحتوى");
+    var hh = document.querySelector("[data-home]"); if (hh) hh.title = L("Home", "الرئيسية");
     if (pageLang) { t = (pageLang.textContent || "").trim(); langB.querySelector(".sflbl").textContent = t || (ar() ? "English" : "عربي"); langB.querySelector(".sflbl").setAttribute("lang", /[؀-ۿ]/.test(t) ? "ar" : "en"); langB.setAttribute("aria-label", ar() ? "Switch the language to English" : "التبديل إلى العربية"); }
     var bb = document.getElementById("spotfixBell"); if (bb) { bb.setAttribute("data-tip", L("Alerts", "التنبيهات")); }
     // account

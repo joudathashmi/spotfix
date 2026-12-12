@@ -502,3 +502,5 @@ html body>header.sfh .sfsdiv{height:1px;background:var(--line);margin:8px 4px}
 html{scroll-padding-top:calc(var(--sfh,100px) + 12px)}
 /* anything marked hidden stays hidden, whatever display a rule above gives it */
 html body [hidden]{display:none!important}
+/* a field that follows its own text (dir=auto) reads right to left while it is empty in the Arabic edition, so its Arabic placeholder is in order; typed text then sets the direction */
+html[dir=rtl] body :is(input,textarea)[dir=auto]:placeholder-shown{direction:rtl}
