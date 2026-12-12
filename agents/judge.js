@@ -64,7 +64,7 @@ Answer with one JSON object only: {"score":0-10,"verdict":"one sentence","proble
 At most 5 problems.`;
 async function personaReview(ai, persona, pk) {
   // The role's skills: what an expert in this role checks, so the review is done with that expertise.
-  const skills = SK.forRole(persona), sk = skills.length ? 'Your professional skills; use them to judge:\n' + SK.brief(skills, 2200) + '\n' : '';
+  const skills = SK.forRole(persona), sk = skills.length ? 'Your professional skills; use them to judge:\n' + SK.brief(skills, 3600) + '\n' : '';
   const sys = PERSONA.replace(/\{ROLE\}/g, persona.name).replace('{GOALS}', (persona.goals || []).join('; ')).replace('{SKILLS}', () => sk).replace('{RUBRIC}', (persona.rubric || []).map((q, i) => (i + 1) + '. ' + q).join('\n'));
   const raw = await llm.chat(ai, { system: sys, text: 'Page: ' + pk.url + '\nLanguage: ' + (pk.lang || '') + '\nHeadings: ' + pk.heads.join(' | ') + '\n--- TEXT ---\n' + pk.text.slice(0, 5000), image: ai.vision === false ? null : pk.shot, maxTokens: 1500, task: 'persona review: ' + persona.name });
   const j = llm.parseJson(raw) || {};

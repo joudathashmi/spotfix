@@ -272,3 +272,13 @@ SFI18N.add({
 "Defect Reproduction": "إعادة إنتاج الأخطاء", "Turns every problem into exact steps a developer can repeat.": "يحوّل كل مشكلة إلى خطوات دقيقة يستطيع المطوّر تكرارها.",
 "HTML And HTTP Hygiene": "سلامة HTML وHTTP", "Clean markup and correct server answers.": "ترميز نظيف واستجابات خادم صحيحة."
 });
+// Finance skills added from the finance skill pack, and the Internal Auditor role.
+SFI18N.add({
+"Accruals And Revenue Recognition (IFRS 15)": "الاستحقاقات والاعتراف بالإيراد (المعيار الدولي للتقرير المالي 15)", "Income and costs land in the period they belong to.": "تُسجَّل الإيرادات والتكاليف في الفترة التي تخصها.",
+"Budget Versus Actual": "الفعلي مقابل الموازنة", "Variances against budget are worked out, labelled and explained the right way.": "تُحسب الانحرافات عن الموازنة وتُوصف وتُشرح بالطريقة الصحيحة.",
+"Controls Testing": "اختبار الضوابط", "Tests a control the way an auditor would and keeps the evidence.": "يختبر الضابط كما يفعل المدقق ويحتفظ بالدليل.",
+"Journal Anomaly Review": "مراجعة القيود غير المعتادة", "Spots entries that deserve a second look.": "يكتشف القيود التي تستحق نظرة ثانية.",
+"Internal Auditor": "المدقق الداخلي",
+"Looks at the system the way an internal auditor would: every number traceable to its documents, controls that hold, and evidence for each.": "ينظر إلى النظام كما يفعل المدقق الداخلي: كل رقم يمكن تتبعه إلى مستنداته، وضوابط تصمد، ودليل على كل منها.",
+"Can we rely on these numbers and the controls behind them?": "هل يمكننا الاعتماد على هذه الأرقام والضوابط التي تقف خلفها؟", "Internal audit and the audit committee": "التدقيق الداخلي ولجنة المراجعة"
+});

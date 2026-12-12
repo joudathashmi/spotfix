@@ -3,11 +3,13 @@
 // A role's skills go into the AI instructions for its page reviews and its tasks (only the skills a task uses),
 // and are shown on the role's card, in the live view and in the reports.
 // Custom roles can use any of these and add their own (name, one-line summary, what to check).
+// Several finance checks (normal balances, bank reconciliation, close, variance analysis, controls testing, journal anomalies)
+// draw on the finance-super-skill pack (get-zeked, MIT), rewritten for IFRS as endorsed by SOCPA and Saudi practice.
 
 const SKILLS = [
   // ----- accounting -----
   { id: 'double-entry', name: 'Double-Entry Bookkeeping', area: 'Accounting', summary: 'Every entry has equal debits and credits, and the books stay in balance.',
-    checks: ['Debits equal credits on every journal entry; an entry that does not balance must be refused.', 'Total debits equal total credits in the trial balance for any period.', 'Each line goes to a real account in the chart of accounts.', 'A posted entry is corrected by a reversing entry, never by editing or deleting it.'],
+    checks: ['Debits equal credits on every journal entry; an entry that does not balance must be refused.', 'Total debits equal total credits in the trial balance for any period.', 'Each line goes to a real account in the chart of accounts.', 'A posted entry is corrected by a reversing entry, never by editing or deleting it.', 'Assets and expenses carry debit balances; liabilities, equity and income carry credit balances; a balance on the wrong side needs explaining.'],
     tasks: ['journal-balanced', 'journal-unbalanced', 'trial-balance'], rules: ['acct-*'] },
   { id: 'vat-ksa', name: 'Saudi VAT', area: 'Tax', summary: 'Applies the right VAT category to each line (standard 15%, zero rated, exempt) and gets the arithmetic right to the halala.',
     checks: ['The standard rate is 15%; zero-rated lines (such as exports outside the GCC) and exempt lines (such as residential rent) carry no VAT.', 'Line VAT is the line amount before VAT times the rate, rounded to two decimals; the invoice VAT is the sum of the lines.', 'Subtotal before VAT plus VAT equals the total with VAT, in SAR.', 'Zero-rated and exempt lines show their category, not just 0%.'],
@@ -19,8 +21,11 @@ const SKILLS = [
     checks: ['A part payment lowers the balance due by exactly the amount paid.', 'Amount paid plus balance due equals the invoice total.', 'Payments without an invoice, and overpayments, stay visible as customer credit.'],
     tasks: ['payment'], rules: ['acct-*'] },
   { id: 'reconciliation', name: 'Reconciliation', area: 'Accounting', summary: 'Proves that sub-ledgers and reports agree with the general ledger.',
-    checks: ['The receivables aging total equals the accounts receivable balance in the trial balance.', 'Sub-ledger totals (receivables, payables, VAT) equal their control accounts for the same date.', 'Differences are explained to the halala, not rounded away.'],
+    checks: ['The receivables aging total equals the accounts receivable balance in the trial balance.', 'Sub-ledger totals (receivables, payables, VAT) equal their control accounts for the same date.', 'Differences are explained to the halala, not rounded away.', 'Bank reconciliation: the book and bank balances agree once timing items (deposits in transit, cheques not yet cleared), bank charges and errors are listed.', 'Reconciling items older than 90 days are investigated, not carried forward.'],
     tasks: ['ar-ties', 'vat-ties'], rules: ['acct-*'] },
+  { id: 'accruals-revenue', name: 'Accruals And Revenue Recognition (IFRS 15)', area: 'Accounting', summary: 'Income and costs land in the period they belong to.',
+    checks: ['Revenue is recognised when control of the goods or service passes to the customer (IFRS 15), not when cash arrives.', 'Cash received before delivery is deferred revenue, a liability, until it is earned.', 'Costs incurred but not yet invoiced are accrued at period end, and usually reversed at the start of the next period.', 'Prepaid costs are an asset expensed over the months they cover; fixed assets are depreciated over their useful life.'],
+    tasks: [], rules: ['acct-*'] },
   { id: 'document-control', name: 'Document Control', area: 'Accounting', summary: 'Every document shows its state clearly and posted documents are protected.',
     checks: ['It is always clear whether a document is draft, posted, paid or cancelled.', 'Drafts can be changed; posted documents cannot, only reversed or corrected by a note.', 'Document numbers are unique and follow one sequence.', 'Amounts show their currency and two decimals.'],
     tasks: ['edit-posted', 'delete-posted'], rules: ['acct-*'] },
@@ -32,14 +37,23 @@ const SKILLS = [
     checks: ['The person who creates an entry cannot approve it.', 'Viewers and executives can see figures but cannot post.', 'Approvals, period close and user rights are limited to named roles.'],
     tasks: ['self-approve', 'read-only'], rules: ['acct-*', 'task-*'] },
   { id: 'period-close', name: 'Period Close', area: 'Controls', summary: 'Closed periods stay closed: nothing can be posted, changed or deleted in them.',
-    checks: ['Posting with a date in a closed period is refused with a clear message.', 'Reopening a period needs a separate, recorded authorization.', 'Back-dated entries in open periods are visible in the reports.'],
+    checks: ['Posting with a date in a closed period is refused with a clear message.', 'Reopening a period needs a separate, recorded authorization.', 'Back-dated entries in open periods are visible in the reports.', 'Sub-ledgers (receivables, payables, inventory, fixed assets) close before the general ledger, after accruals, depreciation and prepaid costs are posted.', 'A common target is closing within 10 working days, with every reconciliation signed off.'],
     tasks: ['closed-period'], rules: ['acct-*', 'task-*'] },
+  { id: 'controls-testing', name: 'Controls Testing', area: 'Controls', summary: 'Tests a control the way an auditor would and keeps the evidence.',
+    checks: ['A control is tested by trying to get past it; the system\'s own message or screen is kept as evidence.', 'An automated control can be tested with one to three tries when the system\'s general controls are sound; a manual control that runs daily needs a sample of about 25 items or more.', 'Each failure is rated: a control deficiency, a significant deficiency or a material weakness.', 'A common materiality benchmark is 5% of profit before tax.'],
+    tasks: ['self-approve', 'closed-period', 'delete-posted', 'audit-trail', 'read-only'], rules: ['acct-control', 'task-*'] },
+  { id: 'journal-anomalies', name: 'Journal Anomaly Review', area: 'Controls', summary: 'Spots entries that deserve a second look.',
+    checks: ['Round amounts, amounts just below an approval limit, and the same amount posted twice.', 'Entries posted at weekends, at night or just after a period closed.', 'Manual entries to revenue, cash or suspense accounts with a vague description.', 'First digits of many amounts that stray far from Benford\'s law.'],
+    tasks: [], rules: ['acct-*'] },
   { id: 'audit-trail', name: 'Audit Trail', area: 'Controls', summary: 'Every change can be traced: who did what, when, and what it was before.',
     checks: ['Each posted entry records the user and the date and time.', 'Edits and reversals keep the original values visible.', 'Posted entries are reversed, never deleted.', 'A report figure can be traced to the documents behind it.'],
     tasks: ['audit-trail', 'delete-posted', 'drill-down'], rules: ['acct-*', 'task-*'] },
   { id: 'investor-figures', name: 'Investor-Grade Figures', area: 'Finance Leadership', summary: 'Figures shown to investors are consistent, dated, sourced and in clear units.',
     checks: ['The same figure is the same on every page.', 'Each figure has a date and a source.', 'Currency and units are explicit (SAR or USD; millions or billions).', 'Nothing contradicts the official statistics or overstates results.'],
     tasks: [], rules: ['claim-*', 'ai-claim*'] },
+  { id: 'variance-analysis', name: 'Budget Versus Actual', area: 'Finance Leadership', summary: 'Variances against budget are worked out, labelled and explained the right way.',
+    checks: ['Variance is actual minus budget; the percentage is the variance divided by budget.', 'Income above budget is favourable; costs above budget are unfavourable.', 'A revenue variance splits into volume, price and mix effects that add up to the total.', 'Variances above a set threshold (an amount or a share of budget) carry an explanation.'],
+    tasks: [], rules: [] },
   // ----- tax -----
   { id: 'zatca-qr', name: 'ZATCA QR Code', area: 'Tax', summary: 'Reads the invoice QR code tag by tag and checks that it matches the invoice.',
     checks: ['Tags 1 to 5 hold the seller name, seller VAT number, time stamp, total with VAT and VAT total, each equal to what the invoice shows.', 'Phase 2 adds the invoice hash, the signature and the public key (tags 6 to 9).', 'The QR code can be scanned on screen and on the printed invoice.'],
@@ -55,7 +69,7 @@ const SKILLS = [
     checks: ['Dashboard revenue, profit, cash and receivables equal the reports they come from.', 'Each dashboard figure states its period.', 'A figure opens the transactions behind it.'],
     tasks: ['dashboard-ties', 'drill-down'], rules: ['acct-wrong'] },
   { id: 'business-health', name: 'Business Health', area: 'Management', summary: 'Reads the health of the business from the numbers: margin, cash, collection, concentration and cost growth.',
-    checks: ['Net margin is net profit divided by revenue.', 'Current ratio is current assets divided by current liabilities.', 'Days to collect is receivables divided by revenue, times the days in the period.', 'Customer concentration is the largest customer revenue divided by total revenue.', 'Costs growing faster than revenue is a warning sign.'],
+    checks: ['Net margin is net profit divided by revenue.', 'Current ratio is current assets divided by current liabilities.', 'Days to collect is receivables divided by revenue, times the days in the period.', 'Customer concentration is the largest customer revenue divided by total revenue.', 'Costs growing faster than revenue is a warning sign.', 'Quick ratio is current assets minus inventory, divided by current liabilities.', 'Debt to equity, and interest cover (operating profit divided by interest), show how much the business leans on debt.'],
     tasks: ['business-health'], rules: ['biz-risk'] },
   { id: 'growth-math', name: 'Growth Calculations', area: 'Management', summary: 'Growth percentages are worked out the right way round.',
     checks: ['Growth is (this period minus the previous period) divided by the previous period.', 'A fall is negative growth; growth from zero cannot be shown as a percentage.', 'Both periods have the same length and are labelled.'],
@@ -115,9 +129,10 @@ const SKILLS = [
 // Which skills each built-in role has.
 const ROLE_SKILLS = {
   accountant: ['double-entry', 'vat-ksa', 'zatca-einvoice', 'receivables', 'reconciliation', 'document-control'],
-  cfo: ['financial-statements', 'segregation-of-duties', 'period-close', 'audit-trail', 'investor-figures'],
+  cfo: ['financial-statements', 'accruals-revenue', 'variance-analysis', 'segregation-of-duties', 'period-close', 'audit-trail', 'controls-testing', 'investor-figures'],
+  auditor: ['controls-testing', 'audit-trail', 'segregation-of-duties', 'period-close', 'journal-anomalies', 'reconciliation'],
   tax: ['vat-ksa', 'zatca-einvoice', 'zatca-qr', 'credit-debit-notes', 'vat-return'],
-  ceo: ['management-reporting', 'business-health', 'growth-math', 'segregation-of-duties', 'executive-credibility'],
+  ceo: ['management-reporting', 'business-health', 'growth-math', 'variance-analysis', 'segregation-of-duties', 'executive-credibility'],
   cto: ['web-performance', 'reliability', 'secure-configuration'],
   cdo: ['data-accuracy', 'data-governance', 'pdpl-privacy'],
   security: ['secure-configuration', 'exposure', 'pdpl-privacy', 'nca-ecc'],
