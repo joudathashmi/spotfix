@@ -7,6 +7,8 @@
 <link rel="apple-touch-icon" href="/__review/apple-touch-icon.png">
 <title>AI Agents | Spotfix</title>
 <style>
+/* Small print stays readable: at least 11.5 px wherever no rule sets its size. */
+small{font-size:max(11.5px,.85em)}
 :root{--bg:#f6f7f9;--panel:#fff;--ink:#0b1220;--muted:#5b6475;--line:#e3e7ef;--accent:#1a3cff;--red:#b42318;--crit:#9b1c12;--high:#a24a00;--med:#7a5d00;--low:#3c4a5c;--ok:#12805c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",Inter,Arial,Tahoma,sans-serif}
@@ -90,7 +92,7 @@ main{max-width:1320px;margin:0 auto;padding:18px}
 .lr:hover{background:#f3f5fa}.lr[aria-pressed=true]{background:#eef2ff;box-shadow:inset 0 0 0 1px var(--accent)}
 .lr .ic{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:7px;background:#f1f4fa;font-size:14px}
 .lr .nm{font-weight:650;font-size:13px;flex:1;line-height:1.15}
-.lr .nm small{display:block;color:var(--muted);font-weight:600;font-size:10.5px}
+.lr .nm small{display:block;color:var(--muted);font-weight:600;font-size:11px}
 .lr .ct{flex:none;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:800;background:#eef1f6;color:var(--muted)}
 .lr .ct.has{background:#fde8e4;color:var(--red)}
 .lr.allrow{border-bottom:1px solid var(--line);border-radius:9px 9px 0 0;margin-bottom:4px}
@@ -398,6 +400,16 @@ html body .sb .books select{min-width:320px;background:rgba(255,255,255,.06)!imp
 .mdl h2{margin:0 0 4px;font-size:18px}.mdl .sub{color:var(--muted);margin:0 0 12px;font-size:13px}
 .mdl table{width:100%;border-collapse:collapse;font-size:13px}.mdl td,.mdl th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:start;vertical-align:top}
 .mdl .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.mdl .g2 .full{grid-column:1/-1}
+@media (max-width:640px){.mdl{padding:16px 14px}.mdl .g2{grid-template-columns:minmax(0,1fr)}.mdl select,.mdl input,.mdl textarea{max-width:100%}
+  .mdl table.stack,.mdl table.stack tbody,.mdl table.stack tr,.mdl table.stack td{display:block;width:auto!important}.mdl table.stack thead{display:none}
+  .mdl table.stack tr{border-bottom:1px solid var(--line);padding:8px 0}.mdl table.stack td{border:0!important;padding:2px 0;text-align:start}.mdl table.stack td.c4,.mdl table.stack td:last-child{white-space:normal!important;padding-top:6px}
+  .skarea td.c4{text-align:start}.mdl .acts{flex-wrap:wrap}
+  .vt.bk thead{display:none}.vt.bk,.vt.bk tbody,.vt.bk tr,.vt.bk td{display:block;width:auto}
+  .vt.bk tr{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;padding:8px 10px;background:#fff}
+  .vt.bk td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border:0;padding:2px 0;text-align:end;overflow-wrap:anywhere}
+  .vt.bk td::before{content:attr(data-l);color:var(--muted);font-size:12px;font-weight:600;text-align:start;flex:none}
+  .vt.bk td.lead{display:block;text-align:start;font-weight:600;padding-bottom:4px;color:var(--ink)}.vt.bk td.lead::before{content:none}.vt.bk td.blk{display:block;text-align:start}.vt.bk td.blk::before{display:block;margin-bottom:2px}
+  .crumbs a,.where a{display:inline-block;padding:3px 0}}
 .mdl label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:6px 0 3px}
 .mdl .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .cap{font-size:12px}.cap b{font-weight:700}.cap .y{color:var(--ok)}.cap .n{color:var(--red)}
@@ -785,7 +797,7 @@ function keysModal(){api("/keys").then(function(j){
 $("sbPMgr").onclick=personasModal;
 function personasModal(){sbLoadPersonas().then(function(){var j=state.personas;
   modal('<h2>Personas</h2><p class="sub">Each persona tests the product the way that role would. Built-in personas can be copied and changed; custom personas appear in the Roles list.</p>'
-    +'<table><thead><tr><th>Role</th><th>Kind</th><th>What it does</th><th>Skills</th><th></th></tr></thead><tbody>'+j.builtIn.concat(j.custom).map(function(p,i){return '<tr><td><b>'+esc(p.name)+'</b>'+(p.custom?' <small>custom</small>':'')+'</td><td>'+(p.kind==="doer"?"Does tasks ("+(p.tasks||[]).length+")":"Reviews")+'</td><td><small>'+esc(p.summary||"")+'</small></td><td style="min-width:180px">'+skChips(skOf(p),6)+'</td><td style="white-space:nowrap">'+(p.custom?'<button class="btn s" data-pe="'+i+'">Edit</button> <button class="btn s d" data-pd="'+p.dbId+'">Delete</button>':'<button class="btn s" data-pe="'+i+'">View Or Copy</button>')+'</td></tr>'}).join("")+'</tbody></table>'
+    +'<table class="stack"><thead><tr><th>Role</th><th>Kind</th><th>What it does</th><th>Skills</th><th></th></tr></thead><tbody>'+j.builtIn.concat(j.custom).map(function(p,i){return '<tr><td><b>'+esc(p.name)+'</b>'+(p.custom?' <small>custom</small>':'')+'</td><td>'+(p.kind==="doer"?"Does tasks ("+(p.tasks||[]).length+")":"Reviews")+'</td><td><small>'+esc(p.summary||"")+'</small></td><td style="min-width:180px">'+skChips(skOf(p),6)+'</td><td style="white-space:nowrap">'+(p.custom?'<button class="btn s" data-pe="'+i+'">Edit</button> <button class="btn s d" data-pd="'+p.dbId+'">Delete</button>':'<button class="btn s" data-pe="'+i+'">View Or Copy</button>')+'</td></tr>'}).join("")+'</tbody></table>'
     +'<div class="acts"><button class="btn" id="pClose">Close</button><button class="btn p" id="pNew">New Persona</button></div>');
   var all=j.builtIn.concat(j.custom);
   $("pClose").onclick=closeModal;$("pNew").onclick=function(){personaEditor({name:"",kind:"reviewer",summary:"",goals:[],lenses:["content"],standards:[],rubric:[],pages:"key",tasks:[],report:{}},null)};
@@ -821,10 +833,10 @@ function skillsModal(){var j=state.personas||{},L=skLib(),areas=[];L.forEach(fun
   var R=j.roleSkills||{};
   modal('<h2>'+T("Skills")+'</h2><p class="sub">'+esc(T("A skill is a short expert playbook: what an expert in the role checks. A role's skills go into its AI instructions. Add your own skills, read one from a SKILL.md, and choose the skills of any role."))+'</p>'
     +'<div class="acts" style="justify-content:flex-start;margin:6px 0 14px"><button class="btn p" id="skNew">'+T("New Skill")+'</button><button class="btn" id="skImp">'+T("Import SKILL.md")+'</button></div>'
-    +'<h3 style="margin:6px 0">'+T("Skills By Role")+'</h3><table><thead><tr><th>'+T("Role")+'</th><th>'+T("Skills")+'</th><th></th></tr></thead><tbody>'
+    +'<h3 style="margin:6px 0">'+T("Skills By Role")+'</h3><table class="stack"><thead><tr><th>'+T("Role")+'</th><th>'+T("Skills")+'</th><th></th></tr></thead><tbody>'
     +sbAllPersonas().map(function(p,i){return '<tr><td><b>'+esc(T(p.name))+'</b>'+(p.custom?' <small class="skown">'+T("custom")+'</small>':'')+(!p.custom&&R[p.id]?' <small class="skchg">'+T("changed")+'</small>':'')+'</td><td style="min-width:260px">'+(skChips(skOf(p),8)||'<small>'+T("No skills")+'</small>')+'</td><td style="white-space:nowrap">'+(p.custom?'<small>'+T("Edit the persona to change its skills")+'</small>':'<button class="btn s" data-rk="'+esc(p.id)+'">'+T("Change")+'</button>')+'</td></tr>'}).join("")+'</tbody></table>'
     +'<h3 style="margin:16px 0 6px">'+T("Skills Library")+'</h3>'
-    +areas.map(function(a){return '<div class="skarea"><b>'+esc(T(a))+'</b><table><tbody>'+L.filter(function(k){return k.area===a}).map(function(k){var used=skRolesOf(k.id);
+    +areas.map(function(a){return '<div class="skarea"><b>'+esc(T(a))+'</b><table class="stack"><tbody>'+L.filter(function(k){return k.area===a}).map(function(k){var used=skRolesOf(k.id);
       return '<tr><td class="c1"><b dir="auto">'+esc(T(k.name))+'</b>'+(k.own?' <small class="skown">'+T(k.source&&k.source.url?"Imported":"Yours")+'</small>':'')+'</td><td><small dir="auto">'+esc(T(k.summary||""))+'</small>'+(k.own&&k.use&&k.use.length<3?'<br><small>'+T("Used in")+': '+k.use.map(function(u){return T(USE_LABEL[u]||u)}).join(SEP())+'</small>':'')+'</td><td class="c3"><small>'+(used.length?used.map(function(p){return esc(T(p.name))}).join(SEP()):T("No role"))+'</small></td><td class="c4">'
         +(k.own?'<button class="btn s" data-se="'+k.dbId+'">'+T("Edit")+'</button> <button class="btn s d" data-sd="'+k.dbId+'">'+T("Delete")+'</button>':'<button class="btn s" data-sc="'+esc(k.id)+'">'+T("Copy")+'</button>')+'</td></tr>'}).join("")+'</tbody></table></div>'}).join("")
     +'<div class="acts"><button class="btn" id="skClose">'+T("Close")+'</button></div>');
@@ -872,11 +884,11 @@ function sbBooksHtml(B){var S=B.summary||{},T2=(B.tie||{}).checks||[],shown=T2.f
   var h='<p class="phase">'+esc(T("Super Bot prepared a {v} month in the test system: {c} of {n} documents created. {p} of {k} report figures moved by exactly what was posted; {f} did not.",{v:T(B.volume||"full"),c:S.created||0,n:S.planned||0,p:S.tiesPassed||0,k:shown.length,f:S.tiesFailed||0}))
     +(B.shared?' '+esc(T("This is a shared demo: other people's work during the run can also move company totals, so a difference there is a lead to check, not proof on its own. Each document's own figures are exact.")):'')+'</p>';
   if((B.gaps||[]).length||(B.notes||[]).length)h+='<div class="bkcap" style="margin:8px 0">'+(B.gaps||[]).concat(B.notes||[]).map(function(g){return '<div dir="auto">'+esc(g)+'</div>'}).join("")+'</div>';
-  h+='<h4 style="margin:12px 0 4px">'+esc(T("Did Each Report Move By What Was Posted?"))+'</h4><table class="vt"><thead><tr><th>'+esc(T("Figure"))+'</th><th>'+esc(T("Before"))+'</th><th>'+esc(T("After"))+'</th><th>'+esc(T("Moved"))+'</th><th>'+esc(T("Should have moved"))+'</th><th>'+esc(T("Result"))+'</th><th>'+esc(T("Checked By"))+'</th></tr></thead><tbody>'
-    +T2.map(function(c){return '<tr><td dir="auto">'+esc(T(c.name))+(c.ref?'<br><small>'+esc(T(c.ref))+'</small>':'')+'</td><td>'+esc(c.before)+'</td><td>'+esc(c.after)+'</td><td>'+esc(c.moved)+'</td><td>'+esc(c.expected)+'</td><td><span class="vs '+(c.pass===true?"verified":c.pass===false?"conflict":"unverified")+'">'+esc(T(c.pass===true?"Ties out":c.pass===false?"Differs":"Not shown"))+'</span></td><td><small>'+esc(T(c.byName||""))+'</small></td></tr>'}).join("")+'</tbody></table>';
-  h+='<h4 style="margin:14px 0 4px">'+esc(T("Documents Created"))+'</h4><table class="vt"><thead><tr><th>'+esc(T("Document"))+'</th><th>'+esc(T("With"))+'</th><th>'+esc(T("Number"))+'</th><th>'+esc(T("Amount"))+'</th><th>'+esc(T("Result"))+'</th></tr></thead><tbody>'
+  h+='<h4 style="margin:12px 0 4px">'+esc(T("Did Each Report Move By What Was Posted?"))+'</h4><table class="vt bk"><thead><tr><th>'+esc(T("Figure"))+'</th><th>'+esc(T("Before"))+'</th><th>'+esc(T("After"))+'</th><th>'+esc(T("Moved"))+'</th><th>'+esc(T("Should have moved"))+'</th><th>'+esc(T("Result"))+'</th><th>'+esc(T("Checked By"))+'</th></tr></thead><tbody>'
+    +T2.map(function(c){var dl=function(k){return ' data-l="'+esc(T(k))+'"'};return '<tr><td class="lead" dir="auto">'+esc(T(c.name))+(c.ref?'<br><small>'+esc(T(c.ref))+'</small>':'')+'</td><td'+dl("Before")+'>'+esc(c.before)+'</td><td'+dl("After")+'>'+esc(c.after)+'</td><td'+dl("Moved")+'>'+esc(c.moved)+'</td><td'+dl("Should have moved")+'>'+esc(c.expected)+'</td><td'+dl("Result")+'><span class="vs '+(c.pass===true?"verified":c.pass===false?"conflict":"unverified")+'">'+esc(T(c.pass===true?"Ties out":c.pass===false?"Differs":"Not shown"))+'</span></td><td data-l="'+esc(T("Checked By"))+'"><small>'+esc(T(c.byName||""))+'</small></td></tr>'}).join("")+'</tbody></table>';
+  h+='<h4 style="margin:14px 0 4px">'+esc(T("Documents Created"))+'</h4><table class="vt bk"><thead><tr><th>'+esc(T("Document"))+'</th><th>'+esc(T("With"))+'</th><th>'+esc(T("Number"))+'</th><th>'+esc(T("Amount"))+'</th><th>'+esc(T("Result"))+'</th></tr></thead><tbody>'
     +(B.docs||[]).map(function(d){var bad=(d.checks||[]).filter(function(c){return !c.pass});
-      return '<tr><td>'+esc(T(BKTYPE[d.type]||d.type))+' '+esc(d.label.replace(/^.* (\d+)$/,"$1"))+'</td><td dir="auto">'+esc(d.customer||d.vendor||d.description||"")+'</td><td dir="ltr">'+esc(d.number||"")+'</td><td>'+esc(amtOf(d))+'</td><td>'
+      return '<tr><td class="lead">'+esc(T(BKTYPE[d.type]||d.type))+' '+esc(d.label.replace(/^.* (\d+)$/,"$1"))+'</td><td dir="auto" data-l="'+esc(T("With"))+'">'+esc(d.customer||d.vendor||d.description||"")+'</td><td data-l="'+esc(T("Number"))+'"><span dir="ltr">'+esc(d.number||"")+'</span></td><td data-l="'+esc(T("Amount"))+'">'+esc(amtOf(d))+'</td><td class="blk" data-l="'+esc(T("Result"))+'">'
         +(d.status==="created"?(bad.length?'<span class="vs conflict">'+esc(T("Wrong figures"))+'</span><br><small dir="auto">'+esc(bad.map(function(c){return T("{n}: expected {e}, shown {a}",{n:c.name,e:c.expected,a:c.actual})}).join("; "))+'</small>':'<span class="vs verified">'+esc(T("Created, figures right"))+'</span>')
           :'<span class="vs unverified">'+esc(T(d.status==="failed"?"Not created":"Skipped"))+'</span><br><small dir="auto">'+esc(d.note||"")+'</small>'+((d.trail||[]).length?'<details><summary>'+esc(T("Last steps"))+'</summary><small dir="auto">'+d.trail.map(esc).join("<br>")+'</small></details>':''))+'</td></tr>'}).join("")+'</tbody></table>';
   return h}
