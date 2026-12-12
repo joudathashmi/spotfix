@@ -65,7 +65,15 @@ http.createServer((req, res) => {
     const scr = parseScreen(user.slice(user.indexOf('CURRENT SCREEN:')));
     let a; try { a = decide(goal, hist, scr); } catch (e) { a = { action: 'fail', reason: 'scripted AI error: ' + e.message }; }
     calls.push({ url: scr.url, controls: scr.controls.length, action: a });
+    // MESSY=1 answers the way real models sometimes do: several actions at once, wrapped, with prose, or not usable at all (once, then plainly when asked again).
+    let content = JSON.stringify(a);
+    if (process.env.MESSY) { const k = calls.length % 6, retry = /COULD NOT BE USED/.test(user);
+      if (k === 1) content = JSON.stringify([a, { action: 'wait', why: 'then wait' }]);
+      else if (k === 2) content = 'Next I will act on the screen.\n' + JSON.stringify(a) + '\n' + JSON.stringify({ action: 'wait' });
+      else if (k === 3) content = JSON.stringify({ next_action: Object.assign({}, a, { action: undefined, type: a.action }), why: 'wrapped' });
+      else if (k === 4 && !retry) content = 'I think the best next step is to continue with the form.';
+      else if (k === 5) content = '```json\n' + JSON.stringify(a) + '\n```'; }
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(a) } }], usage: { prompt_tokens: Math.ceil(user.length / 4), completion_tokens: 40 } }));
+    res.end(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: Math.ceil(user.length / 4), completion_tokens: 40 } }));
   });
 }).listen(PORT, () => console.log('scripted AI on ' + PORT));

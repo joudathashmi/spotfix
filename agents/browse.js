@@ -254,30 +254,90 @@ async function choose(page, loc, value) {
   await page.locator('[data-sb-pick="1"]').first().click({ timeout: 8000 });
 }
 
+// ----- reading the AI's answer -----
+// Models do not always answer with exactly one JSON object: some send several actions at once, wrap the action in another object,
+// use other key names, or add prose. The first usable action is taken from whatever was sent.
+const ACTIONS = ['click', 'fill', 'select', 'check', 'press', 'goto', 'scroll', 'more', 'wait', 'done', 'fail'];
+function jsonValues(s) {
+  const out = []; let depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { if (depth > 0) inStr = true; continue; }
+    if (c === '{' || c === '[') { if (depth === 0) start = i; depth++; }
+    else if ((c === '}' || c === ']') && depth > 0) { depth--; if (depth === 0 && start >= 0) { try { out.push(JSON.parse(s.slice(start, i + 1))); } catch {} start = -1; } }
+  }
+  return out;
+}
+function normAction(o) {
+  if (!o || typeof o !== 'object') return null;
+  if (Array.isArray(o)) { for (const x of o) { const a = normAction(x); if (a) return a; } return null; }
+  for (const k of ['next_action', 'nextAction', 'action', 'step', 'next']) if (o[k] && typeof o[k] === 'object') { const a = normAction(o[k]); if (a) return Object.assign({ why: o.why }, a); }
+  if (Array.isArray(o.actions)) return normAction(o.actions);
+  const act = String(o.action || o.type || o.command || o.op || '').toLowerCase().trim();
+  if (!ACTIONS.includes(act)) return null;
+  const a = Object.assign({}, o, { action: act });
+  if (a.id == null) a.id = o.element != null ? o.element : o.target != null ? o.target : o.control != null ? o.control : o.ref;
+  if (typeof a.id === 'string') { const m = /\d+/.exec(a.id); if (m) a.id = +m[0]; }
+  if (a.value == null && (act === 'fill' || act === 'select')) a.value = o.text != null ? o.text : o.option;
+  if (act === 'goto' && !a.url) a.url = o.href || o.value;
+  if (act === 'press' && !a.key) a.key = o.value;
+  return a;
+}
+const readAction = raw => { for (const v of jsonValues(String(raw || ''))) { const a = normAction(v); if (a) return a; } return null; };
+
+// One step in plain words, for the live view and reports.
+function stepText(st) {
+  if (!st) return '';
+  const q = t => '"' + String(t || '').slice(0, 70) + '"', l = st.label ? q(st.label.replace(/ \(row: .*$/, '')) : '';
+  const t = { click: 'Clicked ' + (l || 'on the page'), fill: 'Typed ' + q(st.value) + (l ? ' in ' + l : ''), select: 'Chose ' + q(st.value) + (l ? ' in ' + l : ''), check: 'Ticked ' + l, press: 'Pressed ' + (st.label || 'Enter'),
+    goto: 'Opened ' + (st.label || 'a page'), scroll: 'Scrolled ' + (st.label || 'down'), more: 'Read the next part of the page', wait: 'Waited for the page', done: 'Finished and read the results', fail: 'Stopped: the task cannot be done', unreadable: 'Could not read the AI answer' }[st.action] || st.action;
+  return t + (st.error ? ' (did not work)' : '');
+}
+
 // Perform one task. Returns { status: 'done'|'failed'|'stopped', result, note, steps:[...], shots:{first,last} }.
 async function perform(page, cfg, task, opts = {}) {
   const st0 = track(page);
   const D = task.data || {};
   const goal = fill(task.goal, D) + (task.read && task.read.length ? '\nValues to read and return in result: ' + task.read.join(', ') + '.' : '') +
     (task.hint ? '\nHow to do this in ' + (task.system || 'this system') + ': ' + fill(task.hint, D) : '') + (task.general ? '\nAbout ' + (task.system || 'this system') + ': ' + fill(task.general, D) : '');
-  const steps = [], maxSteps = opts.maxSteps || 25; let first = null, last = null, lastSig = '', same = 0, offset = 0;
+  const steps = [], maxSteps = opts.maxSteps || 25; let first = null, last = null, lastSig = '', same = 0, offset = 0, unread = 0;
   await settle(page, 10000);
   for (let i = 0; i < maxSteps; i++) {
     if (opts.stop && opts.stop()) return { status: 'stopped', steps, result: null, note: 'Stopped.', shots: { first, last } };
     const s = await snapshot(page, offset); offset = s.offset || 0;
     const shot = await page.screenshot({ type: 'jpeg', quality: 60 }).catch(() => null); if (!first) first = shot; last = shot;
+    // The live view shows this screen with what was done last.
+    if (opts.onFrame && shot) { try { opts.onFrame(shot, { url: s.url, n: i + 1, last: steps[steps.length - 1] || null }); } catch {} }
     const history = steps.slice(-12).map((st, k) => (k + 1) + '. ' + st.action + (st.label ? ' "' + st.label + '"' : '') + (st.value ? ' = "' + st.value + '"' : '') + (st.error ? ' (failed: ' + st.error + ')' : '')).join('\n');
-    let raw;
-    try { raw = await llm.chat(cfg, { system: STEP, text: 'GOAL:\n' + goal + '\n\nSTEPS SO FAR:\n' + (history || '(none)') + '\n\nCURRENT SCREEN:\n' + fmt(s, st0.dialogs.splice(0)), maxTokens: 600, task: 'persona task' }); }
-    catch (e) { return { status: 'failed', steps, result: null, note: e.message, shots: { first, last }, aiError: true }; }
-    const a = llm.parseJson(raw) || {};
+    const prompt = 'GOAL:\n' + goal + '\n\nSTEPS SO FAR:\n' + (history || '(none)') + '\n\nCURRENT SCREEN:\n' + fmt(s, st0.dialogs.splice(0));
+    let raw, a;
+    try {
+      raw = await llm.chat(cfg, { system: STEP, text: prompt, maxTokens: 700, task: 'persona task' });
+      a = readAction(raw);
+      // An answer that is not one usable action (several actions, prose, another format) is asked for again once, plainly.
+      if (!a) { raw = await llm.chat(cfg, { system: STEP, text: prompt + '\n\nYOUR LAST ANSWER COULD NOT BE USED:\n' + String(raw || '').slice(0, 400) + '\nAnswer with exactly ONE JSON object for ONE next action, for example {"action":"click","id":12,"why":"open the form"}. No other text.', maxTokens: 400, task: 'persona task' }); a = readAction(raw); }
+    } catch (e) { return { status: 'failed', steps, result: null, note: e.message, shots: { first, last }, aiError: true }; }
+    if (!a) {
+      unread++; steps.push({ n: i + 1, action: 'unreadable', id: null, label: '', value: '', why: '', url: s.url, error: 'the AI answer could not be read: ' + llm.clean(String(raw || ''), 160) });
+      if (unread >= 3) return { status: 'failed', steps, result: null, note: 'The AI gave three answers in a row that were not a usable action (last: ' + llm.clean(String(raw || ''), 160) + ').', shots: { first, last } };
+      continue;
+    }
+    unread = 0;
     const item = s.items.find(x => x.id === +a.id);
-    const st = { n: i + 1, action: String(a.action || ''), id: a.id, label: item ? item.label + (item.row ? ' (row: ' + item.row.slice(0, 40) + ')' : '') : '', value: a.action === 'fill' || a.action === 'select' ? llm.clean(String(a.value || ''), 200) : '', why: llm.clean(a.why || '', 160), url: s.url };
+    let label = item ? item.label + (item.row ? ' (row: ' + item.row.slice(0, 40) + ')' : '') : '';
+    if (!label && a.action === 'goto') { try { const u = new URL(String(a.url || ''), s.url); label = u.pathname + u.search; } catch { label = String(a.url || '').slice(0, 120); } }
+    if (!label && a.action === 'scroll') label = /up/i.test(String(a.direction || '')) ? 'up' : 'down';
+    if (!label && a.action === 'press') label = String(a.key || 'Enter');
+    const st = { n: i + 1, action: String(a.action || ''), id: a.id, label, value: a.action === 'fill' || a.action === 'select' ? llm.clean(String(a.value == null ? '' : a.value), 200) : '', why: llm.clean(a.why || '', 160), url: s.url };
     steps.push(st);
+    if (opts.onStep) { try { opts.onStep(st); } catch {} }
     if (a.action === 'done') return { status: 'done', steps, result: a.result || {}, note: llm.clean(a.note || '', 400), shots: { first, last } };
-    if (a.action === 'fail') return { status: 'failed', steps, result: null, note: llm.clean(a.reason || '', 400), shots: { first, last } };
-    const sig = a.action + '|' + a.id + '|' + a.value + '|' + (a.action === 'more' ? offset : ''); same = sig === lastSig ? same + 1 : 0; lastSig = sig;
-    if (same >= 3) return { status: 'failed', steps, result: null, note: 'The same action was repeated without progress: ' + st.action + ' "' + st.label + '".', shots: { first, last } };
+    if (a.action === 'fail') return { status: 'failed', steps, result: null, note: llm.clean(a.reason || a.note || '', 400), shots: { first, last } };
+    // The same action again and again without anything changing ends the task. Scrolling and reading on may repeat more.
+    const sig = a.action + '|' + a.id + '|' + a.value + '|' + (a.action === 'goto' ? label : '') + '|' + (a.action === 'more' ? offset : '') + '|' + (a.action === 'scroll' ? label : '');
+    same = sig === lastSig ? same + 1 : 0; lastSig = sig;
+    if (same >= (['scroll', 'more'].includes(a.action) ? 6 : 3)) return { status: 'failed', steps, result: null, note: 'The same action was repeated without progress: ' + st.action + (st.label ? ' "' + st.label + '"' : '') + '.', shots: { first, last } };
     if (a.action === 'more') { if (s.offset + s.text.length >= s.textLength) st.error = 'already at the end of the page text'; else offset = s.offset + s.text.length; continue; }
     offset = 0;
     try {
@@ -288,7 +348,7 @@ async function perform(page, cfg, task, opts = {}) {
       else if (a.action === 'select') await choose(page, loc, a.value);
       else if (a.action === 'check') await loc.check({ timeout: 8000 }).catch(() => loc.click({ timeout: 8000 }));
       else if (a.action === 'press') await page.keyboard.press(String(a.key || 'Enter'));
-      else if (a.action === 'goto') { const u = new URL(String(a.url), s.url); if (opts.origin && u.origin !== opts.origin) throw new Error('only the test environment can be opened'); await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 }); }
+      else if (a.action === 'goto') { const u = new URL(String(a.url), s.url); if (opts.origin && u.origin !== opts.origin) throw new Error('only the test environment can be opened'); const r = await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 }); if (r && r.status() >= 400) st.error = 'the page answered ' + r.status() + ' (it may not exist; use the menu instead)'; }
       else if (a.action === 'scroll') {
         // Scroll the content area, not the menu (many apps scroll an inner panel rather than the window).
         const box = await page.locator('main, [role=main]').first().boundingBox().catch(() => null), vp = page.viewportSize() || { width: 1366, height: 900 };
@@ -296,11 +356,10 @@ async function perform(page, cfg, task, opts = {}) {
         await page.mouse.wheel(0, /up/i.test(String(a.direction || '')) ? -700 : 700);
       }
       else if (a.action === 'wait') await page.waitForTimeout(2000);
-      else throw new Error('unknown action "' + a.action + '"');
     } catch (e) { st.error = String(e.message || e).split('\n')[0].slice(0, 220); }
     await settle(page, 10000);
   }
   return { status: 'failed', steps, result: null, note: 'The task was not finished within ' + maxSteps + ' steps.', shots: { first, last } };
 }
 
-module.exports = { login, perform, snapshot, settle, fill, isoDate, STEP, SNAPSHOT, fmt };
+module.exports = { login, perform, snapshot, settle, fill, isoDate, STEP, SNAPSHOT, fmt, readAction, stepText };

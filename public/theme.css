@@ -58,7 +58,7 @@ html body .btn.s{min-height:var(--h-s)!important;padding:4px 10px!important;font
 html body .btn:disabled{opacity:.45}
 
 /* ---------- surfaces ---------- */
-html body .card,html body .stat,html body .kpi,html body form.card,html body a.go,html body .it,html body .retest,html body .panel,html body .sbpanel,html body .role,html body .prop,html body .rvbar,html body .lensrail,html body #live>div{
+html body .card,html body .stat,html body .kpi,html body form.card,html body a.go,html body .it,html body .retest,html body .panel,html body .sbpanel,html body .role,html body .prop,html body .rvbar,html body .lensrail{
   border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;background:var(--panel);box-shadow:var(--sh-2)!important}
 html body .card:hover,html body a.go:hover{transform:none!important}
 html body a.go:hover{border-color:var(--accent)!important}

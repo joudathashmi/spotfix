@@ -146,13 +146,23 @@ function fitTask(t, prof, base, memo) {
 
 // Run every task of the doer personas. env: { baseUrl, loginUrl, accounts: { role: {username, password} }, confirmed, profile }.
 async function runDoers(ctx) {
-  const { browser, personas, env, ai, F, stop, log, progress } = ctx, results = [];
+  const { browser, personas, env, ai, F, stop, log, progress, frame } = ctx, results = [];
   if (!env || !env.confirmed || !env.baseUrl) {
     for (const p of personas) results.push({ persona: p.id, status: 'not run', why: 'No test environment was given, or it was not confirmed as a test environment.' });
     return results;
   }
   const origin = new URL(env.baseUrl).origin, A = env.accounts || {}, base = String(env.baseUrl).replace(/\/+$/, '');
   let prof = null, setupDone = false;
+  // Live view: one card per role (tasks done, passed, failed, not applicable) and the step being done now, with the screen it was done on.
+  const live = personas.map(p => ({ id: p.id, name: p.name, total: (p.tasks || []).length, done: 0, passed: 0, failed: 0, na: 0, status: 'waiting', now: '' }));
+  const card = p => live.find(x => x.id === p.id);
+  const recent = []; // the last steps, so the live view misses none between two looks
+  const send = (current, step) => { if (step) { recent.push(step); if (recent.length > 12) recent.shift(); } if (progress) progress(current, { roles: live, step: step || null, steps: recent }); };
+  const tally = (p, tr) => { const c = card(p); if (!c || tr.setup) return; c.done++; if (tr.status === 'not applicable' || tr.status === 'not run') c.na++; else if (tr.check ? tr.check.pass : tr.status === 'done') c.passed++; else c.failed++; };
+  const hooksFor = (p, t) => ({
+    onFrame: (buf, info) => { if (frame) frame(buf, { slot: 0, url: (() => { try { const u = new URL(info.url); return u.pathname + u.search; } catch { return ''; } })(), vp: 'Desktop', lang: 'EN', role: p.name, action: p.name + ' · ' + t.name + (info.last ? ' · step ' + info.last.n + ': ' + browse.stepText(info.last) : '') }); },
+    onStep: st => send(p.name + ': ' + t.name, { role: p.name, roleId: p.id, task: t.name, n: st.n, text: browse.stepText(st), at: Date.now() }),
+  });
   for (const p of personas) {
     const acct = A[p.role] || A[p.id] || (p.loginAs && A[p.loginAs]) || A.default;
     if (!acct) { results.push({ persona: p.id, status: 'not run', why: 'No test account was given for the ' + p.name + ' role.' }); continue; }
@@ -160,10 +170,12 @@ async function runDoers(ctx) {
     // Writes are allowed only to the confirmed test environment; everything else is blocked.
     await context.route('**/*', route => { const req = route.request(); let o = ''; try { o = new URL(req.url()).origin; } catch {} if (req.method() !== 'GET' && req.method() !== 'HEAD' && o !== origin) return route.abort(); return route.continue(); });
     const page = await context.newPage(), memo = {}, pr = { persona: p.id, status: 'done', tasks: [] };
+    { const c = card(p); if (c) { c.status = 'working'; c.now = 'Signing in'; } send(p.name + ': signing in'); }
     try {
       const li = await browse.login(page, env.loginUrl || env.baseUrl, Object.assign({ label: p.name }, acct), log);
       if (!li.ok) { pr.status = 'failed'; pr.why = 'Could not sign in as ' + p.name + ': ' + li.why;
         F.add({ rule: 'task-login', scope: 'site', key: p.id, url: env.loginUrl || env.baseUrl, severity: 'high', title: 'Super Bot could not sign in as ' + p.name + ' in the test environment', detail: li.why, source: 'persona', evidence: { persona: p.id } });
+        { const c = card(p); if (c) { c.status = 'failed'; c.now = 'Could not sign in'; } send(p.name + ': could not sign in'); }
         results.push(pr); continue; }
       const home = page.url();
       const ownAccount = !!(A[p.role] || A[p.id]);
@@ -174,9 +186,9 @@ async function runDoers(ctx) {
         setupDone = true;
         for (const s of prof.setup) {
           if (stop()) break;
-          progress && progress(p.name + ': setup: ' + s.name);
+          { const c = card(p); if (c) c.now = 'Setup: ' + s.name; } send(p.name + ': setup: ' + s.name);
           await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
-          const sr = await browse.perform(page, ai, Object.assign({}, s, { data: { base }, system: prof.name, general: prof.general }), { origin, stop, maxSteps: s.maxSteps || 40 });
+          const sr = await browse.perform(page, ai, Object.assign({}, s, { data: { base }, system: prof.name, general: prof.general }), Object.assign({ origin, stop, maxSteps: s.maxSteps || 40 }, hooksFor(p, { name: 'Setup: ' + s.name })));
           pr.tasks.push({ id: s.id, name: 'Setup: ' + s.name, setup: true, standard: 'Test data for the tasks below', status: sr.status === 'done' ? 'setup done' : 'setup failed', note: sr.note, steps: sr.steps.map(x => ({ n: x.n, action: x.action, label: x.label, value: x.value, error: x.error || '', why: x.why })), result: sr.result });
           if (sr.aiError) break;
         }
@@ -184,12 +196,12 @@ async function runDoers(ctx) {
       for (const t0 of p.tasks || []) {
         if (stop()) break;
         const t = fitTask(t0, prof, base, memo);
-        if (t.skip) { pr.tasks.push({ id: t0.id, name: t0.name, standard: t0.standard || '', status: 'not applicable', note: t.skip, steps: [] }); continue; }
-        if (t.ownAccount && !ownAccount) { pr.tasks.push({ id: t.id, name: t.name, standard: t.standard || '', status: 'not run', note: 'Needs a test account for the ' + p.name + ' role itself (it was signed in with another role\'s account).', steps: [] }); continue; }
-        progress && progress(p.name + ': ' + t.name);
+        if (t.skip) { const na = { id: t0.id, name: t0.name, standard: t0.standard || '', status: 'not applicable', note: t.skip, steps: [] }; pr.tasks.push(na); tally(p, na); continue; }
+        if (t.ownAccount && !ownAccount) { const nr = { id: t.id, name: t.name, standard: t.standard || '', status: 'not run', note: 'Needs a test account for the ' + p.name + ' role itself (it was signed in with another role\'s account).', steps: [] }; pr.tasks.push(nr); tally(p, nr); continue; }
+        { const c = card(p); if (c) c.now = t.name; } send(p.name + ': ' + t.name);
         await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
         const tt = t;
-        const run = await browse.perform(page, ai, tt, { origin, stop, maxSteps: t.maxSteps || 30 });
+        const run = await browse.perform(page, ai, tt, Object.assign({ origin, stop, maxSteps: t.maxSteps || 30 }, hooksFor(p, t)));
         const tr = { id: t.id, name: t.name, standard: t.standard || '', status: run.status, note: run.note, steps: run.steps.map(s => ({ n: s.n, action: s.action, label: s.label, value: s.value, error: s.error || '', why: s.why })), result: run.result };
         const ev = { persona: p.id, task: t.id, steps: tr.steps, result: run.result, note: run.note, standard: t.standard || '' };
         if (run.status === 'done') {
@@ -212,7 +224,7 @@ async function runDoers(ctx) {
           const res = F.add({ rule: 'task-blocked', scope: 'site', key: p.id + '|' + t.id, url: page.url(), severity: 'medium', source: 'persona', ref: t.standard || '', title: p.name + ' could not complete: ' + t.name, detail: run.note, evidence: ev });
           if (res.isNew) res.group.shot = run.shots.last;
         }
-        pr.tasks.push(tr);
+        pr.tasks.push(tr); tally(p, tr); send(p.name + ': ' + t.name);
       }
       // Business risks (CEO view): reported as business risks, separate from system defects.
       if (memo.metrics) { pr.metrics = memo.metrics;
@@ -223,6 +235,7 @@ async function runDoers(ctx) {
         if (!sq.pass) F.add({ rule: 'acct-zatca', scope: 'site', key: p.id + '|numbering', url: home, severity: 'high', source: 'persona', ref: 'ZATCA: unique invoice number and sequential counter', title: p.name + ': document numbering is not unique and sequential. ' + sq.problem, detail: sq.problem, evidence: { persona: p.id, checks: sq.checks, numbers: memo.numbers } }); }
     } catch (e) { pr.status = 'failed'; pr.why = e.message; }
     finally { await context.close().catch(() => {}); }
+    { const c = card(p); if (c) { if (c.status === 'working') c.status = pr.status === 'failed' ? 'failed' : 'done'; c.now = ''; } send(p.name + ': finished'); }
     results.push(pr);
   }
   return results;

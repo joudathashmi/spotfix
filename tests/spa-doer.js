@@ -56,7 +56,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const found = []; const F = { add: f => { found.push(f); return { isNew: true, group: {} }; } };
     const ai = { provider: 'compatible', base: 'http://localhost:4790/v1', model: 'scripted', key: '', meter: new llm.Meter(5) };
     const t1 = Date.now();
-    const res = await runDoers({ browser: b, personas: [persona], env: { baseUrl: SPA, loginUrl: SPA + '/login', accounts: { accountant: { username: acct.username, password: PWD } }, confirmed: true }, ai, F, stop: () => false, log: m => console.log('  log: ' + m), progress: m => console.log('  ... ' + m) });
+    const frames = [], updates = [];
+    const res = await runDoers({ browser: b, personas: [persona], env: { baseUrl: SPA, loginUrl: SPA + '/login', accounts: { accountant: { username: acct.username, password: PWD } }, confirmed: true }, ai, F, stop: () => false, log: m => console.log('  log: ' + m),
+      progress: (m, extra) => updates.push({ m, extra: JSON.parse(JSON.stringify(extra || {})) }), frame: (buf, meta) => frames.push({ bytes: buf.length, meta }) });
     const pr = res[0] || {}, tasks = pr.tasks || [];
     console.log('  finished in ' + ((Date.now() - t1) / 1000).toFixed(0) + ' s, ' + ai.meter.calls + ' AI calls');
     const inv = tasks.find(t => t.id === 'spa-invoice') || {}, tb = tasks.find(t => t.id === 'spa-tb') || {};
@@ -65,6 +67,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('Invoice figures agree with the rules (5,350.50 + 802.58 VAT = 6,153.08)', inv.check && inv.check.pass, inv.check && inv.check.problem);
     check('Trial balance read to the bottom', tb.status === 'done', tb.note);
     check('Planted bug caught: debits and credits differ by 10.00', tb.check && !tb.check.pass && found.some(f => f.rule === 'acct-wrong'), tb.check && tb.check.problem);
+    const withStep = updates.filter(u => u.extra && u.extra.step), lastRoles = (updates[updates.length - 1] || {}).extra || {};
+    check('Live screen frames sent for each step', frames.length >= 8 && frames.every(f => f.bytes > 1000 && f.meta.slot === 0 && /Accountant · /.test(f.meta.action)), frames.length + ' frames, e.g. "' + ((frames[frames.length - 1] || {}).meta || {}).action + '"');
+    check('Live step progress in plain words', withStep.length >= 8 && withStep.some(u => /^Chose "ABC Corporation" in /.test(u.extra.step.text)), withStep.length + ' updates, e.g. "' + ((withStep.find(u => /^Chose/.test(u.extra.step.text)) || {}).extra || { step: {} }).step.text + '"');
+    const card = (lastRoles.roles || [])[0] || {};
+    check('Role card counts tasks done, passed and failed', card.done === 2 && card.passed === 1 && card.failed === 1 && card.status === 'done', JSON.stringify(card));
+    if (process.env.MESSY) check('Messy AI answers were read (arrays, wrapped, prose, fenced) and unreadable ones asked again', inv.status === 'done' && tb.status === 'done', 'invoice ' + inv.status + ', trial balance ' + tb.status);
     console.log('  steps of the invoice task: ' + (inv.steps || []).map(s => s.action + (s.label ? ' "' + s.label + '"' : '') + (s.value ? '=' + s.value : '') + (s.error ? ' (error: ' + s.error + ')' : '')).join(' > '));
   } finally { await b.close(); kids.forEach(k => k.kill()); }
   console.log(fails ? fails + ' check(s) failed' : 'All checks passed');

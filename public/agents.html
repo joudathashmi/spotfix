@@ -140,76 +140,226 @@ main{max-width:1320px;margin:0 auto;padding:18px}
 .sched{padding:0}.sched table{width:100%;border-collapse:collapse}.sched th,.sched td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:start;font-size:13px}.sched th{font-size:12px;color:var(--muted);background:#f3f5fa}
 .lb{position:fixed;inset:0;background:rgba(11,18,32,.82);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;cursor:zoom-out}.lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 
-/* ----- live view ----- */
-.live{margin-top:16px;background:#0b1220;border-radius:14px;color:#e6eaf2;padding:18px 20px;border:1px solid #0b1220}
-.lvtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.lvdot{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:12px;letter-spacing:.12em;color:#ff4d6d}
-.lvdot i{width:10px;height:10px;border-radius:50%;background:#ff4d6d;box-shadow:0 0 0 0 rgba(255,77,109,.7);animation:lvp 1.6s infinite}
-@keyframes lvp{0%{box-shadow:0 0 0 0 rgba(255,77,109,.6)}70%{box-shadow:0 0 0 12px rgba(255,77,109,0)}100%{box-shadow:0 0 0 0 rgba(255,77,109,0)}}
-.lvtitle{font-size:16px;font-weight:700}.lvsub{color:#9aa4b8;font-size:12.5px}
-.lvtime{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-size:22px;font-weight:800;letter-spacing:-.02em}
-.lvbar{height:8px;border-radius:99px;background:#1c2536;overflow:hidden;margin:14px 0 6px}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,#1a3cff,#4f7bff);border-radius:99px;transition:width .8s}
-.lvphase{display:flex;justify-content:space-between;color:#9aa4b8;font-size:12.5px;gap:10px;flex-wrap:wrap}
-.lvsev{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
-.lvs{background:#121a2a;border:1px solid #1f2a3d;border-radius:10px;padding:10px 14px}
-.lvs b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;transition:transform .25s}.lvs span{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9aa4b8}
-.lvs.critical b{color:#ff6b6b}.lvs.high b{color:#ffa94d}.lvs.medium b{color:#ffd43b}.lvs.low b{color:#a5b4c8}.lvs b.bump{transform:scale(1.25)}
-.lvgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px;align-items:start}
-@media (max-width:1000px){.lvgrid{grid-template-columns:minmax(0,1fr)}.lvsev{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.lvtiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-.tile{background:#121a2a;border:1px solid #1f2a3d;border-radius:10px;overflow:hidden;transition:border-color .3s,box-shadow .3s}
-.tile.found{border-color:#ff4d6d;box-shadow:0 0 0 2px rgba(255,77,109,.35)}
-.tbar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#0f1624;border-bottom:1px solid #1f2a3d;font-size:12px}
-.tbar .d{display:flex;gap:4px}.tbar .d i{width:8px;height:8px;border-radius:50%;background:#2a3446}
-.tbar .u{flex:1;min-width:0;background:#0b1220;border-radius:6px;padding:3px 8px;color:#c8d0de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
-.tbar .dv{font-weight:700;color:#8fa2ff;white-space:nowrap}
-.tview{position:relative;background:#05080f;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center}
-.tview img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.tview .wait{color:#5f6b80;font-size:12.5px}
-.tcap{padding:8px 10px;font-size:12.5px;color:#c8d0de;display:flex;gap:8px;align-items:center;min-height:36px}
-.tcap .ag{font-weight:800;color:#8fa2ff;white-space:nowrap}.tcap .ac{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tile.found .tcap .ac{color:#ff8fa3;font-weight:700}
-.feed{background:#121a2a;border:1px solid #1f2a3d;border-radius:10px;max-height:640px;overflow:auto}
-.feed h3{margin:0;padding:10px 12px;font-size:13px;letter-spacing:.04em;border-bottom:1px solid #1f2a3d;position:sticky;top:0;background:#121a2a;display:flex;justify-content:space-between}
-.ev{display:grid;grid-template-columns:4px 72px minmax(0,1fr);gap:10px;padding:10px 12px 10px 0;border-bottom:1px solid #1a2334;animation:evin .5s ease-out}
-@keyframes evin{from{opacity:0;transform:translateX(18px);background:#1d2a45}to{opacity:1;transform:none;background:transparent}}
-.ev .st{border-radius:0 3px 3px 0}.ev .st.critical{background:#ff6b6b}.ev .st.high{background:#ffa94d}.ev .st.medium{background:#ffd43b}.ev .st.low{background:#5f6b80}
-.ev img,.ev .ni{width:72px;height:48px;object-fit:cover;object-position:top;border-radius:5px;background:#0b1220;cursor:zoom-in}.ev .ni{display:flex;align-items:center;justify-content:center;font-size:10px;color:#5f6b80;cursor:default}
-.ev b{display:block;font-size:12.5px;line-height:1.35;color:#e6eaf2;overflow-wrap:anywhere}.ev small{color:#8592a8;font-size:11px}
-.lvempty{padding:24px 12px;color:#5f6b80;font-size:12.5px;text-align:center}
+/* ----- live view: one dark AI zone (the theme's "deep panels where the AI agents live") -----
+   What the agent sees now, what each role is doing, the stages of the run and the findings as they appear.
+   Readable at a glance: high-contrast text, plain words, every figure labelled, nothing cut off at any width.
+   The layout follows the width of the live view itself (data-w: xl, m, s), so it also fits full screen and narrow panes. */
+html body section#live.live>div{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+.live{--lx-bg:#070A13;--lx-line:rgba(160,180,255,.14);--lx-text:#EEF1FF;--lx-soft:#C6CEEC;--lx-muted:#9BA6CA;--lx-blue:#3355FF;--lx-blue-2:#8299FF;--lx-teal:#18D6C0;--lx-red:#FF5A6E;--lx-amber:#FFB547;--lx-card:rgba(13,19,36,.86);--lx-deep:#0A1020;
+  position:relative;margin-top:16px;padding:20px;border-radius:18px;color:var(--lx-text);font-size:14px;overflow:hidden;border:1px solid var(--lx-line);box-shadow:0 30px 70px rgba(7,10,19,.28);
+  background:radial-gradient(900px 380px at 100% 0,rgba(51,85,255,.22),transparent 62%),radial-gradient(700px 320px at 0 100%,rgba(24,214,192,.10),transparent 60%),var(--lx-bg)}
+.live *{box-sizing:border-box}
+.live h2,.live h3,.live p,.live ol{margin:0}
+.live button{font:inherit;color:inherit}
+.live :focus-visible{outline:2px solid var(--lx-blue-2);outline-offset:2px}
+@keyframes lvp{0%{box-shadow:0 0 0 0 rgba(255,90,110,.6)}70%{box-shadow:0 0 0 10px rgba(255,90,110,0)}100%{box-shadow:0 0 0 0 rgba(255,90,110,0)}}
+@keyframes lxglow{0%,100%{box-shadow:0 0 0 0 rgba(130,153,255,0)}50%{box-shadow:0 0 0 6px rgba(130,153,255,.2)}}
+@keyframes lxscan{from{transform:translateY(-130px)}to{transform:translateY(1000px)}}
+@keyframes lxin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes lxshim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes lxblink{0%,100%{opacity:1}50%{opacity:.35}}
 
-/* ----- live view, full screen console ----- */
-.lvbtn{background:#121a2a;border:1px solid #2a3650;color:#c8d0de;border-radius:7px;padding:6px 11px;font:600 12px/1 inherit;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
-.lvbtn:hover{border-color:#4f7bff;color:#fff}
-.lvmeta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
-.kv2{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:#6f7d94;letter-spacing:.04em;text-transform:uppercase}
-.kv2 b{display:block;font-size:16px;color:#e6eaf2;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;margin-top:2px}
-.lvlens{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 14px}
-@media (max-width:1000px){.lvlens{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.ln{font-size:11.5px;color:#9aa4b8;font-weight:700}.ln .t{display:flex;justify-content:space-between}.ln .t b{color:#e6eaf2;font-variant-numeric:tabular-nums}
-.ln .g{height:4px;background:#1c2536;border-radius:9px;margin-top:5px;overflow:hidden}.ln .g i{display:block;height:100%;background:#4f7bff;width:0;transition:width .6s}
-.lvlog{display:none}
-.tview::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 0,rgba(79,123,255,.06) 50%,transparent 100%);background-size:100% 6px;opacity:.35}
-.tview .cr{position:absolute;width:14px;height:14px;border-color:#4f7bff;border-style:solid;opacity:.7}
-.tview .cr.a{top:6px;left:6px;border-width:2px 0 0 2px}.tview .cr.b{top:6px;right:6px;border-width:2px 2px 0 0}.tview .cr.c{bottom:6px;left:6px;border-width:0 0 2px 2px}.tview .cr.d{bottom:6px;right:6px;border-width:0 2px 2px 0}
-.tile.found .tview .cr{border-color:#ff4d6d;opacity:1}
-.tage{margin-inline-start:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:#5f6b80;white-space:nowrap}
-.spark{width:100%;height:46px;display:block}
-.live.fs{position:fixed;inset:0;z-index:100;border-radius:0;margin:0;padding:16px 20px;display:grid;grid-template-rows:auto auto auto auto auto minmax(0,1fr);gap:0;overflow:hidden;
- background:radial-gradient(1200px 600px at 70% -10%,rgba(26,60,255,.18),transparent 60%),#070b14}
-.live.fs::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(79,123,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(79,123,255,.05) 1px,transparent 1px);background-size:40px 40px}
-.live.fs>*{position:relative}
-.live.fs .lvgrid{grid-template-columns:minmax(260px,330px) minmax(0,1fr) minmax(300px,380px);height:100%;min-height:0;align-items:stretch}
-.live.fs .lvlog{display:flex;flex-direction:column;background:#0b1120;border:1px solid #1f2a3d;border-radius:10px;min-height:0}
-.live.fs .lvlog h3,.live.fs .feed h3{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8fa2ff}
-.lvlog h3{margin:0;padding:10px 12px;border-bottom:1px solid #1f2a3d;display:flex;justify-content:space-between}
-.lvlines{flex:1;overflow:auto;padding:8px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.55;color:#9aa4b8}
-.lvlines div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvlines time{color:#4a5670;margin-inline-end:6px}.lvlines .a{color:#8fa2ff;font-weight:700;margin-inline-end:6px}.lvlines .lf{color:#ff8fa3}.lvlines .lf.high,.lvlines .lf.critical{color:#ff6b6b;font-weight:700}
-.live.fs .lvtiles{min-height:0;overflow:auto;align-content:start;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
-.live.fs .feed{max-height:none;height:100%}
-.live.fs .lvsev{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);margin:12px 0}
-.lvs.sp{display:none}.live.fs .lvs.sp{display:block}
-.live.fs .lvtitle{font-size:20px;letter-spacing:-.01em}
+/* header: is it live, what is being tested, what is happening now; time, AI spend, findings */
+.lx-head{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
+.lx-state{flex:none;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:rgba(255,90,110,.12);border:1px solid rgba(255,90,110,.4);color:#FFA3AF;font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.lx-state i{width:8px;height:8px;border-radius:50%;background:var(--lx-red);animation:lvp 1.6s infinite}
+.lx-state.queued{background:rgba(255,181,71,.12);border-color:rgba(255,181,71,.45);color:#FFD08A}
+.lx-state.queued i{background:var(--lx-amber);animation:lxblink 1.6s infinite}
+.lx-state:lang(ar){letter-spacing:0;font-size:13px}
+.lx-title{flex:1 1 320px;min-width:0}
+.lx-title h2{font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--lx-text);overflow-wrap:anywhere}
+.lx-title h2 b{font-weight:700;color:#A8B8FF}
+.lx-title p{margin-top:5px;color:var(--lx-soft);font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.lx-stats{display:flex;gap:8px}
+.lx-stat{min-width:96px;padding:8px 12px;border-radius:12px;background:var(--lx-card);border:1px solid var(--lx-line)}
+.lx-stat>span{display:block;font-size:12.5px;font-weight:600;color:var(--lx-muted);white-space:nowrap}
+.lx-stat>b{display:block;margin-top:2px;font-size:19px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;color:var(--lx-text);white-space:nowrap}
+.lx-stat>b small{font-size:12.5px;font-weight:600;color:var(--lx-muted)}
+.lx-meter{display:block;height:3px;margin-top:6px;border-radius:9px;background:rgba(160,180,255,.15);overflow:hidden}
+.lx-meter b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--lx-teal),var(--lx-blue-2));transition:width .6s}
+.lx-meter.hot b{background:linear-gradient(90deg,var(--lx-amber),var(--lx-red))}
+.lx-btn{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:999px;border:1px solid rgba(160,180,255,.3);background:rgba(13,19,36,.85);color:var(--lx-soft)!important;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.lx-btn svg{width:15px;height:15px;flex:none}
+.lx-btn:hover{border-color:var(--lx-blue-2);color:#fff!important}
+
+/* the stages of this run */
+.lx-steps{list-style:none;margin-top:18px!important;padding:0!important;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:8px;overflow-x:auto;scrollbar-width:thin}
+.lx-steps li{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px 15px;border-radius:12px;background:rgba(13,19,36,.7);border:1px solid var(--lx-line);color:var(--lx-muted);font-size:13.5px;font-weight:600;line-height:1.25}
+.lx-steps li>i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;border:1.5px solid rgba(160,180,255,.3);color:var(--lx-muted)}
+.lx-steps li>span{min-width:0;overflow-wrap:anywhere}
+.lx-steps li>span small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:#B9C4F2}
+.lx-steps li.done{color:#BFF5EC}.lx-steps li.done>i{background:var(--lx-teal);border-color:var(--lx-teal);color:#03211C}
+.lx-steps li.now{color:#fff;border-color:rgba(130,153,255,.65);background:linear-gradient(180deg,rgba(51,85,255,.28),rgba(13,19,36,.75))}
+.lx-steps li.now>i{background:var(--lx-blue);border-color:var(--lx-blue-2);color:#fff;animation:lxglow 2s infinite}
+.lx-steps li .pg{position:absolute;inset-inline:12px;bottom:6px;height:3px;border-radius:9px;background:rgba(160,180,255,.15);overflow:hidden}
+.lx-steps li .pg b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--lx-blue),var(--lx-teal));transition:width .6s}
+
+/* body: the live screen, and beside it the roles (or the website check) and what the agents are doing */
+.lx-body{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+.live[data-w=xl] .lx-body{grid-template-columns:minmax(0,1fr) clamp(330px,31%,400px)}
+.lx-side{display:grid;gap:16px;min-width:0;align-content:start}
+.live[data-w=m] .lx-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* side by side, the side column is exactly as tall as the screen: the roles take what they need, the activity list fills the rest */
+.live[data-w=xl] .lx-side{contain:size;display:flex;flex-direction:column;min-height:0}
+.live[data-w=xl] .lx-side>.lx-panel{display:flex;flex-direction:column;min-height:0}
+.live[data-w=xl] .lx-side>.lx-people{flex:0 1 auto;max-height:62%}
+.live[data-w=xl] .lx-side>.lx-act{flex:1 1 0;min-height:150px}
+.live[data-w=xl] .lx-side .lx-scroll{flex:1 1 auto;min-height:0}
+.lx-scroll{overflow:auto;scrollbar-width:thin}
+.live:not([data-w=xl]) .lx-act .lx-scroll{max-height:400px}
+.lx-panel{min-width:0;background:var(--lx-card);border:1px solid var(--lx-line);border-radius:14px;overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.lx-panel>h3{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:12px 14px;border-bottom:1px solid var(--lx-line);font-size:14.5px;font-weight:700;color:var(--lx-text)}
+.lx-panel>h3 small{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--lx-muted);white-space:nowrap}
+.lx-panel.found{border-color:rgba(255,90,110,.65);box-shadow:0 0 0 2px rgba(255,90,110,.25)}
+.lx-dot{width:7px;height:7px;border-radius:50%;background:var(--lx-teal);box-shadow:0 0 0 3px rgba(24,214,192,.18)}
+
+/* what the agent sees now: a browser frame around the live picture */
+.lx-bar{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--lx-line)}
+.lx-dots{flex:none;display:flex;gap:5px}.lx-dots i{width:9px;height:9px;border-radius:50%;background:#2A3452}
+.lx-url{flex:1;min-width:0;padding:6px 10px;border-radius:8px;background:#060912;color:var(--lx-soft);font:500 12.5px/1.3 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:start}
+.lx-who{flex:none;max-width:48%;padding:4px 10px;border-radius:999px;background:rgba(51,85,255,.22);color:#CBD5FF;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lx-view{position:relative;aspect-ratio:16/10;background:#04060C;overflow:hidden}
+.lx-view>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .35s ease}
+.lx-view>img.on{opacity:1}
+.lx-view>img:not([src]),.lx-thumb img:not([src]){visibility:hidden}
+.lx-view.dim>img{filter:blur(2px) brightness(.35)}
+.lx-note{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px;text-align:center;background:radial-gradient(520px 260px at 50% 45%,rgba(51,85,255,.16),transparent 70%)}
+.lx-note[hidden]{display:none}
+.lx-note b{font-size:19px;font-weight:700;color:var(--lx-text)}
+.lx-note p{max-width:460px;font-size:15px;line-height:1.5;color:var(--lx-soft)}
+.lx-note p.pth{font:500 13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#A8B8FF}
+.lx-note small{max-width:460px;font-size:13px;line-height:1.45;color:var(--lx-muted)}
+.lx-wait.off{display:none}
+.lx-view .scan{position:absolute;inset-inline:0;top:0;height:130px;background:linear-gradient(180deg,transparent,rgba(130,153,255,.12),transparent);animation:lxscan 4.5s linear infinite;pointer-events:none}
+.lx-view .cr{position:absolute;width:16px;height:16px;border:0 solid var(--lx-blue-2);opacity:.7;pointer-events:none}
+.lx-view .cr.a{top:8px;left:8px;border-width:2px 0 0 2px}.lx-view .cr.b{top:8px;right:8px;border-width:2px 2px 0 0}.lx-view .cr.c{bottom:8px;left:8px;border-width:0 0 2px 2px}.lx-view .cr.d{bottom:8px;right:8px;border-width:0 2px 2px 0}
+/* before the first picture: an outline of a page being drawn */
+.lx-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:var(--lx-soft);font-size:14.5px;line-height:1.5}
+.lx-wait[hidden]{display:none}
+.lx-wait p{max-width:360px}
+.lx-skel{position:relative;width:min(340px,72%);aspect-ratio:16/10;padding:10px;border-radius:10px;border:1px solid rgba(160,180,255,.18);background:#0A1020;display:grid;grid-template-rows:12px minmax(0,1fr);gap:10px;overflow:hidden}
+.lx-skel i{display:block;border-radius:5px;background:rgba(160,180,255,.12)}
+.lx-skel .bd{display:grid;grid-template-columns:28% minmax(0,1fr);gap:10px;min-height:0}
+.lx-skel .bd>div{display:grid;gap:8px;align-content:start}
+.lx-skel .bd>div i{height:9px}
+.lx-skel .bd>div.c i:first-child{height:18px;width:62%;background:rgba(130,153,255,.22)}
+.lx-skel .bd>div.c i:nth-child(3){width:78%}.lx-skel .bd>div.c i:nth-child(4){height:34px}
+.lx-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(130,153,255,.16) 50%,transparent 70%);animation:lxshim 1.8s ease-in-out infinite}
+.lx-cap{display:flex;gap:10px;align-items:baseline;padding:11px 14px;min-height:46px;border-top:1px solid var(--lx-line);font-size:14.5px;line-height:1.45;color:var(--lx-text)}
+.lx-cap b{flex:none;color:var(--lx-blue-2);font-size:13px;font-weight:700;white-space:nowrap}
+.lx-cap>span{min-width:0;overflow-wrap:anywhere}
+.lx-cap em{font-style:normal;color:var(--lx-muted)}
+/* several website agents: the one shown above, and a strip of every agent's screen to choose from */
+.lx-strip{padding:10px 12px 12px;border-top:1px solid var(--lx-line)}
+.lx-strip[hidden]{display:none}
+.lx-striph{margin-bottom:8px!important;font-size:12.5px;line-height:1.4;color:var(--lx-muted)}
+.lx-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.lx-thumb{display:block;min-width:0;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--lx-line);background:var(--lx-deep);text-align:start;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.lx-thumb:hover{border-color:rgba(130,153,255,.45)}
+.lx-thumb .im{position:relative;display:block;aspect-ratio:16/10;background:#04060C}
+.lx-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.lx-thumb .pin{position:absolute;top:6px;inset-inline-end:6px;display:none;padding:2px 8px;border-radius:999px;background:var(--lx-blue);color:#fff;font-size:11px;font-weight:700}
+.lx-thumb.pinned .pin{display:block}
+.lx-thumb .tx{display:block;padding:7px 9px 9px;min-width:0}
+.lx-thumb .tx b{font-size:12.5px;font-weight:700;color:var(--lx-blue-2)}
+.lx-thumb .tx em{margin-inline-start:6px;font-style:normal;font-size:12px;color:var(--lx-muted)}
+.lx-thumb .tx>span{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:var(--lx-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lx-thumb.on{border-color:rgba(130,153,255,.8);box-shadow:0 0 0 1px rgba(130,153,255,.35)}
+.lx-thumb.found{border-color:rgba(255,90,110,.75)}
+.lx-thumb.found .tx>span{color:#FFB9C2}
+
+/* roles at work */
+.lx-roles{display:grid;gap:10px;padding:12px}
+.lx-role{padding:12px;border-radius:12px;background:var(--lx-deep);border:1px solid var(--lx-line);transition:border-color .3s,box-shadow .3s}
+.lx-role.working{border-color:rgba(130,153,255,.65);box-shadow:0 0 0 1px rgba(130,153,255,.2),0 12px 30px rgba(51,85,255,.16)}
+.lx-role.done{border-color:rgba(24,214,192,.38)}.lx-role.failed{border-color:rgba(255,90,110,.5)}
+.lx-role .top{display:flex;align-items:center;gap:10px}
+.lx-av{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.02em;color:#fff;background:linear-gradient(135deg,#3355FF,#18D6C0)}
+.lx-role.waiting .lx-av{background:#1A2340;color:var(--lx-muted)}
+.lx-role .nm{flex:1;min-width:0}.lx-role .nm b{display:block;font-size:15.5px;line-height:1.25;color:var(--lx-text);overflow-wrap:anywhere}.lx-role .nm small{display:block;margin-top:1px;font-size:13px;color:var(--lx-muted)}
+.lx-pill{flex:none;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.lx-pill.working{background:rgba(51,85,255,.24);color:#CBD5FF}.lx-pill.done{background:rgba(24,214,192,.16);color:#8FF3E2}.lx-pill.waiting{background:rgba(160,180,255,.09);color:var(--lx-muted)}.lx-pill.failed{background:rgba(255,90,110,.16);color:#FFA3AF}
+.lx-track{height:6px;border-radius:9px;background:rgba(160,180,255,.13);margin:11px 0 9px;overflow:hidden}
+.lx-track b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--lx-blue),var(--lx-teal));transition:width .6s}
+.lx-counts{display:flex;flex-wrap:wrap;gap:6px}
+.lx-counts span{padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700}
+.lx-counts .ok{background:rgba(24,214,192,.14);color:#8FF3E2}.lx-counts .bad{background:rgba(255,90,110,.15);color:#FFA9B4}.lx-counts .na{background:rgba(160,180,255,.1);color:var(--lx-soft)}
+.lx-now{margin-top:9px;font-size:14px;line-height:1.45;color:var(--lx-text);overflow-wrap:anywhere}.lx-now em{font-style:normal;color:var(--lx-muted)}
+/* a role that only reviews pages: one line, no task bar */
+.lx-role.rev .lx-now{margin-top:0}
+
+/* website check figures */
+.lx-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}
+.lx-kpis div{display:flex;flex-direction:column;min-width:0;padding:10px;border-radius:10px;background:var(--lx-deep);border:1px solid var(--lx-line)}
+.lx-kpis span{display:block;font-size:12.5px;line-height:1.3;font-weight:600;color:var(--lx-muted)}.lx-kpis b{display:block;margin-top:auto;padding-top:3px;font-size:21px;font-weight:700;color:var(--lx-text);font-variant-numeric:tabular-nums}
+
+/* what the agents are doing: newest first, grouped by who did it and on which task */
+.lx-log{list-style:none;margin:0!important;padding:4px 0 8px!important}
+.lx-log li{padding-inline:14px}
+.lx-log li.g{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px;padding-top:11px;padding-bottom:3px;font-size:13px;line-height:1.35;color:var(--lx-muted)}
+.lx-log li.g+li.st{padding-top:3px}
+.lx-log li.g:not(:first-child){margin-top:6px;border-top:1px solid rgba(160,180,255,.08)}
+.lx-log li.g b{font-weight:700;color:var(--lx-blue-2);margin-inline-end:4px}
+.lx-log li.g span{min-width:0;color:var(--lx-soft);font-weight:600;overflow-wrap:anywhere}
+.lx-log li.st{display:grid;grid-template-columns:auto 24px minmax(0,1fr);gap:9px;align-items:baseline;padding-top:5px;padding-bottom:5px}
+.lx-log li.st.new{animation:lxin .4s ease-out}
+.lx-log li.st.latest{background:rgba(51,85,255,.10)}
+.lx-log time{color:#8590B8;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lx-log .n{display:inline-grid;place-items:center;min-width:24px;height:19px;padding:0 4px;border-radius:5px;background:rgba(160,180,255,.1);color:var(--lx-soft);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.lx-log .tx{font-size:14px;line-height:1.45;color:var(--lx-text);overflow-wrap:anywhere}
+.lx-log .tx .who{display:block;font-size:12.5px;font-weight:700;color:var(--lx-blue-2)}
+.lx-log .tx bdi{color:var(--lx-muted)}
+.lx-log li.st.bad .tx{color:var(--lx-muted)}
+.lx-log li.st.found .n{background:rgba(255,90,110,.22);color:#FFB9C2}
+.lx-log li.st.found .tx{color:#FFB9C2;font-weight:600}
+.lx-log li.none{display:block;padding:0}
+.lx-empty{padding:22px 14px;color:var(--lx-muted);font-size:14px;line-height:1.5;text-align:center}
+
+/* findings so far: the count of each severity, then each finding as it appears */
+.lx-finds{margin-top:16px}
+.lx-sevs{display:flex;flex-wrap:wrap;gap:6px}
+.lx-sv{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:999px;background:rgba(160,180,255,.07);border:1px solid var(--lx-line);font-size:13px;font-weight:600;color:var(--lx-soft);transition:opacity .3s}
+.lx-sv i{flex:none;width:9px;height:9px;border-radius:50%}
+.lx-sv b{font-weight:800;color:var(--lx-text);font-variant-numeric:tabular-nums;transition:transform .25s}
+.lx-sv b.bump{transform:scale(1.3)}
+.lx-sv.critical i{background:#FF5A6E}.lx-sv.high i{background:#FFB547}.lx-sv.medium i{background:#FFD84D}.lx-sv.low i{background:#8A96BE}
+.lx-sv.critical:not(.zero){border-color:rgba(255,90,110,.5);background:rgba(255,90,110,.1)}.lx-sv.high:not(.zero){border-color:rgba(255,181,71,.45);background:rgba(255,181,71,.08)}
+.lx-sv.zero{opacity:.55}
+.lx-feed{max-height:420px;overflow:auto;scrollbar-width:thin}
+.lx-ev{display:grid;grid-template-columns:4px 92px minmax(0,1fr);gap:12px;align-items:center;padding:10px 14px;padding-inline-start:0;border-bottom:1px solid rgba(160,180,255,.07);animation:lxin .4s ease-out}
+.lx-ev:last-child{border-bottom:0}
+.lx-ev .st{align-self:stretch;border-start-end-radius:3px;border-end-end-radius:3px}
+.lx-ev.critical .st{background:#FF5A6E}.lx-ev.high .st{background:#FFB547}.lx-ev.medium .st{background:#FFD84D}.lx-ev.low .st{background:#6C789E}
+.lx-ev .sh{display:block;width:92px;height:58px;padding:0;border:1px solid var(--lx-line);border-radius:7px;overflow:hidden;background:#060912;cursor:zoom-in}
+.lx-ev .sh img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.lx-ev .ni{display:grid;place-items:center;width:92px;height:58px;padding:4px;border-radius:7px;border:1px dashed rgba(160,180,255,.22);font-size:12px;font-weight:600;line-height:1.25;color:var(--lx-muted);text-align:center}
+.lx-ev b{display:block;font-size:14.5px;line-height:1.4;color:var(--lx-text);overflow-wrap:anywhere}
+.lx-ev small{display:block;margin-top:3px;font-size:12.5px;color:var(--lx-muted);overflow-wrap:anywhere}
+
+/* narrow: header in three rows (state and full screen, title, figures), everything in one column */
+.live[data-w=s]{padding:14px;border-radius:14px}
+.live[data-w=s] .lx-state{order:1}
+.live[data-w=s] .lx-btn{order:2;margin-inline-start:auto;height:32px;padding:0 12px}
+.live[data-w=s] .lx-title{order:3;flex-basis:100%}
+.live[data-w=s] .lx-stats{order:4;width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.live[data-w=s] .lx-stat{min-width:0;padding:7px 10px}
+.live[data-w=s] .lx-stat>span{white-space:normal}
+.live[data-w=s] .lx-stat>b{font-size:17px}
+.live[data-w=s] .lx-stat>b small{display:none}
+.live[data-w=s] .lx-title h2{font-size:18px}
+.live[data-w=s] .lx-title p{font-size:14px}
+.live[data-w=s] .lx-kpis b{font-size:18px}
+.live[data-w=s] .lx-ev{grid-template-columns:4px 64px minmax(0,1fr);gap:10px}
+.live[data-w=s] .lx-ev .sh,.live[data-w=s] .lx-ev .ni{width:64px;height:44px;font-size:11px}
+.live[data-w=s] .lx-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.live[data-w=s] .lx-dots{display:none}
+.live[data-w=s] .lx-who{max-width:62%}
+.live[data-w=s] .lx-note{padding:16px;gap:6px}.live[data-w=s] .lx-note b{font-size:16px}.live[data-w=s] .lx-note p{font-size:13.5px}.live[data-w=s] .lx-note small{display:none}
+
+/* full screen */
+.live.fs{position:fixed;inset:0;z-index:100;margin:0;border-radius:0;border:0;overflow:auto;padding:22px 28px}
+.live.fs[data-w=xl] .lx-view{aspect-ratio:auto;height:min(62vh,780px)}
+@media (prefers-reduced-motion:reduce){.live *{animation:none!important;transition:none!important}}
 .menuv{margin:6px 0 14px}.mlang{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin:8px 0 6px}
 .mtree{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}.mcol{flex:0 0 180px;border:1px solid var(--line);border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:3px;background:#fafbfd}
 .mcol b{font-size:13px}.mcol small{color:var(--muted);font-size:11px;margin-bottom:4px}.mcol span{font-size:12px;color:#344054;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mcol span.nolink{color:var(--red)}
@@ -874,66 +1024,234 @@ function paintList(){
   Array.prototype.forEach.call($("flist").querySelectorAll("[data-zoom]"),function(im){im.onclick=function(){var lb=document.createElement("div");lb.className="lb";lb.innerHTML='<img src="'+im.src+'" alt="">';lb.onclick=function(){lb.remove()};document.addEventListener("keydown",function k(e){if(e.key==="Escape"){lb.remove();document.removeEventListener("keydown",k)}});document.body.appendChild(lb)}});
 }
 
-// ----- live view: what each agent's browser shows now, and findings as they appear -----
-var live={id:null,timer:null,seen:{},frames:{},sev:{critical:0,high:0,medium:0,low:0},started:null,clock:null};
+// ----- live view: one dark AI zone. What the agent sees now, what each role is doing, the stages of the run, and findings as they appear -----
+SFI18N.add({
+ "Super Bot is testing {h}": "سوبر بوت يختبر {h}", "Agents are testing {h}": "الوكلاء يختبرون {h}", "Getting ready": "جارٍ التجهيز", "Live": "مباشر", "Queued": "في الانتظار",
+ "Time": "الوقت", "AI spend": "إنفاق الذكاء الاصطناعي", "Limit for this run: {n}": "الحد لهذه الجولة: {n}", "Full screen": "ملء الشاشة", "Exit full screen": "الخروج من ملء الشاشة",
+ "Stages of this run": "مراحل هذه الجولة", "What the agent sees now": "ما يراه الوكيل الآن", "What the agents see now": "ما يراه الوكلاء الآن", "Roles at work": "الأدوار أثناء العمل", "Website check": "فحص الموقع",
+ "Waiting for an agent": "بانتظار وكيل", "What the agents are doing": "ما يفعله الوكلاء", "Each step appears here as it happens.": "تظهر كل خطوة هنا لحظة حدوثها.", "Findings so far": "النتائج حتى الآن",
+ "Findings appear here the moment an agent spots them.": "تظهر النتائج هنا لحظة اكتشافها.", "The live picture appears as soon as an agent opens a page.": "تظهر الصورة المباشرة بمجرد أن يفتح الوكيل صفحة.",
+ "Checking the AI key": "فحص مفتاح الذكاء الاصطناعي", "Reading the key pages": "قراءة الصفحات الرئيسية", "Security, speed and privacy": "الأمان والسرعة والخصوصية", "Checking figures": "فحص الأرقام",
+ "Proposing content": "اقتراح المحتوى", "AI judgement": "تقييم الذكاء الاصطناعي", "Role reviews": "مراجعات الأدوار", "Re-checking findings": "إعادة فحص النتائج",
+ "{r} is working on: {t}": "{r} يعمل على: {t}", "Exploring the website: {d} of {t} pages checked": "استكشاف الموقع: فُحصت {d} من {t} صفحة",
+ "An agent will pick this up in a few seconds.": "سيبدأ وكيل العمل خلال ثوانٍ.", "Waiting for an agent to come online.": "بانتظار اتصال وكيل.", "of {n}": "من {n}",
+ "{d} of {t} tasks": "{d} من {t} مهام", "{d} of {t} pages": "{d} من {t} صفحة", "Done": "انتهى", "Waiting": "بالانتظار", "Stopped": "توقف", "{n} passed": "{n} ناجحة", "{n} failed": "{n} فاشلة",
+ "{n} not applicable": "{n} غير منطبقة", "No results yet": "لا نتائج بعد", "Now:": "الآن:", "Step {n}": "الخطوة {n}", "Found": "وُجد", "Found: {t}": "وُجد: {t}", "Pages found": "الصفحات المكتشفة",
+ "Page views": "مرات العرض", "Page views a minute": "مرات العرض في الدقيقة", "updated {s} s ago": "حُدّث قبل {s} ث", "{n} steps": "{n} خطوات", "Agent {n}": "الوكيل {n}", "{n} agents at work": "{n} وكلاء يعملون",
+ "Waiting to start": "بانتظار البدء", "Signing in": "تسجيل الدخول", "Could not sign in": "تعذّر تسجيل الدخول", "Reviews the key pages": "يراجع الصفحات الرئيسية", "Reviewing the key pages": "يراجع الصفحات الرئيسية الآن",
+ "Page review done": "اكتملت مراجعة الصفحات", "Pinned": "مثبّت", "Enlarge the screenshot": "تكبير لقطة الشاشة",
+ "Showing {a}. Click it again to follow each agent in turn.": "يُعرض {a}. انقر عليه مرة أخرى لمتابعة كل وكيل بالتناوب.",
+ "Showing each agent in turn. Click a screen to keep it in view.": "يُعرض كل وكيل بالتناوب. انقر على شاشة لإبقائها معروضة.",
+ "updated {m} min ago": "حُدّث قبل {m} د", "No browser is open in this stage, so there is no live picture.": "لا يُفتح متصفح في هذه المرحلة، لذلك لا توجد صورة مباشرة.",
+ "Checking that the AI key works and what the model can do.": "التحقق من أن مفتاح الذكاء الاصطناعي يعمل ومن قدرات النموذج.", "Reading the key pages and preparing them for the AI.": "قراءة الصفحات الرئيسية وتجهيزها للذكاء الاصطناعي.",
+ "Checking security, speed and privacy on the key pages.": "فحص الأمان والسرعة والخصوصية في الصفحات الرئيسية.", "Checking the figures on the key pages against trusted sources.": "مقارنة الأرقام في الصفحات الرئيسية بمصادر موثوقة.",
+ "Writing proposed improvements for the key pages.": "كتابة تحسينات مقترحة للصفحات الرئيسية.", "The AI is judging each key page.": "الذكاء الاصطناعي يقيّم كل صفحة رئيسية.",
+ "Each role reads the key pages and scores them from its own point of view.": "كل دور يقرأ الصفحات الرئيسية ويقيّمها من منظوره.", "Re-checking each finding to set aside false alarms.": "إعادة فحص كل نتيجة لاستبعاد الإنذارات الكاذبة.",
+ "Opened the page": "فتح الصفحة", "Reading text, images and links": "قراءة النصوص والصور والروابط", "Running accessibility checks": "تشغيل فحوص سهولة الوصول",
+ "Scrolling and checking the layout": "التمرير وفحص التخطيط", "Testing section links, tabs, forms and search": "اختبار روابط الأقسام والتبويبات والنماذج والبحث"
+});
+SFI18N.pat([[/^Setup: (.+)$/, "الإعداد: {1}"]]);
+var LXSTAGE={audit:"Website check",capabilities:"Checking the AI key",pages:"Reading the key pages",security:"Security, speed and privacy",validate:"Checking figures",content:"Proposing content",judge:"AI judgement",personas:"Role reviews",doers:"Roles at work",verify:"Re-checking findings"};
+var LXNOTE={capabilities:"Checking that the AI key works and what the model can do.",pages:"Reading the key pages and preparing them for the AI.",security:"Checking security, speed and privacy on the key pages.",validate:"Checking the figures on the key pages against trusted sources.",content:"Writing proposed improvements for the key pages.",judge:"The AI is judging each key page.",personas:"Each role reads the key pages and scores them from its own point of view.",verify:"Re-checking each finding to set aside false alarms."};
+var LXBADGE={accountant:"AC",cfo:"CFO",ceo:"CEO",cto:"CTO",cdo:"CDO",security:"SEC",designer:"DES",developer:"DEV",tax:"TAX"};
+var LXNAME={accountant:"Accountant",cfo:"CFO",ceo:"CEO",tax:"Tax And ZATCA Specialist",cto:"CTO",cdo:"Chief Data Officer",security:"Cybersecurity",designer:"Designer",developer:"Developer"};
+// Built-in roles that do tasks, and those that review pages (as the Super Bot decides; custom roles count as reviewers until the run says otherwise).
+var LXDO={accountant:1,cfo:1,tax:1,ceo:1},LXREV={cfo:1,ceo:1,cto:1,cdo:1,security:1,designer:1,developer:1};
+var LXICON={grow:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/></svg>',
+  shrink:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5 14 2M6.5 9.5 2 14"/></svg>'};
+var live={id:null};
+function lxE(id){return document.getElementById(id)}
+function lxCap(s){s=String(s||"");return s.charAt(0).toUpperCase()+s.slice(1)}
+function lxSb(){return ((live.run&&live.run.config)||{}).superbot}
+function lxHost(){try{return new URL(live.run.start_url).host}catch(e){return ""}}
+function lxTime(at){var t=new Date(at||Date.now());return isNaN(t)?"":t.toTimeString().slice(0,8)}
+function lxIsRev(id){return !!LXREV[id]||!(id in LXDO)}
+// The stages this run goes through: the website check, then the Super Bot stages (the worker's own plan once it has started).
+function lxPlan(run,p){var sb=(run.config||{}).superbot,list=["audit"];if(p&&p.plan&&p.plan.length)return list.concat(p.plan);if(!sb)return list;
+  var ps=sb.personas||[],rev=ps.some(lxIsRev),dos=ps.some(function(x){return !!LXDO[x]}),val=!!sb.validate,con=!!(sb.enrich||sb.suggest),jud=sb.judge!==false;
+  list.push("capabilities");if(val||con||jud||rev)list.push("pages");if(sb.security||ps.some(function(x){return /^(security|cto|cdo)$/.test(x)}))list.push("security");
+  if(val)list.push("validate");if(con)list.push("content");if(jud)list.push("judge");if(rev)list.push("personas");if(dos)list.push("doers");if(sb.verify!==false)list.push("verify");return list}
 function liveStart(run){
-  if(live.id===run.id&&live.timer)return; liveStop(); live.id=run.id; live.seen={}; live.frames={}; live.sev={critical:0,high:0,medium:0,low:0};
-  var el=$("live"); el.hidden=false;
-  el.innerHTML='<div><div class="lvtop"><span class="lvdot"><i></i>LIVE</span><div><div class="lvtitle" id="lvT">'+esc(T("Agents are testing {h}",{h:new URL(run.start_url).host}))+'</div><div class="lvsub" id="lvS"></div></div><div class="lvtime" id="lvClock">00:00</div><button class="lvbtn" id="lvFs" type="button" aria-pressed="false">⤢ Full Screen</button></div>'
-   +'<div class="lvmeta"><div class="kv2">Run<b>#'+run.id+'</b></div><div class="kv2">Pages Found<b id="lvK1">0</b></div><div class="kv2">Page Views Done<b id="lvK2">0</b></div><div class="kv2">Per Minute<b id="lvK3">0</b></div><div class="kv2">Findings<b id="lvK4">0</b></div><div class="kv2">Screens<b>'+esc(((run.config||{}).viewports||[]).length||4)+' × EN, AR</b></div><div class="kv2">Agent<b id="lvK5">…</b></div></div></div>'
-   +'<div class="lvbar"><i id="lvBar" style="width:0"></i></div><div class="lvphase"><span id="lvPh">Waiting for an agent</span><span id="lvCnt"></span></div>'
-   +'<div class="lvsev">'+SEV.map(function(x){return '<div class="lvs '+x+'"><b id="lvN_'+x+'">0</b><span>'+x+'</span></div>'}).join("")+'<div class="lvs sp"><span>Findings Over Time</span><svg class="spark" id="lvSpark" viewBox="0 0 300 46" preserveAspectRatio="none"></svg></div></div>'
-   +'<div class="lvlens">'+Object.keys(LENS).map(function(k){return '<div class="ln"><div class="t"><span>'+LENS[k]+'</span><b id="lvL_'+k+'">0</b></div><div class="g"><i id="lvG_'+k+'"></i></div></div>'}).join("")+'</div>'
-   +'<div class="lvgrid"><div class="lvlog"><h3><span>Agent Telemetry</span><span id="lvLc">0</span></h3><div class="lvlines" id="lvLines"></div></div><div class="lvtiles" id="lvTiles"><div class="tile"><div class="tbar"><span class="d"><i></i><i></i><i></i></span><span class="u">Connecting to the agents…</span></div><div class="tview"><span class="wait">The first picture appears when an agent opens a page</span></div></div></div>'
-   +'<div class="feed"><h3><span>Found Just Now</span><span id="lvFc">0</span></h3><div id="lvFeed"><div class="lvempty">Findings appear here the moment an agent spots them.</div></div></div></div>';
-  live.lines=0; live.lastMeta={}; live.hist=[]; live.lens={};
-  $("lvFs").onclick=function(){var on=!el.classList.contains("fs");el.classList.toggle("fs",on);this.setAttribute("aria-pressed",String(on));this.innerHTML=on?"⤡ Exit Full Screen":"⤢ Full Screen";
-    try{if(on&&el.requestFullscreen)el.requestFullscreen().catch(function(){});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}};
-  document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement&&el.classList.contains("fs")){el.classList.remove("fs");var b=$("lvFs");if(b){b.innerHTML="⤢ Full Screen";b.setAttribute("aria-pressed","false")}}});
-  if(/fs=1/.test(location.hash))el.classList.add("fs");
-  live.timer=setInterval(liveTick,1500); live.clock=setInterval(function(){if(!live.started)return;var s=Math.max(0,Math.round((Date.now()-new Date(live.started))/1000));$("lvClock").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
-    Object.keys(live.frames).forEach(function(k){var a=$("lvAge"+k);if(a)a.textContent="frame "+((Date.now()-live.frames[k])/1000).toFixed(1)+" s"})},1000); liveTick();
+  if(live.id===run.id&&live.timer)return; liveStop();
+  var el=$("live");if(!el)return;
+  live={id:run.id,run:run,timer:null,clock:null,started:null,status:"",seen:{},nFound:0,sev:{critical:0,high:0,medium:0,low:0},stepsSig:"",stepIdx:-2,sideSig:"",slots:{},stripSig:"",focus:null,pin:null,focusAt:0,shown:"",cur:0,frameAt:0,log:[],logKeys:{},logDirty:false,foundT:{},urls:[]};
+  var host=lxHost(),sb=!!lxSb();el.hidden=false;
+  el.innerHTML='<div class="lx">'
+   +'<div class="lx-head"><span class="lx-state" id="lxState"></span>'
+   +'<div class="lx-title"><h2>'+esc(T(sb?"Super Bot is testing {h}":"Agents are testing {h}",{h:"\u0001"})).replace("\u0001",'<b dir="ltr">'+esc(host)+'</b>')+'</h2><p id="lxNow" aria-live="polite">'+esc(T("Getting ready"))+'</p></div>'
+   +'<div class="lx-stats"><div class="lx-stat"><span>'+esc(T("Time"))+'</span><b id="lvClock">00:00</b></div>'
+   +(sb?'<div class="lx-stat" id="lxSpendBox"><span>'+esc(T("AI spend"))+'</span><b id="lxSpend">US$0.00</b><span class="lx-meter" id="lxMeter" hidden><b></b></span></div>':'')
+   +'<div class="lx-stat"><span>'+esc(T("Findings"))+'</span><b id="lxFound">0</b></div></div>'
+   +'<button class="lx-btn" id="lvFs" type="button" aria-pressed="false"></button></div>'
+   +'<ol class="lx-steps" id="lxSteps" aria-label="'+esc(T("Stages of this run"))+'"></ol>'
+   +'<div class="lx-body"><section class="lx-panel lx-screen" id="lxScreen" aria-labelledby="lxScrH"><h3><span id="lxScrH">'+esc(T("What the agent sees now"))+'</span><small><i class="lx-dot" id="lxDot" hidden></i><span id="lxAge"></span></small></h3>'
+   +'<div class="lx-bar"><span class="lx-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lx-url" id="lxU">'+esc(host)+'</span><span class="lx-who" id="lxW" hidden></span></div>'
+   +'<div class="lx-view" id="lxView"><img alt="" class="on"><img alt=""><div class="lx-wait" id="lxWait"><div class="lx-skel" aria-hidden="true"><i></i><div class="bd"><div><i></i><i></i><i></i><i></i></div><div class="c"><i></i><i></i><i></i><i></i></div></div></div><p>'+esc(T("The live picture appears as soon as an agent opens a page."))+'</p></div><div class="lx-note" id="lxNote" hidden></div><span class="scan" aria-hidden="true"></span><i class="cr a"></i><i class="cr b"></i><i class="cr c"></i><i class="cr d"></i></div>'
+   +'<div class="lx-cap"><b id="lxB"></b><span id="lxA"></span></div><div class="lx-strip" id="lxStrip" hidden></div></section>'
+   +'<div class="lx-side"><section class="lx-panel lx-people"><h3><span id="lxSideH">'+esc(T(sb?"Roles":"Website check"))+'</span><small id="lxSideS"></small></h3><div class="lx-scroll" id="lxSide"><div class="lx-empty">'+esc(T("Waiting for an agent"))+'</div></div></section>'
+   +'<section class="lx-panel lx-act"><h3>'+esc(T("What the agents are doing"))+'<small id="lxLogN"></small></h3><div class="lx-scroll"><ol class="lx-log" id="lxLog"><li class="none"><div class="lx-empty">'+esc(T("Each step appears here as it happens."))+'</div></li></ol></div></section></div></div>'
+   +'<section class="lx-panel lx-finds"><h3><span>'+esc(T("Findings so far"))+'</span><span class="lx-sevs">'+SEV.map(function(x){return '<span class="lx-sv '+x+' zero"><i aria-hidden="true"></i>'+esc(T(lxCap(x)))+' <b id="lvN_'+x+'">0</b></span>'}).join("")+'</span></h3>'
+   +'<div class="lx-feed" id="lvFeed"><div class="lx-empty">'+esc(T("Findings appear here the moment an agent spots them."))+'</div></div></section></div>';
+  // The layout follows the live view's own width, so it also fits full screen and narrow panes.
+  var lastW=-1,size=function(){var w=Math.round(el.getBoundingClientRect().width);if(!w||w===lastW)return;lastW=w;var k=w>=1020?"xl":w>=720?"m":"s";if(el.getAttribute("data-w")!==k)el.setAttribute("data-w",k)};
+  size();if(window.ResizeObserver){live.ro=new ResizeObserver(function(){requestAnimationFrame(size)});live.ro.observe(el)}else{live.onRs=size;window.addEventListener("resize",size)}
+  var fsSet=function(on){el.classList.toggle("fs",on);var b=lxE("lvFs");if(b){b.setAttribute("aria-pressed",String(on));b.innerHTML=LXICON[on?"shrink":"grow"]+'<span>'+esc(T(on?"Exit full screen":"Full screen"))+'</span>'}};fsSet(/fs=1/.test(location.hash));
+  lxE("lvFs").onclick=function(){var on=!el.classList.contains("fs");fsSet(on);try{if(on&&el.requestFullscreen)el.requestFullscreen().catch(function(){});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(function(){})}catch(e){}};
+  live.onFs=function(){if(!document.fullscreenElement&&el.classList.contains("fs"))fsSet(false)};document.addEventListener("fullscreenchange",live.onFs);
+  live.onKey=function(e){if(e.key==="Escape"&&el.classList.contains("fs")&&!document.fullscreenElement)fsSet(false)};document.addEventListener("keydown",live.onKey);
+  // Several website agents: click a screen to keep it in view, click it again to follow each agent in turn.
+  lxE("lxStrip").onclick=function(e){var b=e.target.closest(".lx-thumb");if(!b)return;var s=+b.getAttribute("data-slot");live.pin=live.pin===s?null:s;live.focus=s;live.focusAt=Date.now();lxStage()};
+  lxState(run.status==="queued");
+  live.timer=setInterval(liveTick,1500);live.clock=setInterval(lxClock,1000);liveTick();
 }
-function logLine(at,who,text,cls){var box=$("lvLines");if(!box)return;var d=document.createElement("div"),t=new Date(at),ts=t.toTimeString().slice(0,8)+"."+String(t.getMilliseconds()).padStart(3,"0").slice(0,1);
-  d.innerHTML='<time>'+ts+'</time><span class="a">'+esc(who)+'</span><span class="'+(cls||"")+'">'+esc(text)+'</span>';d.title=text;box.appendChild(d);live.lines++;$("lvLc").textContent=live.lines;
-  while(box.children.length>400)box.removeChild(box.firstChild);if(box.scrollHeight-box.scrollTop-box.clientHeight<80)box.scrollTop=box.scrollHeight}
-function liveStop(){clearInterval(live.timer);clearInterval(live.clock);live.timer=null;live.id=null;$("live").hidden=true;$("live").innerHTML=""}
+function liveStop(){
+  if(live.timer)clearInterval(live.timer);if(live.clock)clearInterval(live.clock);
+  if(live.ro)live.ro.disconnect();if(live.onRs)window.removeEventListener("resize",live.onRs);
+  if(live.onFs)document.removeEventListener("fullscreenchange",live.onFs);if(live.onKey)document.removeEventListener("keydown",live.onKey);
+  try{if(document.fullscreenElement&&document.fullscreenElement.id==="live")document.exitFullscreen().catch(function(){})}catch(e){}
+  (live.urls||[]).forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});
+  live={id:null};var el=$("live");if(el){el.hidden=true;el.innerHTML="";el.classList.remove("fs");el.removeAttribute("data-w")}}
+function lxClock(){
+  var c=lxE("lvClock");if(c&&live.started){var s=Math.max(0,Math.round((Date.now()-new Date(live.started))/1000));c.textContent=(s>=3600?Math.floor(s/3600)+":":"")+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+  var a=lxE("lxAge"),d=lxE("lxDot");var ag=Math.max(0,Math.round((Date.now()-live.frameAt)/1000));if(a)a.textContent=live.frameAt?(ag<60?T("updated {s} s ago",{s:ag}):T("updated {m} min ago",{m:Math.floor(ag/60)})):"";if(d)d.hidden=!live.frameAt||Date.now()-live.frameAt>20000}
+function lxState(queued){var s=lxE("lxState"),k=queued?"queued":"live";if(!s||s.getAttribute("data-k")===k+AR())return;s.setAttribute("data-k",k+AR());s.className="lx-state "+k;s.innerHTML='<i aria-hidden="true"></i><span>'+esc(T(queued?"Queued":"Live"))+'</span>'}
+function lxSteps(plan,stage,p,queued){
+  var idx=queued?-1:plan.indexOf(stage);if(!queued&&idx<0)idx=stage&&stage!=="audit"?Math.min(plan.length-1,1):0;
+  var pct=-1,sub="";
+  if(stage==="audit"&&p.total){pct=Math.round(100*(p.done||0)/p.total);sub=T("{d} of {t} pages",{d:p.done||0,t:p.total})}
+  if(stage==="doers"&&p.roles&&p.roles.length){var d=0,t=0;p.roles.forEach(function(r){d+=r.done||0;t+=r.total||0});if(t){pct=Math.round(100*d/t);sub=T("{d} of {t} tasks",{d:d,t:t})}}
+  var sig=plan.join(",")+"|"+idx+"|"+pct+"|"+sub+"|"+AR(),box=lxE("lxSteps");if(!box||sig===live.stepsSig)return;live.stepsSig=sig;
+  box.innerHTML=plan.map(function(s,i){var c=i<idx?"done":i===idx?"now":"";
+    return '<li class="'+c+'"'+(c==="now"?' aria-current="step"':'')+'><i aria-hidden="true">'+(c==="done"?"✓":(i+1))+'</i><span>'+esc(T(LXSTAGE[s]||s))+(c==="now"&&sub?'<small>'+esc(sub)+'</small>':'')+'</span>'
+      +(c==="now"&&pct>=0?'<span class="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><b style="width:'+pct+'%"></b></span>':'')+'</li>'}).join("");
+  // On a narrow screen the stages scroll sideways: bring the current one into view when it changes (without moving the page).
+  if(idx!==live.stepIdx){live.stepIdx=idx;var cur=box.querySelector("li.now");if(cur&&box.scrollWidth>box.clientWidth+2){var r=cur.getBoundingClientRect(),b=box.getBoundingClientRect();box.scrollBy({left:r.left-b.left-(b.width-r.width)/2})}}}
+function lxNow(j,p,stage){
+  if(j.status==="queued")return T(j.worker&&j.worker.online?"An agent will pick this up in a few seconds.":"Waiting for an agent to come online.");
+  if(stage==="doers"&&p.step&&p.step.role)return T("{r} is working on: {t}",{r:T(p.step.role),t:p.step.task||""});
+  if(stage==="doers"&&p.current)return String(p.current);
+  if(stage==="audit")return p.total?T("Exploring the website: {d} of {t} pages checked",{d:p.done||0,t:p.total}):T(p.phase||"Getting ready");
+  return T(LXSTAGE[stage]||p.phase||"Getting ready")+(p.current?": "+p.current:"")}
+function lxRoleHtml(r){var st=r.status||"waiting",pct=r.total?Math.round(100*(r.done||0)/r.total):0,rev=!r.total&&r.review;
+  var sub=r.total?T("{d} of {t} tasks",{d:r.done||0,t:r.total}):rev?T(st==="working"?"Reviewing the key pages":st==="done"?"Page review done":"Reviews the key pages"):T("Waiting to start");
+  return '<div class="lx-role '+st+(rev?' rev':'')+'"><div class="top"><span class="lx-av" aria-hidden="true" translate="no">'+esc(LXBADGE[r.id]||String(r.name||"?").slice(0,3).toUpperCase())+'</span><div class="nm"><b>'+esc(T(r.name||r.id))+'</b><small>'+esc(sub)+'</small></div>'
+   +'<span class="lx-pill '+st+'">'+esc(T({working:"Working",done:"Done",waiting:"Waiting",failed:"Stopped"}[st]||st))+'</span></div>'
+   +(r.total?'<div class="lx-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><b style="width:'+pct+'%"></b></div>'
+   +'<div class="lx-counts">'+(r.passed?'<span class="ok">✓ '+esc(T("{n} passed",{n:r.passed}))+'</span>':'')+(r.failed?'<span class="bad">✕ '+esc(T("{n} failed",{n:r.failed}))+'</span>':'')+(r.na?'<span class="na">'+esc(T("{n} not applicable",{n:r.na}))+'</span>':'')+(!r.passed&&!r.failed&&!r.na?'<span class="na">'+esc(T("No results yet"))+'</span>':'')+'</div>':'')
+   +(r.now&&st==="working"?'<div class="lx-now"><em>'+esc(T("Now:"))+'</em> '+esc(T(r.now))+'</div>':'')+'</div>'}
+function lxSide(p,stage,j){
+  var sb=lxSb(),box=lxE("lxSide");if(!box)return;
+  var chosen=(sb&&sb.personas)||[],got=p.roles||[];
+  // Roles: those that do tasks report their own progress; those that only review pages follow the run's stages.
+  if(got.length||chosen.length&&stage!=="audit"){
+    var plan=lxPlan(live.run,p),at=plan.indexOf(stage),past=function(s){var i=plan.indexOf(s);return i>=0&&at>i},roles=[];
+    chosen.forEach(function(id){var r=got.filter(function(x){return x.id===id})[0];if(r){roles.push(r);return}var rev=lxIsRev(id);
+      roles.push({id:id,name:LXNAME[id]||lxCap(id),total:0,done:0,review:rev,status:rev?(stage==="personas"?"working":past("personas")?"done":"waiting"):(past("doers")?"done":"waiting")})});
+    got.forEach(function(r){if(chosen.indexOf(r.id)<0)roles.push(r)});
+    var sig="r"+JSON.stringify(roles)+AR();if(sig===live.sideSig)return;live.sideSig=sig;var d=0,t=0;roles.forEach(function(r){d+=r.done||0;t+=r.total||0});
+    lxE("lxSideH").textContent=T("Roles at work");lxE("lxSideS").textContent=t?T("{d} of {t} tasks",{d:d,t:t}):"";box.innerHTML='<div class="lx-roles">'+roles.map(lxRoleHtml).join("")+'</div>';return}
+  var mins=live.started?Math.max(.1,(Date.now()-new Date(live.started))/60000):1,k=[["Pages found",p.pages||0],["Page views",p.renders||0],["Page views a minute",((p.renders||0)/mins).toFixed(1)]];
+  var sig2="k"+JSON.stringify(k)+(j.slots||[]).length+AR();if(sig2===live.sideSig)return;live.sideSig=sig2;
+  lxE("lxSideH").textContent=T("Website check");lxE("lxSideS").textContent=(j.slots||[]).length>1?T("{n} agents at work",{n:j.slots.length}):"";
+  box.innerHTML='<div class="lx-kpis">'+k.map(function(x){return '<div><span>'+esc(T(x[0]))+'</span><b>'+esc(x[1])+'</b></div>'}).join("")+'</div>'}
+// Frames are fetched once each, then shown in the big screen and in the strip from the same copy.
+function lxGrab(k,at){return fetch(A+"/runs/"+live.id+"/live/frame/"+k+"?t="+at,{credentials:"same-origin"}).then(function(r){return r.ok?r.blob():null}).then(function(b){if(!b)return null;var u=URL.createObjectURL(b);live.urls.push(u);return u}).catch(function(){return null})}
+function lxScreens(j){
+  var id=live.id,slots=(j.slots||[]).slice().sort(function(a,b){return a.slot-b.slot}),ids=slots.map(function(s){return s.slot});
+  Object.keys(live.slots).forEach(function(k){if(ids.indexOf(+k)<0){delete live.slots[k];live.shown=""}});
+  slots.forEach(function(sl){var o=live.slots[sl.slot],m=sl.meta||{};if(o&&o.at===sl.at)return;
+    var act=String(m.action||""),sig=(m.vp||"")+(m.lang||"")+(m.url||"")+act+(m.title||"");
+    var cur=live.slots[sl.slot]={at:sl.at,meta:m,sig:sig,src:o&&o.src};
+    lxGrab(sl.slot,sl.at).then(function(u){if(live.id!==id||!u||live.slots[sl.slot]!==cur)return;cur.src=u;live.frameAt=Date.now();lxClock();
+      if(act==="Found"&&live.pin==null&&(!o||o.meta.action!=="Found"||o.meta.title!==m.title)){live.focus=sl.slot;live.focusAt=Date.now()}lxStage()});
+    // website agents' moves go to the activity list; roles' steps come from the run's progress
+    if(!m.role&&(!o||o.sig!==sig)){var who=T("Agent {n}",{n:sl.slot+1});
+      if(act==="Found"){if(m.title&&!live.foundT[m.title]){live.foundT[m.title]=1;lxLogAdd({key:"w"+sl.slot+":"+sl.at,at:sl.at,who:who,cls:"found",text:T("Found: {t}",{t:m.title}),path:m.url})}}
+      else if(act)lxLogAdd({key:"w"+sl.slot+":"+sl.at,at:sl.at,who:who,text:T(act),path:m.url})}});
+  lxStage()}
+// Which screen is shown: the one picked, else the one that just found something, else each agent in turn.
+function lxPick(ids){if(live.pin!=null&&ids.indexOf(live.pin)<0)live.pin=null;if(live.pin!=null)return live.pin;
+  var f=live.focus,now=Date.now();if(f==null||ids.indexOf(f)<0){f=ids[0];live.focusAt=now}else if(ids.length>1&&now-live.focusAt>7000){f=ids[(ids.indexOf(f)+1)%ids.length];live.focusAt=now}return f}
+function lxPaint(src){var v=lxE("lxView");if(!v||!src)return;var im=v.querySelectorAll("img"),cur=im[live.cur],nx=im[1-live.cur];if(cur.getAttribute("src")===src)return;
+  var done=false,swap=function(){if(done||nx.getAttribute("src")!==src)return;done=true;nx.onload=null;nx.classList.add("on");cur.classList.remove("on");live.cur=1-live.cur;var w=lxE("lxWait");if(w)w.hidden=true;lxGc()};
+  nx.onload=swap;if(nx.getAttribute("src")!==src)nx.src=src;if(nx.complete&&nx.naturalWidth)swap()}
+// Frame copies no screen uses any more are let go.
+function lxGc(){var keep={},v=lxE("lxView");Object.keys(live.slots).forEach(function(k){if(live.slots[k].src)keep[live.slots[k].src]=1});if(v)[].forEach.call(v.querySelectorAll("img"),function(i){var s=i.getAttribute("src");if(s)keep[s]=1});
+  live.urls=live.urls.filter(function(u){if(keep[u])return true;try{URL.revokeObjectURL(u)}catch(e){}return false})}
+function lxStage(){
+  var scr=lxE("lxScreen");if(!scr)return;
+  var ids=Object.keys(live.slots).map(Number).filter(function(k){return live.slots[k].src}).sort(function(a,b){return a-b}),n=Object.keys(live.slots).length;
+  var hd=lxE("lxScrH"),ht=T(n>1?"What the agents see now":"What the agent sees now");if(hd.textContent!==ht)hd.textContent=ht;
+  if(!ids.length)return;
+  var f=live.focus=lxPick(ids),s=live.slots[f],m=s.meta||{},key=f+":"+s.src;
+  if(live.shown!==key){live.shown=key;lxPaint(s.src);
+    lxE("lxU").textContent=lxHost()+(m.url||"");
+    var who=lxE("lxW"),wt=m.role?T(m.role):[n>1?T("Agent {n}",{n:f+1}):"",m.vp?T(m.vp):"",m.lang?String(m.lang).toUpperCase():""].filter(Boolean).join(" · ");who.textContent=wt;who.hidden=!wt;
+    var act=String(m.action||""),mm=/^(.*?) · (.*?) · step (\d+): (.*)$/.exec(act),b=lxE("lxB"),a=lxE("lxA");
+    if(mm){b.textContent=T("Step {n}",{n:mm[3]});a.innerHTML='<span dir="auto">'+esc(mm[4])+'</span> <em dir="auto">· '+esc(mm[2])+'</em>'}
+    else if(act==="Found"){b.textContent=T("Found");a.textContent=m.title||""}
+    else if(m.role){b.textContent=T(m.role);a.textContent=act.replace(/^(.*?) · /,"")}
+    else{b.textContent=n>1?T("Agent {n}",{n:f+1}):"";a.textContent=T(act)}
+    scr.classList.toggle("found",act==="Found")}
+  var strip=lxE("lxStrip");if(!strip)return;
+  if(n<2){if(!strip.hidden){strip.hidden=true;strip.innerHTML="";live.stripSig=""}return}
+  var all=Object.keys(live.slots).map(Number).sort(function(a,b){return a-b}),sig=all.join(",")+AR();
+  if(live.stripSig!==sig){live.stripSig=sig;strip.hidden=false;strip.innerHTML='<p class="lx-striph" id="lxShow"></p><div class="lx-thumbs">'+all.map(function(k){return '<button type="button" class="lx-thumb" data-slot="'+k+'" aria-pressed="false"><span class="im"><img alt="" id="lxT'+k+'"><span class="pin">'+esc(T("Pinned"))+'</span></span><span class="tx"><b>'+esc(T("Agent {n}",{n:k+1}))+'</b><em id="lxTv'+k+'"></em><span id="lxTa'+k+'"></span></span></button>'}).join("")+'</div>'}
+  all.forEach(function(k){var sl=live.slots[k],mt=sl.meta||{},im=lxE("lxT"+k),bt=strip.querySelector('[data-slot="'+k+'"]');if(!bt)return;
+    if(im&&sl.src&&im.getAttribute("src")!==sl.src)im.src=sl.src;
+    lxE("lxTv"+k).textContent=[mt.vp?T(mt.vp):"",mt.lang?String(mt.lang).toUpperCase():""].filter(Boolean).join(" · ");
+    lxE("lxTa"+k).textContent=mt.action==="Found"?T("Found: {t}",{t:mt.title||""}):T(mt.action||"");
+    bt.classList.toggle("on",k===f);bt.classList.toggle("found",mt.action==="Found");bt.classList.toggle("pinned",live.pin===k);bt.setAttribute("aria-pressed",String(live.pin===k))});lxGc();
+  var sh=lxE("lxShow"),tx=live.pin!=null?T("Showing {a}. Click it again to follow each agent in turn.",{a:T("Agent {n}",{n:live.pin+1})}):T("Showing each agent in turn. Click a screen to keep it in view.");if(sh&&sh.textContent!==tx)sh.textContent=tx}
+// Stages with no browser: say what is happening in place of a picture that would only be old.
+function lxNote(stage,p){var nb=lxE("lxNote"),w=lxE("lxWait");if(!nb)return;var tx=LXNOTE[stage],on=!!tx&&(!live.frameAt||Date.now()-live.frameAt>15000);
+  var html=on?'<b>'+esc(T(LXSTAGE[stage]||stage))+'</b><p>'+esc(T(tx))+'</p>'+(p.current&&/^\//.test(p.current)?'<p class="pth"><bdi dir="ltr">'+esc(p.current)+'</bdi></p>':'')+'<small>'+esc(T("No browser is open in this stage, so there is no live picture."))+'</small>':"";
+  if(nb.innerHTML!==html)nb.innerHTML=html;nb.hidden=!on;if(w)w.classList.toggle("off",on);lxE("lxView").classList.toggle("dim",on)}
+// "What the agents are doing": newest first, grouped by who did it and on which task.
+function lxLogAdd(e){if(live.logKeys[e.key])return;live.logKeys[e.key]=1;e.isNew=true;if(e.cls!=="found")live.nSteps=(live.nSteps||0)+1;live.log.push(e);live.logDirty=true}
+function lxLogRender(){
+  if(!live.logDirty)return;live.logDirty=false;var box=lxE("lxLog");if(!box)return;
+  live.log=live.log.sort(function(a,b){return (b.at||0)-(a.at||0)}).slice(0,80);
+  var html="",g=null;
+  live.log.forEach(function(e,i){
+    if(e.head&&e.group!==g)html+='<li class="g"><b>'+esc(e.who||"")+'</b><span dir="auto">'+esc(e.head)+'</span></li>';
+    g=e.head?e.group:null;
+    html+='<li class="st'+(e.cls?" "+e.cls:"")+(i===0?" latest":"")+(e.isNew?" new":"")+'"><time>'+lxTime(e.at)+'</time><span class="n">'+esc(e.cls==="found"?"!":(e.n!=null?e.n:"·"))+'</span><span class="tx">'
+      +(!e.head&&e.who?'<b class="who">'+esc(e.who)+'</b>':'')+'<span dir="auto">'+esc(e.text)+'</span>'+(e.path?' · <bdi dir="ltr">'+esc(e.path)+'</bdi>':'')+'</span></li>';e.isNew=false});
+  box.innerHTML=html||'<li class="none"><div class="lx-empty">'+esc(T("Each step appears here as it happens."))+'</div></li>';
+  var c=lxE("lxLogN");if(c)c.textContent=live.nSteps?T("{n} steps",{n:live.nSteps}):""}
+function lxZoom(src){var lb=document.createElement("div");lb.className="lb";lb.innerHTML='<img src="'+esc(src)+'" alt="">';lb.onclick=function(){lb.remove()};document.body.appendChild(lb)}
+function lxFindings(j){
+  var fresh=(j.events||[]).filter(function(e){return !live.seen[e.n]}).sort(function(a,b){return a.n-b.n}),feed=lxE("lvFeed");
+  if(fresh.length&&feed){if(!live.nFound)feed.innerHTML="";
+    fresh.forEach(function(e){live.seen[e.n]=1;live.nFound++;live.sev[e.severity]=(live.sev[e.severity]||0)+1;var lens=T(LENS[e.lens]||e.lens||"");
+      var d=document.createElement("div");d.className="lx-ev "+(SEV.indexOf(e.severity)>=0?e.severity:"medium");
+      d.innerHTML='<span class="st" aria-hidden="true"></span>'+(e.has_shot?'<button type="button" class="sh" aria-label="'+esc(T("Enlarge the screenshot"))+'"><img loading="lazy" alt="" src="'+A+'/runs/'+live.id+'/live/shot/'+e.n+'"></button>':'<span class="ni">'+esc(lens)+'</span>')
+        +'<div><b dir="auto">'+esc(e.title)+'</b><small>'+[esc(T(lxCap(e.severity))),esc(lens),e.viewport?esc(T(e.viewport)):"",e.path?'<bdi dir="ltr">'+esc(e.path)+'</bdi>':"",lxTime(e.at)].filter(Boolean).join(" · ")+'</small></div>';
+      var sh=d.querySelector(".sh");if(sh)sh.onclick=function(){lxZoom(sh.querySelector("img").src)};
+      feed.insertBefore(d,feed.firstChild);
+      if(!live.foundT[e.title]){live.foundT[e.title]=1;lxLogAdd({key:"f"+e.n,at:e.at,cls:"found",text:T("Found: {t}",{t:e.title})})}});
+    while(feed.children.length>40)feed.removeChild(feed.lastChild)}
+  // The totals come from the server when it gives them (they count findings from before this page was opened).
+  var tot=j.sev||live.sev,all=j.found!=null?j.found:live.nFound;
+  SEV.forEach(function(x){var b=lxE("lvN_"+x),v=tot[x]||0;if(!b)return;if(b.textContent!==String(v)){b.textContent=v;b.classList.add("bump");setTimeout(function(){b.classList.remove("bump")},260)}b.parentNode.classList.toggle("zero",!v)});
+  var hf=lxE("lxFound");if(hf&&hf.textContent!==String(all))hf.textContent=all}
 function liveTick(){
-  var id=live.id; if(!id)return;
+  var id=live.id;if(!id||document.hidden)return;
   api("/runs/"+id+"/live").then(function(j){
     if(live.id!==id)return;
     if(j.status!=="running"&&j.status!=="queued"){liveStop();openRun();load();return}
-    live.started=j.started_at; var p=j.progress||{},pct=p.total?Math.round(100*p.done/p.total):0;
-    $("lvBar").style.width=(j.status==="queued"?2:Math.max(2,pct))+"%";
-    $("lvPh").textContent=j.status==="queued"?(j.worker.online?"An agent will pick this up in a few seconds":"Waiting for an agent to come online"):T(p.phase||"Starting")+(p.current?" · "+p.current:"");
-    $("lvCnt").textContent=p.total?p.done+(AR()?" من ":" of ")+p.total+(p.pages?" · "+(AR()?"اكتُشفت "+NN(p.pages,["صفحة واحدة","صفحتان","{n} صفحات","{n} صفحة"]):p.pages+" pages found"):""):"";
-    $("lvS").textContent=(j.slots.length?(AR()?NN(j.slots.length,["وكيل واحد يعمل","وكيلان يعملان","{n} وكلاء يعملون","{n} وكيلاً يعملون"]):j.slots.length+" agent"+(j.slots.length===1?"":"s")+" at work"):T("Agents starting"))+(j.worker.name?(AR()?" على ":" on ")+j.worker.name:"");
-    // tiles
-    if(j.slots.length){var box=$("lvTiles");if(box.getAttribute("data-n")!=String(j.slots.length)){box.setAttribute("data-n",j.slots.length);box.innerHTML=j.slots.map(function(sl){return '<div class="tile" id="lvTile'+sl.slot+'"><div class="tbar"><span class="d"><i></i><i></i><i></i></span><span class="u" id="lvU'+sl.slot+'"></span><span class="dv" id="lvD'+sl.slot+'"></span></div><div class="tview"><img id="lvI'+sl.slot+'" alt="What agent '+(sl.slot+1)+' sees now"><i class="cr a"></i><i class="cr b"></i><i class="cr c"></i><i class="cr d"></i></div><div class="tcap"><span class="ag">Agent '+(sl.slot+1)+'</span><span class="ac" id="lvA'+sl.slot+'"></span><span class="tage" id="lvAge'+sl.slot+'"></span></div></div>'}).join("")}
-      j.slots.forEach(function(sl){var m=sl.meta||{};if(live.frames[sl.slot]===sl.at)return;live.frames[sl.slot]=sl.at;
-        var im=$("lvI"+sl.slot);if(!im)return;var nx=new Image();nx.onload=function(){im.src=nx.src};nx.src=A+"/runs/"+id+"/live/frame/"+sl.slot+"?t="+sl.at;
-        $("lvU"+sl.slot).textContent=new URL(state.cur?state.cur.start_url:location.href).host+(m.url||"");
-        $("lvD"+sl.slot).textContent=(m.vp||"")+(m.lang?" · "+m.lang.toUpperCase():"");
-        var found=m.action==="Found";$("lvA"+sl.slot).textContent=found?T("Found: {t}",{t:m.title||""}):(m.action||"");
-        var t=$("lvTile"+sl.slot);t.classList.toggle("found",found);
-        var sig=(m.vp||"")+(m.lang||"")+(m.url||"")+(m.action||"")+(m.title||"");if(live.lastMeta[sl.slot]!==sig){live.lastMeta[sl.slot]=sig;
-          logLine(sl.at,"A"+(sl.slot+1),(m.vp||"")+(m.lang?"·"+m.lang.toUpperCase():"")+" "+(m.url||"")+"  "+(found?"FOUND "+(m.title||""):(m.action||"")).trim(),found?"lf "+(m.severity||""):"")}})}
-    // feed and counters
-    var fresh=j.events.filter(function(e){return !live.seen[e.n]}).reverse();
-    if(fresh.length){var feed=$("lvFeed");if(!Object.keys(live.seen).length)feed.innerHTML="";
-      fresh.forEach(function(e){live.seen[e.n]=1;live.sev[e.severity]=(live.sev[e.severity]||0)+1;
-        var d=document.createElement("div");d.className="ev";
-        d.innerHTML='<span class="st '+e.severity+'"></span>'+(e.has_shot?'<img loading="lazy" alt="" src="'+A+'/runs/'+id+'/live/shot/'+e.n+'">':'<span class="ni">measured</span>')+'<div><b dir="auto">'+esc(e.title)+'</b><small>'+esc((AR()?T(e.severity):e.severity.toUpperCase())+" · "+T(LENS[e.lens]||e.lens)+(e.viewport?" · "+e.viewport:"")+(e.lang?" "+e.lang.toUpperCase():"")+(e.path?" · "+e.path:""))+'</small></div>';
-        var im=d.querySelector("img");if(im)im.onclick=function(){var lb=document.createElement("div");lb.className="lb";lb.innerHTML='<img src="'+im.src+'" alt="">';lb.onclick=function(){lb.remove()};document.body.appendChild(lb)};
-        feed.insertBefore(d,feed.firstChild);live.lens[e.lens]=(live.lens[e.lens]||0)+1;live.hist.push(e.at);
-        logLine(e.at,"✱",e.severity.toUpperCase()+" "+e.rule+"  "+e.title,"lf "+e.severity)});
-      var mx=Math.max.apply(null,Object.keys(LENS).map(function(k){return live.lens[k]||0}).concat([1]));Object.keys(LENS).forEach(function(k){$("lvL_"+k).textContent=live.lens[k]||0;$("lvG_"+k).style.width=(100*(live.lens[k]||0)/mx)+"%"});
-      SEV.forEach(function(x){var b=$("lvN_"+x);if(b.textContent!=String(live.sev[x])){b.textContent=live.sev[x];b.classList.add("bump");setTimeout(function(){b.classList.remove("bump")},260)}});
-      $("lvFc").textContent=Object.keys(live.seen).length}
-    var n=Object.keys(live.seen).length,mins=live.started?Math.max(.1,(Date.now()-new Date(live.started))/60000):1;
-    $("lvK1").textContent=p.pages||0;$("lvK2").textContent=p.renders||0;$("lvK3").textContent=((p.renders||0)/mins).toFixed(1);$("lvK4").textContent=n;$("lvK5").textContent=j.worker.name||(j.worker.online?"online":"offline");
-    if(live.hist.length&&live.started){var t0=new Date(live.started).getTime(),t1=Date.now(),B=30,c=new Array(B).fill(0);live.hist.forEach(function(t){var i=Math.min(B-1,Math.floor((t-t0)/(t1-t0+1)*B));c[Math.max(0,i)]++});var acc=0,pts=c.map(function(v,i){acc+=v;return [i*(300/(B-1)),acc]}),top=Math.max(1,acc),P=pts.map(function(q){return q[0].toFixed(1)+","+(44-40*q[1]/top).toFixed(1)}).join(" ");
-      $("lvSpark").innerHTML='<polygon fill="rgba(79,123,255,.15)" points="0,46 '+P+' 300,46"/><polyline fill="none" stroke="#4f7bff" stroke-width="2" points="'+P+'"/>'}
+    live.started=j.started_at;var p=j.progress||{},queued=j.status==="queued",stage=queued?"":(p.stage||"audit");
+    lxState(queued);lxSteps(lxPlan(live.run,p),stage,p,queued);
+    var now=lxE("lxNow");if(now){var tx=lxNow(j,p,stage);if(now.textContent!==tx)now.textContent=tx}
+    var sp=lxE("lxSpend");if(sp){var cap=+p.cap||0,spent=+p.spent||0,mt=lxE("lxMeter"),box=lxE("lxSpendBox");
+      sp.innerHTML='US$'+spent.toFixed(2)+(cap?' <small>'+esc(T("of {n}",{n:"US$"+cap}))+'</small>':'');
+      if(mt){mt.hidden=!cap;if(cap){var pc=Math.min(100,Math.round(100*spent/cap));mt.firstChild.style.width=pc+"%";mt.classList.toggle("hot",pc>=80)}}
+      if(box)box.title=cap?T("Limit for this run: {n}",{n:"US$"+cap}):""}
+    lxSide(p,stage,j);lxScreens(j);lxNote(stage,p);
+    (p.steps&&p.steps.length?p.steps:p.step?[p.step]:[]).forEach(function(st){if(!st||!st.at)return;
+      lxLogAdd({key:"s"+st.at+":"+(st.roleId||st.role)+":"+st.n,at:st.at,n:st.n,who:T(st.role||""),head:st.task||"",group:"r"+(st.roleId||st.role)+"|"+(st.task||""),text:st.text||"",cls:/\(did not work\)$/.test(st.text||"")?"bad":""})});
+    lxFindings(j);lxLogRender();
   }).catch(function(){});
 }
 window.addEventListener("hashchange",openRun);

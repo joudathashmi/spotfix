@@ -16,7 +16,7 @@ module.exports = function setupAgents(d) {
   let lastPoll = 0, lastWorker = '';
   // Live view, kept in memory only: the latest frame from each agent's browser and the findings as they appear.
   const LIVE = new Map(); // 'org:run' -> { slots: {n: {frame, meta, at}}, events: [], viewedAt, n }
-  const liveOf = (org, id) => { const k = org + ':' + id; if (!LIVE.has(k)) LIVE.set(k, { slots: {}, events: [], viewedAt: 0, n: 0, made: Date.now() }); return LIVE.get(k); };
+  const liveOf = (org, id) => { const k = org + ':' + id; if (!LIVE.has(k)) LIVE.set(k, { slots: {}, events: [], viewedAt: 0, n: 0, sev: {}, made: Date.now() }); return LIVE.get(k); };
   setInterval(() => { for (const [k, v] of LIVE) if (Date.now() - v.made > 6 * 3600e3) LIVE.delete(k); }, 600e3).unref();
 
   async function initDb() {
@@ -214,12 +214,12 @@ module.exports = function setupAgents(d) {
       if (m[3] === 'frame' || m[3] === 'event') {
         const L = liveOf(org.id, id), watch = Date.now() - L.viewedAt < 25000;
         if (m[3] === 'frame') { const slot = Math.max(0, Math.min(7, parseInt(b.meta && b.meta.slot, 10) || 0)); if (typeof b.frame === 'string' && b.frame.length < 3e6) L.slots[slot] = { frame: Buffer.from(b.frame, 'base64'), meta: b.meta || {}, at: Date.now() }; }
-        else { const f = b.finding || {}; L.events.unshift({ n: ++L.n, at: Date.now(), title: str(f.title, 300), severity: SEV.includes(f.severity) ? f.severity : 'medium', lens: str(f.lens, 20), rule: str(f.rule, 60), viewport: str(f.viewport, 20), lang: str(f.lang, 5), path: str(f.path, 300), source: f.source === 'ai' ? 'ai' : 'rules', shot: typeof f.shot === 'string' && f.shot.length < 3e6 ? Buffer.from(f.shot, 'base64') : null }); L.events.length = Math.min(L.events.length, 120); }
+        else { const f = b.finding || {}, sv = SEV.includes(f.severity) ? f.severity : 'medium'; L.sev[sv] = (L.sev[sv] || 0) + 1; L.events.unshift({ n: ++L.n, at: Date.now(), title: str(f.title, 300), severity: sv, lens: str(f.lens, 20), rule: str(f.rule, 60), viewport: str(f.viewport, 20), lang: str(f.lang, 5), path: str(f.path, 300), source: f.source === 'ai' ? 'ai' : 'rules', shot: typeof f.shot === 'string' && f.shot.length < 3e6 ? Buffer.from(f.shot, 'base64') : null }); L.events.length = Math.min(L.events.length, 120); }
         return json(res, 200, { ok: true, watch });
       }
       if (m[3] === 'progress') { lastPoll = Date.now();
         if (b.progress && b.progress.heartbeat) await q("UPDATE agent_runs SET heartbeat = now() WHERE id = $1 AND status = 'running'", [id]);
-        else await q("UPDATE agent_runs SET heartbeat = now(), progress = $1 WHERE id = $2 AND status = 'running'", [JSON.stringify(b.progress || {}), id]); return json(res, 200, { cancel: run.cancel || run.status !== 'running', pause: !!run.pause }); }
+        else await q("UPDATE agent_runs SET heartbeat = now(), progress = $1 WHERE id = $2 AND status = 'running'", [JSON.stringify(b.progress || {}), id]); return json(res, 200, { cancel: run.cancel || run.status !== 'running', pause: !!run.pause, watch: Date.now() - liveOf(org.id, id).viewedAt < 25000 }); }
       if (m[3] === 'findings') {
         const list = Array.isArray(b.findings) ? b.findings.slice(0, 50) : [];
         const stage = str(b.stage, 30) || 'audit';
@@ -319,7 +319,7 @@ module.exports = function setupAgents(d) {
     if ((mt = /^\/agents\/runs\/(\d+)\/live$/.exec(ap)) && m === 'GET') {
       const id = +mt[1], run = (await q('SELECT status, progress, started_at FROM agent_runs WHERE id = $1', [id])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
       const L = liveOf(d.orgNow ? d.orgNow() : 1, id); L.viewedAt = Date.now();
-      return json(res, 200, { status: run.status, progress: run.progress, started_at: run.started_at, worker: { online: Date.now() - lastPoll < 90e3, name: lastWorker },
+      return json(res, 200, { status: run.status, progress: run.progress, started_at: run.started_at, worker: { online: Date.now() - lastPoll < 90e3, name: lastWorker }, found: L.n, sev: L.sev,
         slots: Object.entries(L.slots).map(([k, v]) => ({ slot: +k, at: v.at, meta: v.meta })).sort((a, b) => a.slot - b.slot),
         events: L.events.slice(0, 60).map(e => ({ n: e.n, at: e.at, title: e.title, severity: e.severity, lens: e.lens, rule: e.rule, viewport: e.viewport, lang: e.lang, path: e.path, source: e.source, has_shot: !!e.shot })) });
     }

@@ -36,16 +36,17 @@ async function runJob(job) {
   const hooks = {
     shouldStop: () => cancel,
     shouldPause: () => pause,
-    onProgress: p => { sending = sending.then(() => api(base + '/progress', { progress: p }, 2).then(r => { if (r && r.cancel) cancel = true; if (r && r.pause) pause = true; }).catch(e => log('progress', e.message))); },
+    onProgress: p => { sending = sending.then(() => api(base + '/progress', { progress: p }, 2).then(r => { if (r && r.cancel) cancel = true; if (r && r.pause) pause = true; if (r && typeof r.watch === 'boolean') watching = r.watch; }).catch(e => log('progress', e.message))); },
     log: m => log(job.id, m),
-    // Live view: frames from each browser and findings as they appear. Frames are sent only while someone watches.
-    wantFrames: () => watching,
+    // Live view: frames from each browser and findings as they appear. Frames are sent only while someone watches;
+    // while nobody does, one frame every few seconds asks again, so a viewer who arrives sees the screen within seconds.
+    wantFrames: () => { if (watching) return true; const now = Date.now(); if (now - probeAt > 8000) { probeAt = now; return true; } return false; },
     onFrame: (buf, meta) => { if (busy[meta.slot]) return; busy[meta.slot] = true;
       api(base + '/frame', { frame: buf.toString('base64'), meta }, 1).then(r => { watching = !!(r && r.watch); }).catch(() => {}).then(() => { busy[meta.slot] = false; }); },
     onFinding: g => { api(base + '/event', { finding: { fp: g.fp, title: g.title, severity: g.severity, lens: g.lens, rule: g.rule, viewport: g.viewport, lang: g.lang, path: g.path, source: g.source, shot: g.shot ? g.shot.toString('base64') : null } }, 1)
       .then(r => { watching = !!(r && r.watch); }).catch(() => {}); },
   };
-  let watching = true; const busy = {};
+  let watching = true, probeAt = 0; const busy = {};
   // Findings of one stage are sent together; the first batch replaces anything an earlier attempt of the same stage sent.
   const sendFindings = async (stage, findings) => {
     const list = findings.map(f => Object.assign({}, f, { stage, shot: f.shot ? (Buffer.isBuffer(f.shot) ? f.shot.toString('base64') : f.shot) : null }));

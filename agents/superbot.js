@@ -39,11 +39,16 @@ async function run(job, audit, hooks = {}) {
   const stopFlag = () => (hooks.shouldStop && hooks.shouldStop()) || (hooks.shouldPause && hooks.shouldPause());
   const log = m => hooks.log && hooks.log('superbot: ' + m);
   const notes = [].concat(cp.data.notes || []);
-  const progress = (stage, current) => hooks.onProgress && hooks.onProgress({ phase: 'Super Bot: ' + STAGE_NAMES[stage], current: current || '', stage, stages: STAGES, spent: +ai.meter.spent.toFixed(4), cap: ai.meter.cap });
+  // Progress for the live view: the stage, the stages this run will go through (plan), AI spending, and stage details (roles at work).
+  let plan = null;
+  const progress = (stage, current, extra) => hooks.onProgress && hooks.onProgress(Object.assign({ phase: 'Super Bot: ' + STAGE_NAMES[stage], current: current || '', stage, stages: STAGES, plan, spent: +ai.meter.spent.toFixed(4), cap: ai.meter.cap }, extra || {}));
+  // Super Bot findings appear in the live feed the moment they are found, like the website agents' findings.
+  const liveF = () => new Findings(cfg.ignore, g => { try { hooks.onFinding && hooks.onFinding(g); } catch {} });
   const packs = (sb.personas || []).map(id => personasLib.byId(id, sb.customPersonas)).filter(Boolean);
   // A role can review pages (questions), do tasks in the test environment, or both (the CEO does both).
   const reviewers = packs.filter(p => (p.rubric || []).length && !['none', 'tasks'].includes(p.pages) || p.kind === 'reviewer'), doers = packs.filter(p => (p.tasks || []).length);
   const want = { security: packs.some(p => ['security', 'cto', 'cdo'].includes(p.id)) || sb.security, validate: !!sb.validate, content: !!(sb.enrich || sb.suggest), judge: sb.judge !== false, personas: reviewers.length > 0, doers: doers.length > 0 };
+  plan = STAGES.filter(s => s === 'capabilities' || (s === 'pages' && (want.validate || want.content || want.judge || want.personas)) || want[s] || (s === 'verify' && sb.verify !== false));
   const out = Object.assign({ stages: {}, personas: {}, validation: [], capabilities: null, verify: {} }, cp.data.out || {});
   const proposals = [];
   const summary = audit ? audit.summary : (cp.data.auditSummary || {});
@@ -107,7 +112,7 @@ async function run(job, audit, hooks = {}) {
     // ----- 3. security, speed and privacy (no AI needed) -----
     stageT0 = Date.now();
     if (want.security && doStage('security') && !stopFlag()) {
-      progress('security'); const F = new Findings(cfg.ignore);
+      progress('security'); const F = liveF();
       const add = f => F.add(Object.assign({ source: 'rules' }, f));
       const net = await security.networkChecks(await getBrowser(), [startUrl].concat(key.slice(1, 5).map(p => origin + p)), add, { stop: stopFlag }).catch(e => { notes.push('Speed and privacy checks: ' + e.message); return { cookies: [], scripts: [], forms: [], pages: [] }; });
       const sec = await security.securityChecks(startUrl, add, { cookies: net.cookies, scripts: net.scripts, forms: net.forms }).catch(e => { notes.push('Security checks: ' + e.message); return { checks: [] }; });
@@ -118,7 +123,7 @@ async function run(job, audit, hooks = {}) {
     // ----- 4. figures and claims checked on the web, official sources first -----
     stageT0 = Date.now();
     if (aiOk && want.validate && doStage('validate') && !stopFlag()) {
-      progress('validate'); const F = new Findings(cfg.ignore);
+      progress('validate'); const F = liveF();
       const v = await validateClaims({ ai: Object.assign({}, ai, { search: sb.search }), claims: summary.claims || [], F, stop: stopFlag, log, maxClaims: sb.maxClaims || 25, officialDomains: sb.officialDomains || [], origin, progress: c => progress('validate', c) });
       out.validation = v.results; notes.push(...v.notes);
       await finishStage('validate', F);
@@ -140,7 +145,7 @@ async function run(job, audit, hooks = {}) {
     // ----- 6. AI judgement: pictures fit, links go where they say, sector pages complete -----
     stageT0 = Date.now();
     if (aiOk && want.judge && doStage('judge') && !stopFlag()) {
-      progress('judge'); const F = new Findings(cfg.ignore);
+      progress('judge'); const F = liveF();
       if (ai.vision) for (const pk of uniqPk().slice(0, 8)) { if (stopFlag() || !ai.meter.ok()) break; progress('judge', 'Pictures on ' + pk.path);
         const mm = await judge.imageRelevance(ai, pk).catch(e => { notes.push('Image relevance: ' + e.message); return []; });
         for (const m of mm) { const r = F.add({ rule: 'ai-image-relevance', scope: 'element', key: m.image.src.split('?')[0], url: pk.url, lang: pk.lang, source: 'ai', confidence: m.confidence, title: 'Picture does not fit its content: ' + m.title, detail: m.detail, evidence: { src: m.image.src, alt: m.image.alt, near: m.image.near } }); if (r.isNew) r.group.shot = pk.shot; } }
@@ -159,7 +164,7 @@ async function run(job, audit, hooks = {}) {
     // ----- 7. reviewer personas: each role judges its pages by its own questions -----
     stageT0 = Date.now();
     if (aiOk && want.personas && doStage('personas') && !stopFlag()) {
-      const F = new Findings(cfg.ignore);
+      const F = liveF();
       for (const p of reviewers) {
         if (stopFlag() || !ai.meter.ok()) break;
         const res = out.personas[p.id] = { id: p.id, name: p.name, kind: p.kind, pages: [], score: null, verdict: '' };
@@ -186,9 +191,10 @@ async function run(job, audit, hooks = {}) {
     // ----- 8. doer personas: real tasks in the confirmed test environment -----
     stageT0 = Date.now();
     if (want.doers && doStage('doers') && !stopFlag()) {
-      progress('doers'); const F = new Findings(cfg.ignore);
+      progress('doers'); const F = liveF();
       const env = sb.testEnv || null;
-      const res = aiOk ? await runDoers({ browser: await getBrowser(), personas: doers, env, ai, F, stop: stopFlag, log, progress: c => progress('doers', c) }).catch(e => { notes.push('Persona tasks: ' + e.message); return []; })
+      const res = aiOk ? await runDoers({ browser: await getBrowser(), personas: doers, env, ai, F, stop: stopFlag, log, progress: (c, extra) => progress('doers', c, extra),
+        frame: (buf, meta) => { if (hooks.onFrame && (!hooks.wantFrames || hooks.wantFrames())) hooks.onFrame(buf, meta); } }).catch(e => { notes.push('Persona tasks: ' + e.message); return []; })
         : doers.map(p => ({ persona: p.id, status: 'not run', why: 'The AI key did not work.' }));
       for (const r of res) { const p = doers.find(x => x.id === r.persona); out.personas[r.persona] = Object.assign({ id: r.persona, name: p ? p.name : r.persona }, out.personas[r.persona] || {}, r, { kind: 'doer', passed: (r.tasks || []).filter(t => t.check && t.check.pass).length, total: (p && p.tasks || []).length }); }
       await finishStage('doers', F);
