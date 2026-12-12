@@ -859,11 +859,11 @@ async function runAudit(job, hooks = {}) {
         F.add({ rule: 'claim-conflict', scope: 'site', key: k, url: origin + list[0].page, title: 'The same statement gives different figures: "…' + k.split('|')[1] + '" ' + vals.slice(0, 3).map(v => '"' + v + '"').join(' and '), evidence: { claims: list.slice(0, 10).map(c => ({ page: c.page, value: c.value, text: c.text })) } });
         const g = F.map.get(sha('claim-conflict|site|' + k)); if (g) pagesC.forEach(p => g.pages.add(p)); }
     }
-    // ----- investor journeys -----
-    if (lens('nav') && !stop()) { state.phase = 'Walking investor journeys'; progress(true);
+    // ----- user journeys -----
+    if (lens('nav') && !stop()) { state.phase = 'Walking user journeys'; progress(true);
       try { const jc = await ctxFor(mainVp, primary || 'default'); journeys = await journeysAgent.runJourneys(jc.ctx, start, origin, { stop });
-        for (const j of journeys) if (j.status === 'Broken') { const st = j.steps[j.steps.length - 1]; F.add({ rule: 'journey-broken', scope: 'site', key: j.id, url: st.from || start, title: 'Investor journey "' + j.objective + '" breaks at "' + st.want + '"', detail: 'The link "' + st.link + '" opens ' + st.url + ', which answers ' + st.http + '.', evidence: { journey: j } }); } }
-      catch (e) { notes.push('Investor journeys: ' + e.message); } }
+        for (const j of journeys) if (j.status === 'Broken') { const st = j.steps[j.steps.length - 1]; F.add({ rule: 'journey-broken', scope: 'site', key: j.id, url: st.from || start, title: 'Journey "' + j.objective + '" breaks at "' + st.want + '"', detail: 'The link "' + st.link + '" opens ' + st.url + ', which answers ' + st.http + '.', evidence: { journey: j } }); } }
+      catch (e) { notes.push('User journeys: ' + e.message); } }
     // ----- after every page: menu consistency and parity, EN/AR content parity, design consistency -----
     if (lens('nav')) {
       for (const [lg, groups] of Object.entries(navSigs)) { const list = Object.entries(groups).sort((a, b) => b[1].length - a[1].length); if (list.length > 1 && list[0][0]) { const odd = list.slice(1).flatMap(x => x[1]);

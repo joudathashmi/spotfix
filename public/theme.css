@@ -325,7 +325,7 @@ html body .sb .cap{color:#AFB9DA}html body .sb .cap .y{color:#18D6C0}html body .
 html body .sb details summary{color:#AFB9DA!important}
 html body .sb .tenv{background:rgba(245,165,36,.08)!important;border-color:rgba(245,165,36,.45)!important}
 html body .sb .tenv .warn{color:#F5C97A!important}html body .sb .tenv .acct b{color:#fff}
-html body .pchips{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px!important;flex:1}
+html body .pchips{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px!important;flex:1;align-content:start}html body .sb .row:has(.pchips)>.pchips{flex:0 0 auto}
 html body .punit{position:relative;cursor:pointer;display:grid;grid-template-columns:auto;gap:2px;padding:10px 10px 9px;border:1px solid rgba(200,212,255,.16);border-radius:var(--r-lg);background:#111A36;transition:border-color .12s}
 html body .punit:hover{border-color:rgba(200,212,255,.42)}
 html body .punit input{position:absolute;opacity:0;pointer-events:none}
@@ -341,7 +341,7 @@ html body .punit.armed .led{background:#18D6C0}
 html body .role h4{display:flex!important;align-items:center;gap:10px}
 html body .role .rname{flex:1;min-width:0;font-stretch:100%}
 html body .role .rmono{display:inline-grid;place-items:center;min-width:42px;height:32px;padding:0 6px;border-radius:5px;background:var(--void);color:#fff;font-weight:800;font-stretch:100%;font-size:12px;letter-spacing:.02em;box-shadow:inset 0 -2px 0 var(--accent)}
-html body .sb .row:has(.pchips){flex-direction:column;align-items:stretch!important}html body .sb .row:has(.pchips)>.btn{align-self:flex-start}
+html body .sb .row:has(.pchips){display:grid!important;grid-template-columns:minmax(0,1fr);align-items:start!important}html body .sb .row:has(.pchips)>.btn{justify-self:start}
 html body .roles{align-items:start}
 
 /* ---------- polish pass: severity words, disclosure arrows, phone header ---------- */
@@ -433,7 +433,7 @@ html body>header.sfh .sfic svg,html body>header.sfh #spotfixBell svg{width:20px!
 html body>header.sfh .sfic:hover,html body>header.sfh #spotfixBell:hover,html body>header.sfh #spotfixBell[aria-expanded=true]{background:#F2F4F7!important;color:var(--ink)!important}
 html body>header.sfh .sfic:active,html body>header.sfh #spotfixBell:active{background:#EAECF0!important}
 html body>header.sfh .sfic:focus-visible,html body>header.sfh #spotfixBell:focus-visible{outline:2px solid var(--accent)!important;outline-offset:1px}
-html body>header.sfh .sfadm[aria-current=page]{background:var(--accent-soft)!important;color:var(--accent-d)!important}
+html body>header.sfh .sfadm[aria-current=page],html body>header.sfh a.sftip[aria-current=page]{background:var(--accent-soft)!important;color:var(--accent-d)!important}
 html body>header.sfh #spotfixBell>span{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html body>header.sfh #spotfixBell>b{position:absolute;top:5px;inset-inline-end:3px;min-width:18px;height:18px;padding:0 4px!important;border-radius:9px!important;border:2px solid #fff;background:var(--red)!important;color:#fff!important;font:700 10.5px/14px var(--font)!important;text-align:center;box-sizing:border-box}
 html body>header.sfh .sfbell{display:inline-flex;position:relative}

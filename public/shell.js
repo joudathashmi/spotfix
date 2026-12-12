@@ -253,7 +253,7 @@
     util = el("div", "sfutil");
     openA = el("a", "sfopenb"); openA.href = "/"; openA.target = "_blank"; openA.rel = "noopener"; openA.innerHTML = I.open + "<span></span>";
     admA = el("a", "sfic sfadm"); admA.href = P + "/admin"; admA.innerHTML = I.shield + '<span class="sflbl"></span>';
-    helpA = el("a", "sfic sftip"); helpA.href = P + "/guide"; helpA.innerHTML = I.help;
+    helpA = el("a", "sfic sftip"); helpA.href = P + "/docs"; helpA.innerHTML = I.help;
     langB = el("button", "sfic sflang"); langB.type = "button"; langB.innerHTML = I.globe + '<span class="sflbl"></span>'; langB.hidden = !pageLang;
     langB.onclick = function () { if (pageLang) { pageLang.click(); setTimeout(paint, 40); } };
     acct = el("div", "sfacct sfdd"); ab = el("button", "sfab"); ab.type = "button"; ab.innerHTML = '<span class="sfav" aria-hidden="true"></span><span class="sfan"></span>' + I.chev; am = el("div", "sfmenu sfend"); acct.appendChild(ab); acct.appendChild(am);
@@ -333,7 +333,9 @@
     openA.classList.add("sftipc"); openA.setAttribute("data-tip", L("Open Site", "فتح الموقع")); admA.classList.add("sftipc"); admA.setAttribute("data-tip", L("Admin Panel", "لوحة الإدارة"));
     admA.hidden = !isAdmin(); admA.querySelector(".sflbl").textContent = L("Admin", "الإدارة"); admA.setAttribute("aria-label", L("Admin Panel", "لوحة الإدارة"));
     if (/^\/__review\/admin$/.test(path())) admA.setAttribute("aria-current", "page"); else admA.removeAttribute("aria-current");
-    helpA.setAttribute("aria-label", L("Help", "المساعدة")); helpA.setAttribute("data-tip", L("Help", "المساعدة")); helpA.hidden = !known;
+    helpA.setAttribute("aria-label", L("Help and user manual", "المساعدة ودليل المستخدم")); helpA.setAttribute("data-tip", L("Help", "المساعدة")); helpA.hidden = !known;
+    if (/^\/__review\/docs$/.test(path())) helpA.setAttribute("aria-current", "page"); else helpA.removeAttribute("aria-current");
+    var sk = hd && hd.querySelector(".sfskip"); if (sk) sk.textContent = L("Skip to content", "انتقل إلى المحتوى");
     if (pageLang) { t = (pageLang.textContent || "").trim(); langB.querySelector(".sflbl").textContent = t || (ar() ? "English" : "عربي"); langB.querySelector(".sflbl").setAttribute("lang", /[؀-ۿ]/.test(t) ? "ar" : "en"); langB.setAttribute("aria-label", ar() ? "Switch the language to English" : "التبديل إلى العربية"); }
     var bb = document.getElementById("spotfixBell"); if (bb) { bb.setAttribute("data-tip", L("Alerts", "التنبيهات")); }
     // account
@@ -348,7 +350,7 @@
       am.appendChild(menuItem(P + "/profile", L("My Details", "بياناتي"), "", 0, /\/profile$/.test(path())));
       if (isAdmin()) am.appendChild(menuItem(P + "/admin", L("Admin Panel", "لوحة الإدارة"), "", 0, /\/admin$/.test(path())));
       if (me.platform) am.appendChild(menuItem(P + "/platform", L("Organizations", "الجهات"), "", 0, /\/platform$/.test(path())));
-      am.appendChild(menuItem(P + "/guide", L("How Spotfix Works", "كيف تعمل المنصة"), "", 0, /\/guide$/.test(path())));
+      am.appendChild(menuItem(P + "/docs", L("User Manual", "دليل المستخدم"), "", 0, /\/docs$/.test(path())));
       var out = el("button", "sfmi sfout"); out.type = "button"; out.setAttribute("role", "menuitem"); out.tabIndex = -1; out.appendChild(el("span", "sfml", L("Sign Out", "تسجيل الخروج")));
       out.onclick = function () { fetch(P + "/api/logout", { method: "POST" }).then(function () { location.href = P + "/login"; }); };
       am.appendChild(out);
@@ -363,7 +365,7 @@
       sl.appendChild(el("div", "sfsdiv"));
       var o2 = menuItem("/", L("Open Site", "فتح الموقع"), "", 0, false); o2.target = "_blank"; o2.rel = "noopener"; o2.removeAttribute("role"); o2.removeAttribute("tabindex"); sl.appendChild(o2);
       if (isAdmin()) { var a2 = menuItem(P + "/admin", L("Admin Panel", "لوحة الإدارة"), "", 0, /\/admin$/.test(path())); a2.removeAttribute("role"); a2.removeAttribute("tabindex"); sl.appendChild(a2); }
-      var h2 = menuItem(P + "/guide", L("Help", "المساعدة"), "", 0, false); h2.removeAttribute("role"); h2.removeAttribute("tabindex"); sl.appendChild(h2);
+      var h2 = menuItem(P + "/docs", L("Help And Manual", "المساعدة والدليل"), "", 0, false); h2.removeAttribute("role"); h2.removeAttribute("tabindex"); sl.appendChild(h2);
       if (pageLang) { var l2 = el("button", "sfmi"); l2.type = "button"; l2.appendChild(el("span", "sfml", ar() ? "English" : "عربي")); l2.onclick = function () { pageLang.click(); setTimeout(function () { paint(); toggleSheet(false); }, 40); }; sl.appendChild(l2); }
       sheet.appendChild(sl);
     }
@@ -396,6 +398,7 @@
       else if (seg === "ws") { list.push({ t: navLabel("workshops"), href: P + "/workshops" }); var wn = document.querySelector("#top h2, #top h1, #top .ttl"); list.push({ t: wn && wn.textContent.trim() ? wn.textContent.trim() : L("Workshop", "ورشة العمل") }); }
       else if (seg === "report") { list.push({ t: navLabel("agents"), href: P + "/agents" }); var id = (p.match(/\/run\/(\d+)/) || [])[1], site = document.getElementById("site"); if (site && site.textContent.trim() && !/Loading|…/.test(site.textContent)) list.push({ t: site.textContent.trim() }); list.push({ t: L("Run", "الجولة") + " #" + (id || "") }); }
       else if (seg === "agents") { var m = location.hash.match(/run=(\d+)/); if (m) { list.push({ t: navLabel("agents"), href: P + "/agents" }); list.push({ t: L("Run", "الجولة") + " #" + m[1] }); } else list.push({ t: navLabel("agents") }); }
+      else if (seg === "docs") { var dt = document.querySelector("#art h1"); list.push({ t: L(OTHER.docs[0], OTHER.docs[1]), href: dt ? P + "/docs" : null }); if (dt && dt.textContent.trim()) list.push({ t: dt.textContent.trim() }); }
       else if (seg === "admin") { var tab = document.querySelector('#side [role=tab][aria-selected=true]'); list.push({ t: L(OTHER.admin[0], OTHER.admin[1]), href: tab ? P + "/admin" : null }); if (tab) list.push({ t: tab.textContent.trim() }); }
       else if (seg === "files") { var back = document.getElementById("back"), ttl = document.getElementById("title"); if (back && !back.hidden && ttl && ttl.textContent.trim()) { list.push({ t: navLabel("files"), click: back }); list.push({ t: ttl.textContent.trim() }); } else list.push({ t: navLabel("files") }); }
       else if (navLabel(seg)) list.push({ t: navLabel(seg) });

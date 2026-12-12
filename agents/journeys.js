@@ -1,5 +1,5 @@
 'use strict';
-// Investor journey agent: walks realistic investor paths from the home page, one step at a time, by finding the link whose words
+// Journey agent: walks realistic visitor paths (this pack: investment-promotion sites) from the home page, one step at a time, by finding the link whose words
 // match the step (menus included, even when folded away) and opening it. Each step records what was looked for, the link used, the
 // page reached and its status. A step whose link cannot be found is "Requires verification" (the site may name it differently);
 // a step whose link leads to an error is a broken journey. The last step must reach a real next action (contact, apply, register).
@@ -55,6 +55,8 @@ async function runJourneys(browserCtx, start, origin, opts) {
       results.push({ id: j.id, persona: j.persona, objective: j.objective, status, steps });
     }
   } finally { await page.close().catch(() => {}); }
+  // This journey pack is for investment-promotion sites. On a site where none of its starting links exist, it does not apply.
+  if (results.length && results.every(r => r.steps.length === 1 && r.steps[0].status === 'Not found')) return [];
   return results;
 }
 

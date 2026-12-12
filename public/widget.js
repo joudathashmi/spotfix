@@ -8,7 +8,7 @@
     en: { report: "Report Issue", pick: "Click the part of the page that has the problem. Press Esc to cancel.", capturing: "Taking screenshot...", title: "New Issue", selected: "Selected Element",
       type: "Type", severity: "Severity", now: "What Is There Now", should: "What It Should Be (optional)", comment: "Comment", commentPh: "Describe the problem and what you expected.",
       save: "Save Issue", cancel: "Cancel", saving: "Saving...", saved: "Saved as ", needComment: "Write a comment before saving.", noShot: "The screenshot could not be taken. The issue will be saved without it.",
-      onPage: "Issues On This Page", menu: "Menu", guide: "How It Works", files: "Files", homeTip: "Back to the testing platform home", tipReport: "Point at anything that is wrong", tipList: "What is already logged here", tipMenu: "Guide, exact screenshots, sign out", tipFiles: "Review images and data files", tipAdmin: "Issues, coverage, activity, users", tipHide: "Hide the toolbar", tipShow: "Show the testing toolbar", tipHelp: "Show the quick tour", drag: "Drag to move. Double-click to reset.", next: "Next", gotIt: "Got It", skip: "Skip", tour: [["You Are Testing This Site", "This is the real site, opened inside the testing platform. Browse it as you normally would."], ["Spot A Problem?", "Press the green button in the toolbar, then click the exact text, number, image or button that is wrong."], ["That Is All", "Describe it and save. A screenshot is attached for you. The toolbar can be dragged anywhere or hidden."]], exactOff: "Turn On Exact Screenshots", exactOn: "Exact Screenshots: On", exactHelp: "Your browser will ask you to share this tab. Choose this tab. Screenshots then match your screen exactly until the page is reloaded.", exactBad: "Exact screenshots need this tab to be shared, not a window or screen. Try again and choose this tab.", sent: "Your saved issues go to the administrator for review.", none: "No issues logged on this page yet.", signOut: "Sign Out", admin: "Admin Panel", repick: "Pick Again", offline: "Could not save. Check your connection and press Save again. Your text is kept.",
+      onPage: "Issues On This Page", menu: "Menu", guide: "How It Works", files: "Files", homeTip: "Back to the testing platform home", tipReport: "Point at anything that is wrong", tipList: "What is already logged here", tipMenu: "Guide, exact screenshots, sign out", tipFiles: "Review images and data files", tipAdmin: "Issues, coverage, activity, users", tipHide: "Hide the toolbar", tipShow: "Show the testing toolbar", tipHelp: "Show the quick tour", drag: "Drag to move. Double-click to reset.", next: "Next", gotIt: "Got It", skip: "Skip", tour: [["You Are Testing This Site", "This is the real site, opened inside the testing platform. Browse it as you normally would."], ["Spot A Problem?", "Press Report Issue in the toolbar, then click the exact text, number, image or button that is wrong."], ["That Is All", "Describe it and save. A screenshot is attached for you. The toolbar can be dragged anywhere or hidden."]], exactOff: "Turn On Exact Screenshots", exactOn: "Exact Screenshots: On", exactHelp: "Your browser will ask you to share this tab. Choose this tab. Screenshots then match your screen exactly until the page is reloaded.", exactBad: "Exact screenshots need this tab to be shared, not a window or screen. Try again and choose this tab.", sent: "Your saved issues go to the administrator for review.", none: "No issues logged on this page yet.", signOut: "Sign Out", admin: "Admin Panel", repick: "Pick Again", offline: "Could not save. Check your connection and press Save again. Your text is kept.",
       signedOut: "Your session ended. Sign in again in a new tab, then press Save.", lang: "عربي", shot: "Screenshot",
       types: { content: "Content", data: "Data", design: "Design", functional: "Functional", translation: "Translation", other: "Other" },
       sev: { low: "Low", medium: "Medium", high: "High", critical: "Critical" },
@@ -16,7 +16,7 @@
     ar: { report: "تسجيل ملاحظة", pick: "انقر على الجزء الذي فيه المشكلة. اضغط Esc للإلغاء.", capturing: "جارٍ التقاط الصورة...", title: "ملاحظة جديدة", selected: "العنصر المحدد",
       type: "النوع", severity: "الأهمية", now: "النص الحالي", should: "النص الصحيح (اختياري)", comment: "التعليق", commentPh: "اشرح المشكلة وما كنت تتوقعه.",
       save: "حفظ الملاحظة", cancel: "إلغاء", saving: "جارٍ الحفظ...", saved: "تم الحفظ برقم ", needComment: "اكتب تعليقاً قبل الحفظ.", noShot: "تعذر التقاط الصورة. سيتم حفظ الملاحظة بدونها.",
-      onPage: "ملاحظات هذه الصفحة", menu: "القائمة", guide: "كيف تعمل المنصة", files: "الملفات", homeTip: "العودة إلى الصفحة الرئيسية للمنصة", tipReport: "أشر إلى أي شيء خاطئ", tipList: "ما سُجل هنا من قبل", tipMenu: "الدليل واللقطات المطابقة وتسجيل الخروج", tipFiles: "مراجعة الصور وملفات البيانات", tipAdmin: "الملاحظات والتغطية والنشاط والمستخدمون", tipHide: "إخفاء الشريط", tipShow: "إظهار شريط الاختبار", tipHelp: "عرض الجولة السريعة", drag: "اسحب للتحريك. انقر مرتين للإعادة.", next: "التالي", gotIt: "فهمت", skip: "تخطي", tour: [["أنت تختبر هذا الموقع", "هذا هو الموقع الحقيقي مفتوحاً داخل منصة الاختبار. تصفحه كالمعتاد."], ["وجدت مشكلة؟", "اضغط الزر الأخضر في الشريط ثم انقر على النص أو الرقم أو الصورة أو الزر الخاطئ تحديداً."], ["هذا كل شيء", "اشرح المشكلة واحفظ. تُرفق لقطة الشاشة تلقائياً. يمكن سحب الشريط إلى أي مكان أو إخفاؤه."]], exactOff: "تفعيل اللقطات المطابقة", exactOn: "اللقطات المطابقة: مفعلة", exactHelp: "سيطلب المتصفح مشاركة هذا التبويب. اختر هذا التبويب. بعدها تطابق اللقطات شاشتك تماماً حتى إعادة تحميل الصفحة.", exactBad: "اللقطات المطابقة تحتاج مشاركة هذا التبويب وليس نافذة أو شاشة. حاول مرة أخرى واختر هذا التبويب.", sent: "تصل ملاحظاتك المحفوظة إلى المدير للمراجعة.", none: "لا توجد ملاحظات مسجلة على هذه الصفحة.", signOut: "تسجيل الخروج", admin: "لوحة الإدارة", repick: "اختيار من جديد", offline: "تعذر الحفظ. تحقق من الاتصال واضغط حفظ مرة أخرى. النص محفوظ.",
+      onPage: "ملاحظات هذه الصفحة", menu: "القائمة", guide: "كيف تعمل المنصة", files: "الملفات", homeTip: "العودة إلى الصفحة الرئيسية للمنصة", tipReport: "أشر إلى أي شيء خاطئ", tipList: "ما سُجل هنا من قبل", tipMenu: "الدليل واللقطات المطابقة وتسجيل الخروج", tipFiles: "مراجعة الصور وملفات البيانات", tipAdmin: "الملاحظات والتغطية والنشاط والمستخدمون", tipHide: "إخفاء الشريط", tipShow: "إظهار شريط الاختبار", tipHelp: "عرض الجولة السريعة", drag: "اسحب للتحريك. انقر مرتين للإعادة.", next: "التالي", gotIt: "فهمت", skip: "تخطي", tour: [["أنت تختبر هذا الموقع", "هذا هو الموقع الحقيقي مفتوحاً داخل منصة الاختبار. تصفحه كالمعتاد."], ["وجدت مشكلة؟", "اضغط «تسجيل ملاحظة» في الشريط ثم انقر على النص أو الرقم أو الصورة أو الزر الخاطئ تحديداً."], ["هذا كل شيء", "اشرح المشكلة واحفظ. تُرفق لقطة الشاشة تلقائياً. يمكن سحب الشريط إلى أي مكان أو إخفاؤه."]], exactOff: "تفعيل اللقطات المطابقة", exactOn: "اللقطات المطابقة: مفعلة", exactHelp: "سيطلب المتصفح مشاركة هذا التبويب. اختر هذا التبويب. بعدها تطابق اللقطات شاشتك تماماً حتى إعادة تحميل الصفحة.", exactBad: "اللقطات المطابقة تحتاج مشاركة هذا التبويب وليس نافذة أو شاشة. حاول مرة أخرى واختر هذا التبويب.", sent: "تصل ملاحظاتك المحفوظة إلى المدير للمراجعة.", none: "لا توجد ملاحظات مسجلة على هذه الصفحة.", signOut: "تسجيل الخروج", admin: "لوحة الإدارة", repick: "اختيار من جديد", offline: "تعذر الحفظ. تحقق من الاتصال واضغط حفظ مرة أخرى. النص محفوظ.",
       signedOut: "انتهت الجلسة. سجل الدخول في تبويب جديد ثم اضغط حفظ.", lang: "English", shot: "لقطة الشاشة",
       types: { content: "محتوى", data: "بيانات", design: "تصميم", functional: "وظيفي", translation: "ترجمة", other: "أخرى" },
       sev: { low: "منخفضة", medium: "متوسطة", high: "عالية", critical: "حرجة" },
@@ -39,6 +39,7 @@
     "@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}" +
     "@keyframes dots{0%,20%{opacity:.2}50%{opacity:1}100%{opacity:.2}}" +
     "@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}" +
+    ".vv{position:fixed;left:0;top:0;width:var(--sfvw);height:var(--sfvh);transform:translate(var(--sfvx),var(--sfvy));pointer-events:none}" +
     "button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}" +
     "button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #1a3cff;outline-offset:2px}" +
     /* floating toolbar */
@@ -57,13 +58,16 @@
     ".tb[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#0b1220;color:#fff;font-weight:500;font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}" +
     ".mini{position:fixed;top:10px;left:50%;transform:translateX(-50%);pointer-events:auto;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.95);border:1px solid rgba(11,18,32,.10);display:grid;place-items:center;box-shadow:0 12px 30px rgba(11,18,32,.25)}.mini.moved{transform:none}" +
     "@media (max-width:860px){.tb .lb,.brand .nm,.kbd,.site{display:none}.tb.go .lb{display:inline}.tb{padding:9px}}@media (max-width:480px){.bar{gap:0;padding:5px}.tb{padding:8px 7px}.brand{padding:4px 6px 4px 4px}.tb.go{padding:8px 10px}}" +
+    // Small screens: counts sit on their icon, Report Issue shortens, and the bar scrolls sideways rather than running off the screen.
+    ".tb.go .lbs{display:none}@media (max-width:860px){.tb .cnt{position:absolute;top:1px;inset-inline-end:0;margin:0!important;min-width:16px!important;padding:0 4px!important;font:700 10px/16px sans-serif!important}}" +
+    "@media (max-width:480px){.bar{overflow-x:auto;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}}@media (max-width:400px){.tb.go .lb{display:none}.tb.go .lbs{display:inline}}@media (max-width:370px){.tb.hp{display:none}}" +
     /* first-use coach card */
     ".coach{position:fixed;top:68px;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 24px));pointer-events:none;color:#0b1220;border-radius:16px;padding:14px 16px;background:#fff;border:1px solid rgba(26,60,255,.3);box-shadow:0 20px 50px rgba(11,18,32,.28);animation:riseC .4s .35s both;font-size:14px;line-height:1.45}" +
     ".coach:before{content:'';position:absolute;top:-7px;left:50%;margin-left:-7px;width:13px;height:13px;transform:rotate(45deg);background:#fff;border-left:1px solid rgba(26,60,255,.3);border-top:1px solid rgba(26,60,255,.3)}" +
     ".coach b{display:block;font-size:15px;margin-bottom:3px}.coach .row{display:flex;align-items:center;gap:10px;margin-top:10px}.coach .dots{display:flex;gap:5px;margin-inline-end:auto}.coach .dots i{width:7px;height:7px;border-radius:50%;background:rgba(11,18,32,.18)}.coach .dots i.on{background:#1a3cff}" +
     ".coach button{pointer-events:auto;padding:6px 14px;border-radius:9px;font-weight:700;font-size:13px}.coach .nx{background:#1a3cff;color:#fff}.coach .sk{color:#5b6475}.coach span{color:#3b4456}" +
     /* picking */
-    ".hint{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff;color:#0b1220;padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;border:1px solid rgba(26,60,255,.3);box-shadow:0 16px 40px rgba(11,18,32,.3);max-width:92vw;animation:drop .3s both}" +
+    ".hint{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:10px;background:#fff;color:#0b1220;padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;border:1px solid rgba(26,60,255,.3);box-shadow:0 16px 40px rgba(11,18,32,.3);max-width:92vw;animation:drop .3s both}" +
     ".hint .pulse{width:9px;height:9px;border-radius:50%;background:#1a3cff;animation:none}.hint .ld i{display:inline-block;width:5px;height:5px;margin:0 2px;border-radius:50%;background:#1a3cff;animation:dots 1s infinite}.hint .ld i:nth-child(2){animation-delay:.15s}.hint .ld i:nth-child(3){animation-delay:.3s}" +
     ".hint .ok{width:22px;height:22px;border-radius:50%;background:#12b76a;color:#fff;display:grid;place-items:center;animation:pop .35s both}.hint .ok svg{width:14px;height:14px}" +
     ".hint.pk{pointer-events:none;transition:opacity .15s}.hint.pk.thru{opacity:.3}.hint.pk .hx{pointer-events:auto}" +
@@ -104,6 +108,18 @@
   root.appendChild(css);
   var pinLayer = document.createElement("div"); pinLayer.className = "pins"; root.appendChild(pinLayer);
   var ui = document.createElement("div"); root.appendChild(ui);
+  // Phones: when a page is wider than the screen, the browser stretches the area that fixed elements are placed in,
+  // and the toolbar, panels and tour would sit off screen. Then the whole layer is pinned to the visible part (the visual viewport).
+  var vvOff = { x: 0, y: 0 }, vvProbe = document.createElement("div"), vvQ = 0;
+  vvProbe.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;visibility:hidden;pointer-events:none"; root.appendChild(vvProbe);
+  function vvSync() { vvQ = 0; var v = window.visualViewport; if (!v) return; var r = vvProbe.getBoundingClientRect();
+    if (Math.abs(r.width - v.width) > 2 || v.offsetLeft > 1 || v.scale > 1.01) {
+      vvOff = { x: v.offsetLeft, y: v.offsetTop }; ui.classList.add("vv");
+      ui.style.setProperty("--sfvx", v.offsetLeft + "px"); ui.style.setProperty("--sfvy", v.offsetTop + "px"); ui.style.setProperty("--sfvw", v.width + "px"); ui.style.setProperty("--sfvh", v.height + "px");
+    } else if (ui.classList.contains("vv")) { vvOff = { x: 0, y: 0 }; ui.classList.remove("vv"); } }
+  function vvSoon() { if (!vvQ) vvQ = window.requestAnimationFrame ? window.requestAnimationFrame(vvSync) : setTimeout(vvSync, 16); }
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", vvSoon); window.visualViewport.addEventListener("scroll", vvSoon); }
+  window.addEventListener("resize", vvSoon); window.addEventListener("load", vvSoon);
   // ----- technical details: what the browser saw, attached to each report so developers do not have to ask -----
   // The collection starts in the small script Spotfix adds at the very top of the page, so errors during page load are caught too.
   var TECH = window.__sfTech || { errors: [], failed: [], t0: Date.now() }, techEarly = !!window.__sfTech;
@@ -171,7 +187,7 @@
   function el(tag, props, kids) { var n = document.createElement(tag); for (var k in props || {}) { if (k === "text") n.textContent = props[k]; else if (k === "cls") n.className = props[k]; else n[k] = props[k]; } (kids || []).forEach(function (c) { if (c) n.appendChild(c); }); return n; }
 
   var IC = { flag: '<path d="M4 21V4m0 1h11l-1.5 4L15 13H4"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', file: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
-    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>', up: '<path d="m6 15 6-6 6 6"/>', check: '<path d="m5 12 5 5 9-10"/>', mark: '<path d="M4 12a8 8 0 1 1 3 6.2L4 20l1-3.6A8 8 0 0 1 4 12zM9 12l2 2 4-4"/>' };
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>', up: '<path d="m6 15 6-6 6 6"/>', shield: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/>', bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>', check: '<path d="m5 12 5 5 9-10"/>', mark: '<path d="M4 12a8 8 0 1 1 3 6.2L4 20l1-3.6A8 8 0 0 1 4 12zM9 12l2 2 4-4"/>' };
   function icon(n) { var s = document.createElement("span"); s.style.display = "contents"; s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + "</svg>"; return s; }
   function tb(ic, label, tip, on, cls) { var b = el("button", { cls: "tb" + (cls ? " " + cls : ""), onclick: on }, [icon(ic), el("span", { cls: "lb", text: label })]); if (tip) b.setAttribute("data-tip", tip); b.setAttribute("aria-label", label); return b; }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -275,10 +291,14 @@
     return marked;
   }
   function capture(rect) {
-    var vw = window.innerWidth, vh = window.innerHeight, faces = [];
+    var vw = window.innerWidth, vh = window.innerHeight, faces = [], ox = 0, oy = 0, ww = vw, wh = vh;
+    // A phone page wider than the screen stretches the window to the page's width. Photograph the part the tester sees,
+    // laid out at the phone's own width, or the page reflows in the copy and the red box lands on the wrong element.
+    var vv = window.visualViewport, de = document.documentElement;
+    if (vv && de.clientWidth && vw - de.clientWidth > 40) { ox = vv.offsetLeft; oy = vv.offsetTop; vw = Math.round(vv.width); vh = Math.round(vv.height); ww = de.clientWidth; wh = de.clientHeight || vh; }
     var work = loadH2c().then(function () {
       faces = markFaces();
-      return window.html2canvas(document.documentElement, { x: window.scrollX, y: window.scrollY, width: vw, height: vh, windowWidth: vw, windowHeight: vh, scale: 1, useCORS: true, logging: false,
+      return window.html2canvas(document.documentElement, { x: window.scrollX + ox, y: window.scrollY + oy, width: vw, height: vh, windowWidth: ww, windowHeight: wh, scale: 1, useCORS: true, logging: false,
         ignoreElements: function (n) { return n === host; },
         onclone: function (doc) { try {
           Array.prototype.forEach.call(doc.querySelectorAll('[data-sf-face="back"]'), function (e) { e.style.setProperty("opacity", "0", "important"); });
@@ -288,8 +308,8 @@
       faces.forEach(function (e) { e.removeAttribute("data-sf-face"); e.removeAttribute("data-sf-flat"); }); faces = [];
       var g = c.getContext("2d"), k = c.width / vw;
       g.setTransform(1, 0, 0, 1, 0, 0);   // the capture leaves the canvas shifted by the scroll position; without this the red box lands in the wrong place on a scrolled page
-      g.lineWidth = 4 * k; g.strokeStyle = "#d92d20"; g.strokeRect(rect.x * k, rect.y * k, rect.w * k, rect.h * k);
-      g.fillStyle = "rgba(217,45,32,.10)"; g.fillRect(rect.x * k, rect.y * k, rect.w * k, rect.h * k);
+      g.lineWidth = 4 * k; g.strokeStyle = "#d92d20"; g.strokeRect((rect.x - ox) * k, (rect.y - oy) * k, rect.w * k, rect.h * k);
+      g.fillStyle = "rgba(217,45,32,.10)"; g.fillRect((rect.x - ox) * k, (rect.y - oy) * k, rect.w * k, rect.h * k);
       var out = c;
       if (c.width > 1600) { out = document.createElement("canvas"); out.width = 1600; out.height = Math.round(c.height * 1600 / c.width); out.getContext("2d").drawImage(c, 0, 0, out.width, out.height); }
       return { data: out.toDataURL("image/jpeg", 0.82), w: out.width, h: out.height };
@@ -330,8 +350,8 @@
     for (k = 0; k < fs.length && k < 60; k++) { r = fs[k].getBoundingClientRect(); if (r.width && r.height && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return fs[k]; } return n; }
   function onMove(e) { var n = e.target; if (n === host || !(n instanceof Element)) return; n = frameAt(n, e); var r = n.getBoundingClientRect();
     if (pickHint) { var hr = pickHint.getBoundingClientRect(); pickHint.classList.toggle("thru", e.clientX >= hr.left && e.clientX <= hr.right && e.clientY >= hr.top && e.clientY <= hr.bottom); }
-    box.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px";
-    if (tagEl) { var tx = textOf(n).slice(0, 34); tagEl.textContent = n.tagName.toLowerCase() + (tx ? "  " + tx : ""); tagEl.style.display = "block"; tagEl.style.left = Math.max(4, Math.min(window.innerWidth - 290, r.left)) + "px"; tagEl.style.top = (r.top > 30 ? r.top - 26 : Math.min(window.innerHeight - 26, r.bottom + 6)) + "px"; } }
+    box.style.cssText = "left:" + (r.left - vvOff.x) + "px;top:" + (r.top - vvOff.y) + "px;width:" + r.width + "px;height:" + r.height + "px";
+    if (tagEl) { var tx = textOf(n).slice(0, 34); tagEl.textContent = n.tagName.toLowerCase() + (tx ? "  " + tx : ""); tagEl.style.display = "block"; tagEl.style.left = (Math.max(4, Math.min(window.innerWidth - 290, r.left)) - vvOff.x) + "px"; tagEl.style.top = ((r.top > 30 ? r.top - 26 : Math.min(window.innerHeight - 26, r.bottom + 6)) - vvOff.y) + "px"; } }
   // Block the site's own handlers while picking. Touch events are not cancelled, so the phone still produces the click we listen for.
   function swallow(e) { if (e.target === host) return; if (e.type.indexOf("touch") !== 0) e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
   function onClick(e) { if (e.target === host) return; swallow(e); if (e.target instanceof Element) pickEl(frameAt(e.target, e)); }
@@ -358,7 +378,7 @@
   function select(map, value, on) { var s = el("select"); Object.keys(map).forEach(function (k) { s.appendChild(el("option", { value: k, text: map[k] })); }); s.value = value; s.onchange = function () { on(s.value); }; return s; }
 
   function render() {
-    ui.textContent = ""; ui.dir = lang === "ar" ? "rtl" : "ltr";
+    ui.textContent = ""; ui.dir = lang === "ar" ? "rtl" : "ltr"; vvSync();
     if (!me) return;
     placePins();
     if (state === "idle") {
@@ -368,15 +388,16 @@
       }
       var grip = el("div", { cls: "grip", title: t("drag") });
       var home = el("button", { cls: "brand", title: t("homeTip"), onclick: function () { location.href = "/__review/home"; } }, [el("span", { cls: "mark" }, [icon("mark")]), el("span", { cls: "nm", text: "Spotfix" })]);
-      var b = tb("flag", t("report"), t("tipReport"), startPick, "go"); b.appendChild(el("span", { cls: "kbd", text: "Alt R" }));
+      var b = tb("flag", t("report"), t("tipReport"), startPick, "go"); b.appendChild(el("span", { cls: "lbs", text: L2("Report", "تسجيل") })); b.appendChild(el("span", { cls: "kbd", text: "Alt R" }));
       var l = tb("gear", t("menu"), t("tipMenu"), function () { state = "list"; render(); });
-      var iss = tb("list", L2("Issues", "الملاحظات"), L2("See, assign and resolve the issues on this page without leaving it", "اعرض ملاحظات هذه الصفحة وأسندها وعالجها دون مغادرتها"), function () { state = "issues"; render(); }); iss.setAttribute("data-act", "issues"); if (pinData.length) iss.appendChild(el("span", { text: String(pinData.length), style: "margin-inline-start:6px;display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#1a3cff;color:#fff;font:700 11.5px/18px sans-serif;text-align:center" }));
+      var iss = tb("list", L2("Issues", "الملاحظات"), L2("See, assign and resolve the issues on this page without leaving it", "اعرض ملاحظات هذه الصفحة وأسندها وعالجها دون مغادرتها"), function () { state = "issues"; render(); }); iss.setAttribute("data-act", "issues"); if (pinData.length) iss.appendChild(el("span", { cls: "cnt", text: String(pinData.length), style: "margin-inline-start:6px;display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#1a3cff;color:#fff;font:700 11.5px/18px sans-serif;text-align:center" }));
       var fl = tb("file", t("files"), t("tipFiles"), function () { location.href = "/__review/files"; });
-      var adm = me.role === "admin" ? tb("gear", t("admin"), t("tipAdmin"), function () { location.href = "/__review/admin"; }) : null;
+      var adm = me.role === "admin" ? tb("shield", t("admin"), t("tipAdmin"), function () { location.href = "/__review/admin"; }) : null;
       var g = tb("globe", t("lang"), null, function () { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("__review_lang", lang); } catch (e) {} render(); });
-      var hp = tb("help", "", t("tipHelp"), function () { tourStep = 0; render(); }); hp.setAttribute("aria-label", t("tipHelp"));
+      var hp = tb("help", "", t("tipHelp"), function () { tourStep = 0; render(); }); hp.setAttribute("aria-label", t("tipHelp")); hp.classList.add("hp");
       var hide = tb("up", "", t("tipHide"), function () { collapsed = true; store("__review_min", "1"); render(); }); hide.setAttribute("aria-label", t("tipHide"));
-      var alertBtn = alerts > 0 ? el("button", { cls: "tb", title: "Alerts", onclick: function () { location.href = "/__review/work"; } }, [el("span", { cls: "lb", text: "Alerts", style: "display:inline" }), el("span", { text: String(alerts), style: "margin-inline-start:6px;display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#b42318;color:#fff;font:700 11.5px/18px sans-serif;text-align:center" })]) : null;
+      var alertBtn = alerts > 0 ? el("button", { cls: "tb", title: L2("Alerts", "التنبيهات"), onclick: function () { location.href = "/__review/work"; } }, [icon("bell"), el("span", { cls: "lb", text: L2("Alerts", "التنبيهات") }), el("span", { cls: "cnt", text: alerts > 99 ? "99+" : String(alerts), style: "margin-inline-start:4px;display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#b42318;color:#fff;font:700 11.5px/18px sans-serif;text-align:center" })]) : null;
+      if (alertBtn) alertBtn.setAttribute("aria-label", L2("Alerts", "التنبيهات") + ": " + alerts);
       var siteChip = siteName ? el("span", { cls: "site", text: siteName, title: siteName }) : null;
       var bar = el("div", { cls: "bar" }, [grip, home, siteChip, alertBtn, el("span", { cls: "sep" }), b, iss, l, fl, adm, el("span", { cls: "sep" }), g, hp, hide]);
       bar.setAttribute("role", "toolbar"); place(bar); dragify(grip, bar); ui.appendChild(bar);

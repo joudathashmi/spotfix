@@ -148,7 +148,7 @@ function paintDetail(){var d=$("detail"),w=D.workshop;d.textContent="";
  // Figures
  var fc=el("div",{cls:"card"},[el("h2",{text:t("figsH")}),el("p",{cls:"muted",text:t("figsHelp"),style:"margin:0 0 8px"})]),fm=msgEl();
  if(D.pages.length){var fps=el("select",{"aria-label":t("figPage")});D.pages.forEach(function(p){fps.appendChild(el("option",{value:p.id,text:p.title,selected:p.id===figPage}))});fps.onchange=function(){figPage=+fps.value;paintDetail()};
-  var ta=el("textarea",{placeholder:"FDI inflows 2024 | SAR 96 billion | GASTAT\nNumber of licensed investors | 44,000 | MISA licensing data",dir:"auto"});
+  var ta=el("textarea",{placeholder:"Deposit | 20% | Finance policy 2027\nDepartures per month | 12 | Operations plan",dir:"auto"});
   fc.appendChild(el("div",{cls:"row",style:"margin-bottom:8px"},[el("b",{text:t("figPage")+":"}),fps]));fc.appendChild(ta);
   fc.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("button",{cls:"btn p",type:"button",text:t("addFigs"),on:{click:function(){api("POST","/"+cur+"/pages/"+figPage+"/figures",{lines:ta.value}).then(loadDetail).catch(bad(fm))}}})]));
   var figs=D.figures.filter(function(f){return f.page_id===figPage});if(!figs.length)fc.appendChild(el("p",{cls:"muted",text:t("noFigs")}));

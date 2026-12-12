@@ -19,7 +19,7 @@ const NOT_AUTOMATED = [
   ['Data and factual accuracy', 12, 'Numbers are extracted into 09 Data Verification but must be checked against official sources by a person.'],
   ['Information architecture', 8, 'Menu structure and pages outside the menu are listed in 10 Information Architecture; whether relationships are correct needs a person.'],
   ['Image relevance', 7, 'Images are inventoried and technically checked in 07 Image Audit; whether each image shows the right subject needs a person (or AI review with confirmation).'],
-  ['Investor journey completeness', 8, 'Journeys are walked automatically in 20 Investor Journeys; whether each next step is meaningful needs a person.'],
+  ['User journey completeness', 8, 'Journeys are walked automatically in 20 User Journeys; whether each next step is meaningful needs a person.'],
 ];
 const id8 = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 6).toUpperCase();
 const clean = s => String(s == null ? '' : s).replace(/—/g, ', ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
@@ -49,7 +49,7 @@ async function toAuditXlsx(run, findings, prev) {
   const rm = wb.addWorksheet('00 Read Me'); rm.columns = [{ width: 30 }, { width: 120 }];
   [['Audit', 'Independent website quality assurance audit, automated baseline'], ['Website', run.start_url], ['Environment', ctx.devHost ? 'Development or staging (' + ctx.host + ')' : ctx.host], ['Audit cycle', cycle + (prev && prev.run ? ', compared with run #' + prev.run.id : ', baseline (no earlier run to compare)')], ['Audit date', fmt(run.finished_at || run.created_at)],
     ['Scope', (s.pages || 0) + ' pages discovered and tested by browser automation, ' + (s.languages || []).filter(l => l !== 'default').map(l => l.toUpperCase()).join(' and ') + ', screens: ' + (s.viewports || []).join(', ') + '. Browser engines: ' + ((s.browsers || ['chromium']).join(', ')) + '.'],
-    ['Method', 'Playwright browser automation with axe-core, network and console capture, screenshots, link checking, page interaction (section menus, tabs, expandable items, forms with every submission blocked, search), investor journeys, content extraction and rule-based checks. Read-only: nothing on the website was changed or submitted.'],
+    ['Method', 'Playwright browser automation with axe-core, network and console capture, screenshots, link checking, page interaction (section menus, tabs, expandable items, forms with every submission blocked, search), user journeys, content extraction and rule-based checks. Read-only: nothing on the website was changed or submitted.'],
     ['Verdict', X.health.verdict],
     ['Severity', 'P0 Critical: stops visitors or blocks a critical journey. P1 High: an important function, link or content is broken or missing. P2 Medium: a partial failure or noticeable defect. P3 Low: minor editorial, spacing or visual issue. Severity reflects visitor impact; remediation priority is a separate field.'],
     ['Defect status', STATUS.join(', ') + '. A vendor statement that something is fixed is not enough for closure: closure requires a retest (the next agent run).'],
@@ -63,7 +63,7 @@ async function toAuditXlsx(run, findings, prev) {
   const dash = wb.addWorksheet('01 Executive Dashboard'); dash.columns = [{ width: 46 }, { width: 22 }, { width: 70 }];
 
   // ---------- 02 Master Defect Register ----------
-  const MD = sheet('02 Master Defect Register', [['Defect ID', 13], ['Audit cycle', 11], ['Discovery date', 12], ['Last tested date', 12], ['Page ID', 11], ['Page title', 30], ['Page URL', 46], ['Page category', 16], ['Page template', 22], ['Parent page', 30], ['Language', 10], ['Section name', 18], ['Component name', 18], ['DOM selector', 30], ['QA dimension', 24], ['Defect category', 20], ['Defect subcategory', 20], ['Defect title', 50], ['Detailed description', 60], ['Original content', 40], ['Expected behavior', 40], ['Actual behavior', 50], ['Reproduction steps', 50], ['Recommended correction', 50], ['Corrected content', 30], ['Severity', 12], ['Remediation priority', 12], ['Business impact', 40], ['Investor impact', 40], ['Reputational impact', 16], ['Affected investor journey', 18], ['Browser', 14], ['Device type', 14], ['Viewport', 22], ['Reproducibility', 16], ['HTTP status', 10], ['Console error', 30], ['Evidence type', 16], ['Embedded screenshot', 22], ['Original screenshot path', 22], ['Annotated screenshot path', 22], ['Supporting evidence path', 22], ['Verification source', 20], ['Source URL', 22], ['Confidence level', 12], ['Suspected root cause', 40], ['Root cause status', 14], ['Suggested responsible team', 22], ['Related defect IDs', 18], ['Number of affected occurrences', 12], ['Defect status', 18], ['Vendor response', 16], ['Assigned owner', 16], ['Target resolution date', 14], ['Actual resolution date', 14], ['Retest date', 12], ['Retest result', 12], ['Regression result', 14], ['Closure evidence', 16], ['MISA acceptance status', 16]]);
+  const MD = sheet('02 Master Defect Register', [['Defect ID', 13], ['Audit cycle', 11], ['Discovery date', 12], ['Last tested date', 12], ['Page ID', 11], ['Page title', 30], ['Page URL', 46], ['Page category', 16], ['Page template', 22], ['Parent page', 30], ['Language', 10], ['Section name', 18], ['Component name', 18], ['DOM selector', 30], ['QA dimension', 24], ['Defect category', 20], ['Defect subcategory', 20], ['Defect title', 50], ['Detailed description', 60], ['Original content', 40], ['Expected behavior', 40], ['Actual behavior', 50], ['Reproduction steps', 50], ['Recommended correction', 50], ['Corrected content', 30], ['Severity', 12], ['Remediation priority', 12], ['Business impact', 40], ['User impact', 40], ['Reputational impact', 16], ['Affected user journey', 18], ['Browser', 14], ['Device type', 14], ['Viewport', 22], ['Reproducibility', 16], ['HTTP status', 10], ['Console error', 30], ['Evidence type', 16], ['Embedded screenshot', 22], ['Original screenshot path', 22], ['Annotated screenshot path', 22], ['Supporting evidence path', 22], ['Verification source', 20], ['Source URL', 22], ['Confidence level', 12], ['Suspected root cause', 40], ['Root cause status', 14], ['Suggested responsible team', 22], ['Related defect IDs', 18], ['Number of affected occurrences', 12], ['Defect status', 18], ['Vendor response', 16], ['Assigned owner', 16], ['Target resolution date', 14], ['Actual resolution date', 14], ['Retest date', 12], ['Retest result', 12], ['Regression result', 14], ['Closure evidence', 16], ['MISA acceptance status', 16]]);
   const defRows = [];
   groups.forEach(g => {
     const m0 = g.members[0], f = m0.f, x = m0.x, r0 = x.rows[0] || {}, did = defId(g), pages = new Set(g.members.flatMap(m => (m.f.pages || [])));
@@ -154,11 +154,11 @@ async function toAuditXlsx(run, findings, prev) {
   areaSheet('17 Performance', f => f.lens === 'perf');
   areaSheet('18 Console and Network', f => ['console-error', 'failed-request', 'mixed-content', 'https-redirect'].includes(f.rule));
   areaSheet('19 SEO and Discoverability', f => f.lens === 'seo');
-  // 20 Investor Journeys
-  const JR = sheet('20 Investor Journeys', [['Journey ID', 10], ['Persona', 30], ['Objective', 40], ['Completion status', 22], ['Steps completed', 10], ['Steps', 90], ['Failed at', 40]]);
+  // 20 User Journeys
+  const JR = sheet('20 User Journeys', [['Journey ID', 10], ['Persona', 30], ['Objective', 40], ['Completion status', 22], ['Steps completed', 10], ['Steps', 90], ['Failed at', 40]]);
   for (const j of s.journeys || []) { const done = j.steps.filter(x => x.status === 'Passed').length, bad = j.steps.find(x => x.status !== 'Passed');
     JR.addRow([j.id, j.persona, j.objective, j.status, done + ' of ' + j.steps.length, j.steps.map((x, i) => (i + 1) + '. ' + x.want + ': ' + x.status + (x.link ? ' via "' + x.link + '"' : '') + (x.url ? ' → ' + x.url : '') + (x.http && x.status !== 'Passed' ? ' (' + x.http + ')' : '')).join('\n'), bad ? bad.want + (bad.note ? ': ' + bad.note : '') : NA]); }
-  if (!(s.journeys || []).length) JR.addRow([NA, NA, 'Investor journeys are walked from this version of the agents onward.', NT, NA, NA, NA]);
+  if (!(s.journeys || []).length) JR.addRow([NA, NA, 'No user journeys were walked: none of the journey starting points exist on this site.', NT, NA, NA, NA]);
   finish(JR);
   // 21 Screenshot Evidence (embedded thumbnails)
   const SE = sheet('21 Screenshot Evidence', [['Defect ID', 13], ['Page URL', 46], ['Problem', 46], ['Screenshot', 44], ['Browser', 14], ['Viewport', 20], ['Run date', 12]]);
@@ -201,7 +201,7 @@ async function toAuditXlsx(run, findings, prev) {
   // 27 Blockers and Limitations
   const BK = sheet('27 Blockers and Limitations', [['Type', 22], ['Item', 60], ['Reason', 70]]);
   for (const [p, c] of Object.entries(cov)) if (!c.views.some(v => v.loaded || v.notFound)) BK.addRow(['Blocked page', full(p), 'Did not load in any view: ' + [...new Set(c.views.map(v => v.blocked || 'failed'))].join(', ')]);
-  for (const j of s.journeys || []) if (j.status !== 'Completed') BK.addRow(['Journey ' + j.status, j.id + ' ' + j.objective, (j.steps.find(x => x.status !== 'Passed') || {}).note || 'See 20 Investor Journeys']);
+  for (const j of s.journeys || []) if (j.status !== 'Completed') BK.addRow(['Journey ' + j.status, j.id + ' ' + j.objective, (j.steps.find(x => x.status !== 'Passed') || {}).note || 'See 20 User Journeys']);
   for (const f of X.noise) BK.addRow(['Not counted as a defect', clean(f.x.head) + ' (' + ((f.x.rows[0] || {}).url || '') + ')', clean(f.noise)]);
   for (const [n, , why] of NOT_AUTOMATED) BK.addRow(['Not tested by automation', n, why]);
   [['Real devices', 'Screens are emulated in desktop browsers; physical phones and tablets were not used.'], ['End-to-end form submission', 'Forms were tested with every submission blocked; whether submissions arrive and are processed was not tested.'], ['Security', 'Only passive checks (https, mixed content); no penetration or vulnerability testing.'], ['Load', 'No load or stress testing.'], ['Content approval', 'Whether content is approved by its business owner cannot be established by a tool.'], ['Cross-browser', (s.browsers || ['chromium']).length > 1 ? 'Engines used: ' + s.browsers.join(', ') : 'Only Chromium was used in this run; Firefox and Safari (WebKit) were not.']].forEach(x => BK.addRow(['Outside the agents\' scope'].concat(x)));
@@ -213,7 +213,7 @@ async function toAuditXlsx(run, findings, prev) {
   const gates = [
     ['No unresolved P0 defects', cnt('critical') ? 'Fail' : 'Pass', cnt('critical') + ' P0 defects open.'],
     ['No unresolved P1 defects affecting critical journeys', jBroken ? 'Fail' : cnt('high') ? 'Requires Verification' : 'Pass', cnt('high') + ' P1 defects open; ' + jBroken + ' journeys broken.'],
-    ['Critical investor journeys completed', !(s.journeys || []).length ? 'Not Tested' : jBroken ? 'Fail' : jDone === (s.journeys || []).length ? 'Pass' : 'Requires Verification', jDone + ' of ' + (s.journeys || []).length + ' journeys completed automatically.'],
+    ['Critical user journeys completed', !(s.journeys || []).length ? 'Not Tested' : jBroken ? 'Fail' : jDone === (s.journeys || []).length ? 'Pass' : 'Requires Verification', jDone + ' of ' + (s.journeys || []).length + ' journeys completed automatically.'],
     ['Critical links and calls to action working', real.some(f => /menu-link-broken|journey-broken/.test(f.rule)) ? 'Fail' : real.some(f => f.rule === 'broken-link') ? 'Requires Verification' : 'Pass', real.filter(f => /broken-link|menu-link-broken/.test(f.rule)).length + ' broken link findings.'],
     ['Material numerical claims verified', 'Not Tested', (s.claims || []).length + ' claims extracted; verification against sources needs a person.'],
     ['No major navigation failures', real.some(f => f.lens === 'nav' && (f.severity === 'critical' || f.severity === 'high')) ? 'Fail' : 'Pass', real.filter(f => f.lens === 'nav' && (f.severity === 'critical' || f.severity === 'high')).length + ' critical or high navigation findings.'],
@@ -223,7 +223,7 @@ async function toAuditXlsx(run, findings, prev) {
     ['Server stable during the test', X.health.unstable || real.some(f => f.rule === 'server-unstable') ? 'Fail' : 'Pass', X.health.unstable ? X.health.down.length + ' page addresses did not open.' : real.some(f => f.rule === 'server-unstable') ? 'Some pages only opened on a second try.' : 'All pages opened.'],
     ['Required audit coverage achieved', covAll >= 0.95 ? 'Pass' : 'Fail', Math.round(covAll * 100) + '% of page views ran; dimensions judged by people are not covered.'],
     ['Known limitations documented', 'Pass', 'See 27 Blockers and Limitations.'],
-    ['Business-owner approvals obtained', 'Not Tested', 'Outside the tool: needs MISA business owners.'],
+    ['Business-owner approvals obtained', 'Not Tested', 'Outside the tool: needs the business owners of the site.'],
   ];
   gates.forEach(g => RR.addRow(g));
   const fails = gates.filter(g => g[1] === 'Fail').length, verdict = fails ? 'Not Ready' : gates.some(g => g[1] === 'Requires Verification') ? 'Conditionally Ready' : 'Ready for Business UAT';
@@ -245,7 +245,7 @@ async function toAuditXlsx(run, findings, prev) {
   D('Defect occurrences', "COUNTA('22 Defect Occurrences'!A:A)-1"); D('Not counted as defects (set apart with reason)', "COUNTIF('27 Blockers and Limitations'!A:A,\"Not counted as a defect\")");
   for (const l of Object.keys(DIM)) D('Defects: ' + DIM[l], "COUNTIF('02 Master Defect Register'!O:O,\"" + DIM[l] + "\")");
   dash.addRow([]); dash.addRow(['Journeys and claims']).font = { bold: true };
-  D('Investor journeys completed', "COUNTIF('20 Investor Journeys'!D:D,\"Completed\")&\" of \"&(COUNTA('20 Investor Journeys'!A:A)-1)");
+  D('User journeys completed', "COUNTIF('20 User Journeys'!D:D,\"Completed\")&\" of \"&(COUNTA('20 User Journeys'!A:A)-1)");
   D('Numeric claims awaiting verification', "COUNTIF('09 Data Verification'!G:G,\"Requires Verification\")"); D('Claims internally inconsistent', "COUNTIF('09 Data Verification'!G:G,\"Internally inconsistent\")");
   dash.addRow([]); dash.addRow(['Quality score (provisional)']).font = { bold: true };
   const parts = Object.keys(dimTot).map(l => { const rr = firstCov + Object.keys(dimTot).indexOf(l); return "IF(ISNUMBER('26 Audit Coverage'!F" + rr + "),'26 Audit Coverage'!F" + rr + "*'26 Audit Coverage'!H" + rr + ",0)"; });

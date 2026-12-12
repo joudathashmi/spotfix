@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/__review/favicon.ico" sizes="32x32">
+<link rel="icon" href="/__review/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/__review/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/__review/apple-touch-icon.png">
+<title>User Manual | Spotfix</title>
+<style>
+/* The Spotfix user manual: a reading layout in the Microsoft Learn pattern (topic tree, article, "In This Article"),
+   drawn in the Spotfix design language. English for now; an Arabic edition is not written yet. */
+*{box-sizing:border-box}
+body{margin:0}
+.mn{display:grid;grid-template-columns:272px minmax(0,1fr) 232px;gap:32px;max-width:1440px;margin:0 auto;padding:24px 28px 72px;align-items:start}
+.mn-side{position:sticky;top:calc(var(--sfh,102px) + 16px);max-height:calc(100vh - var(--sfh,102px) - 32px);overflow:auto;padding:2px 4px 16px 2px;scrollbar-width:thin}
+.mn-search{position:relative;margin-bottom:14px}
+.mn-search svg{position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+html body .mn-search input{width:100%;height:40px;padding:0 40px 0 34px!important;border:1px solid var(--line-2);border-radius:var(--r);background:#fff;font-size:14px;color:var(--ink)}
+.mn-search kbd{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:600 11.5px/18px var(--font);min-width:20px;text-align:center;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;color:var(--muted);background:#F9FAFB}
+.mn-tree{display:grid;gap:2px}
+.mn-grp{margin-top:12px}
+.mn-grp:first-child{margin-top:0}
+.mn-gh{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;background:none;border-radius:var(--r);font:650 13.5px/1.3 var(--font);color:var(--ink);cursor:pointer;text-align:left}
+.mn-gh:hover{background:#EEF0F3}
+.mn-gh svg{width:14px;height:14px;color:var(--muted);transition:transform .16s;flex:none}
+.mn-grp.shut .mn-gh svg{transform:rotate(-90deg)}
+.mn-grp.shut ul{display:none}
+.mn-tree ul{list-style:none;margin:2px 0 0;padding:0 0 0 12px;border-left:1px solid var(--line);margin-left:16px}
+.mn-tree li a{display:block;padding:6px 10px;border-radius:6px;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35;position:relative}
+.mn-tree li a:hover{background:#EEF0F3;color:var(--ink)}
+.mn-tree li a[aria-current=page]{background:var(--accent-soft);color:var(--accent-d);font-weight:600}
+.mn-tree li a[aria-current=page]::before{content:"";position:absolute;left:-13px;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--accent)}
+.mn-res{display:grid;gap:4px}
+.mn-res p{margin:4px 2px 8px;color:var(--muted);font-size:13px}
+.mn-res a{display:block;padding:9px 10px;border-radius:var(--r);text-decoration:none;color:var(--ink);border:1px solid transparent}
+.mn-res a:hover,.mn-res a:focus-visible{background:#fff;border-color:var(--line)}
+.mn-res a b{display:block;font-size:14px;font-weight:650}
+.mn-res a small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.mn-res a span{display:block;color:var(--ink-2);font-size:13px;line-height:1.45;margin-top:4px}
+.mn-res mark{background:#FFF1B8;color:inherit;border-radius:2px;padding:0 1px}
+.mn-main{min-width:0}
+.mn-bar{display:none;align-items:center;gap:10px;margin-bottom:14px}
+html body .mn-bar button{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font:600 14px var(--font);color:var(--ink);cursor:pointer}
+.mn-bar svg{width:16px;height:16px}
+.mn-art{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:40px 48px 44px;box-shadow:var(--sh-1)}
+.mn-ar{margin:0 0 22px;padding:12px 14px;border-radius:var(--r);background:var(--accent-soft);color:var(--ink-2);font:15px/1.6 var(--font)}
+.mn-art .mn-kick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;color:var(--muted);font-size:13.5px}
+.mn-who{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:#F2F4F7;color:var(--ink-2);font-size:12.5px;font-weight:600}
+.mn-art h1{font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+.mn-art .mn-sum{font-size:18px;line-height:1.6;color:var(--ink-2);margin:0 0 6px;max-width:68ch}
+.mn-art .mn-meta{color:var(--muted);font-size:13.5px;margin:0 0 26px}
+.mn-body{font-size:16px;line-height:1.7;color:var(--ink-2)}
+.mn-body>p,.mn-body>ul,.mn-body>ol,.mn-body>h2,.mn-body>h3,.mn-body .mn-key,.mn-body>.mn-note{max-width:74ch}
+.mn-body>*:first-child{margin-top:0}
+.mn-body h2{font-size:23px;line-height:1.3;margin:40px 0 12px;padding-top:4px;letter-spacing:-.015em}
+.mn-body h3{font-size:18px;line-height:1.35;margin:28px 0 8px}
+.mn-body p{margin:0 0 14px}
+.mn-body ul,.mn-body ol{margin:0 0 16px;padding-left:22px}
+.mn-body li{margin:0 0 6px}
+.mn-body li::marker{color:var(--muted)}
+.mn-body b,.mn-body strong{color:var(--ink);font-weight:650}
+.mn-body a{color:var(--accent-d);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.mn-body kbd{display:inline-block;font:600 13px/20px var(--font);padding:0 6px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;background:#F9FAFB;color:var(--ink)}
+.mn-body code{font:13.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#F2F4F7;border-radius:4px;padding:1px 5px;color:var(--ink)}
+ol.mn-steps{list-style:none;counter-reset:st;padding:0;margin:0 0 20px}
+ol.mn-steps>li{counter-increment:st;position:relative;padding:2px 0 0 44px;margin:0 0 14px;min-height:30px}
+ol.mn-steps>li::before{content:counter(st);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent-d);font:700 14px/30px var(--font);text-align:center}
+.mn-fig{margin:18px 0 26px;max-width:none}
+.mn-fig.w{margin-right:-1px}
+html body .mn-zoom{display:block;width:100%;padding:0;margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#F9FAFB;cursor:zoom-in;box-shadow:var(--sh-2);line-height:0}
+.mn-fig.nat .mn-zoom{width:auto;max-width:100%;display:inline-block}
+.mn-fig img{width:100%;height:auto;display:block}
+.mn-fig.nat img{width:auto;max-width:100%}
+.mn-fig figcaption{margin-top:10px;font-size:14px;line-height:1.55;color:var(--muted)}
+.mn-pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0 26px;max-width:640px}
+.mn-pair .mn-fig{margin:0}
+.mn-key{list-style:none;padding:0;margin:-8px 0 22px;display:grid;gap:8px}
+.mn-key li{position:relative;padding-left:36px;margin:0;line-height:1.55}
+.mn-key li::before{content:attr(data-n);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#FF4F1A;color:#fff;font:700 12.5px/24px var(--font);text-align:center}
+.mn-note{display:grid;grid-template-columns:20px 1fr;gap:4px 12px;margin:18px 0 22px;padding:14px 16px;border-radius:10px;border:1px solid;font-size:15px;line-height:1.6}
+.mn-note svg{width:20px;height:20px;margin-top:2px}
+.mn-note b.k{display:block;font-weight:700;margin-bottom:2px}
+.mn-note p{margin:0}
+.mn-note.note{background:var(--accent-soft);border-color:#D6DEFF;color:#1F2A60}.mn-note.note svg,.mn-note.note b.k{color:var(--accent-d)}
+.mn-note.tip{background:var(--teal-soft);border-color:#BFE8E0;color:#0F3D37}.mn-note.tip svg,.mn-note.tip b.k{color:var(--teal)}
+.mn-note.important{background:var(--amber-soft);border-color:#FEDF89;color:#5A2A06}.mn-note.important svg,.mn-note.important b.k{color:var(--amber)}
+.mn-note.caution{background:var(--red-soft);border-color:#FECDCA;color:#6B1B14}.mn-note.caution svg,.mn-note.caution b.k{color:var(--red)}
+.mn-tbl{width:100%;margin:6px 0 22px;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+html body .mn-tbl th{text-align:left;padding:10px 14px;font-size:13px!important}
+html body .mn-tbl td{padding:11px 14px;vertical-align:top;line-height:1.55}
+html body .mn-tbl tr:last-child td{border-bottom:0!important}
+.mn-tbl td:first-child{white-space:nowrap;color:var(--ink);font-weight:600}
+.mn-flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 18px;padding:0;list-style:none}
+.mn-flow li{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-size:14px;font-weight:600;color:var(--ink);margin:0}
+.mn-flow li.ar{border:0;background:none;padding:0 2px;color:var(--muted);font-weight:400}
+.mn-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:12px 0 26px}
+.mn-cards a{display:block;padding:16px 16px 15px;border:1px solid var(--line);border-radius:12px;text-decoration:none!important;color:var(--ink-2)!important;background:#fff;transition:border-color .15s,box-shadow .15s}
+.mn-cards a:hover{border-color:var(--accent);box-shadow:var(--sh-2)}
+.mn-cards a b{display:block;color:var(--ink);font-size:15.5px;margin-bottom:4px}
+.mn-cards a span{display:block;font-size:14px;line-height:1.5;color:var(--muted)}
+.mn-video{margin:18px 0 28px}
+.mn-video video{width:100%;border-radius:12px;border:1px solid var(--line);background:#0B1020;display:block;box-shadow:var(--sh-2)}
+.mn-next{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}
+.mn-next h2{margin-top:0}
+.mn-pager{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.mn-pager a{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;text-decoration:none;color:var(--ink)}
+.mn-pager a:hover{border-color:var(--accent)}
+.mn-pager a small{display:block;color:var(--muted);font-size:13px;margin-bottom:2px}
+.mn-pager a b{font-size:15px}
+.mn-pager a.nx{text-align:right;grid-column:2}
+.mn-toc{position:sticky;top:calc(var(--sfh,102px) + 16px);max-height:calc(100vh - var(--sfh,102px) - 32px);overflow:auto;padding-top:6px}
+.mn-toc h2{font-size:13.5px;margin:0 0 10px;color:var(--ink)}
+.mn-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
+.mn-toc a{display:block;padding:5px 0 5px 14px;margin-left:-1px;border-left:2px solid transparent;color:var(--muted);text-decoration:none;font-size:13.5px;line-height:1.4}
+.mn-toc a:hover{color:var(--ink)}
+.mn-toc a.on{color:var(--accent-d);border-left-color:var(--accent);font-weight:600}
+.mn-intoc{display:none;margin:0 0 24px;border:1px solid var(--line);border-radius:10px;background:#FCFCFD}
+.mn-intoc summary{padding:11px 14px;font-weight:650;color:var(--ink);cursor:pointer}
+.mn-intoc ol{margin:0;padding:0 14px 12px 34px}
+.mn-intoc li{margin:4px 0}
+.mn-lb{position:fixed;inset:0;z-index:100;background:rgba(7,10,19,.86);display:grid;place-items:center;padding:56px 24px 24px}
+.mn-lb[hidden]{display:none!important}
+.mn-lb img{max-width:100%;max-height:calc(100vh - 110px);border-radius:10px;box-shadow:0 30px 80px rgba(0,0,0,.5);background:#fff}
+.mn-lb p{color:#E6EBFF;font:15px/1.5 var(--font);margin:12px 0 0;text-align:center;max-width:90ch}
+html body .mn-lb button{position:fixed;top:14px;right:16px;height:38px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:600 14px var(--font);cursor:pointer}
+.mn-scrim{display:none}
+@media (max-width:1180px){.mn{grid-template-columns:256px minmax(0,1fr);gap:24px}.mn-toc{display:none}.mn-intoc{display:block}}
+@media (max-width:900px){.mn{grid-template-columns:minmax(0,1fr);padding:16px 14px 56px}.mn-bar{display:flex}
+  .mn-side{position:fixed;z-index:60;top:0;bottom:0;left:0;width:min(340px,88vw);max-height:none;background:var(--bg);padding:18px 16px;box-shadow:var(--sh-3);transform:translateX(-102%);transition:transform .2s;visibility:hidden}
+  .mn.open .mn-side{transform:none;visibility:visible}.mn.open .mn-scrim{display:block;position:fixed;inset:0;z-index:55;background:rgba(16,24,40,.4)}
+  .mn-art{padding:26px 20px 30px}.mn-art h1{font-size:28px}.mn-art .mn-sum{font-size:17px}}
+@media (max-width:560px){.mn-pair{grid-template-columns:1fr}.mn-pager{grid-template-columns:1fr}.mn-pager a.nx{grid-column:1}.mn-tbl td:first-child{white-space:normal}}
+@media (prefers-reduced-motion:reduce){.mn-side,.mn-gh svg{transition:none}}
+@media print{body>header,.sfcrumbs,.mn-side,.mn-toc,.mn-bar,.mn-pager,.mn-intoc{display:none!important}.mn{display:block;padding:0}.mn-art{border:0;box-shadow:none;padding:0}}
+</style>
+<link rel="stylesheet" href="/__review/shell.css">
+<link rel="stylesheet" href="/__review/theme.css">
+</head>
+<body>
+<header>
+  <h1 id="pageTitle">User Manual</h1>
+  <button class="btn" id="lang" type="button">عربي</button>
+</header>
+<div class="mn" id="mn">
+  <nav class="mn-side" id="mnSide" aria-label="Manual contents">
+    <div class="mn-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="q" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" aria-controls="res"><kbd aria-hidden="true">/</kbd></div>
+    <div class="mn-res" id="res" hidden aria-live="polite"></div>
+    <div class="mn-tree" id="tree"></div>
+  </nav>
+  <div class="mn-scrim" id="scrim"></div>
+  <main class="mn-main" id="main" lang="en" dir="ltr">
+    <div class="mn-bar"><button type="button" id="openSide" aria-controls="mnSide" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Contents And Search</button></div>
+    <article class="mn-art" id="art" aria-live="off"></article>
+    <nav class="mn-pager" id="pager" aria-label="Previous and next article"></nav>
+  </main>
+  <aside class="mn-toc" aria-labelledby="tocH" lang="en" dir="ltr"><h2 id="tocH">In This Article</h2><ol id="toc"></ol></aside>
+</div>
+<div class="mn-lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Screenshot"><button type="button" id="lbClose">Close</button><div><img id="lbImg" alt=""><p id="lbCap"></p></div></div>
+<script>
+(function () {
+"use strict";
+var M = "/__review/media/";
+var UPDATED = "12 December 2026";
+var SZ = {};
+SZ = {"man-activity":[1600,1000],"man-admin-tasks":[1600,1000],"man-agents":[1600,1356],"man-alerts":[850,700],"man-board":[1600,1000],"man-coverage":[1600,1000],"man-dash":[1600,1000],"man-devwork":[1600,1000],"man-draw":[1600,1000],"man-file-image":[1600,1000],"man-file-pdf":[1600,1000],"man-file-table":[1600,1000],"man-file-video":[1600,1000],"man-files":[1600,711],"man-form":[1600,1000],"man-header-menu":[1600,367],"man-header-tools":[1000,500],"man-home":[1600,1111],"man-issues":[1600,1000],"man-join":[710,1166],"man-messaging":[1600,1000],"man-mywork":[1600,1000],"man-orgs":[1600,844],"man-people":[1600,1000],"man-phone-bar":[780,1688],"man-phone-form":[780,1688],"man-phone-menu":[780,1688],"man-pick":[1600,844],"man-pins":[1600,1000],"man-profile":[1600,1000],"man-report":[1600,1000],"man-retest":[1600,1000],"man-room":[1600,1000],"man-rules":[1600,1000],"man-run":[1600,1222],"man-saved":[304,115],"man-settings":[1600,1333],"man-signin":[1600,1000],"man-sites":[1600,1000],"man-superbot":[818,1335],"man-taskdata":[1600,1000],"man-tasks":[1600,1000],"man-toolbar":[1308,170],"man-tour":[1104,288],"man-workshops":[1600,1000],"man-ws":[1600,1000]};
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+// ----- building blocks for articles -----
+function F(name, caption, opt) { opt = opt || {}; var s = SZ[name] || [1600, 1000];
+  return '<figure class="mn-fig' + (opt.nat ? " nat" : "") + '"><button type="button" class="mn-zoom" data-src="' + M + name + '.jpg" data-cap="' + esc(caption) + '" aria-label="Enlarge: ' + esc(opt.alt || caption) + '">'
+    + '<img src="' + M + name + '.jpg" alt="' + esc(opt.alt || caption) + '" width="' + s[0] + '" height="' + s[1] + '" loading="lazy" decoding="async"' + (opt.nat ? ' style="width:' + Math.round(s[0] / (opt.nat === true ? 2 : opt.nat)) + 'px"' : "") + '></button>'
+    + '<figcaption>' + caption + '</figcaption></figure>'; }
+function KEY(items) { return '<ol class="mn-key">' + items.map(function (t, i) { return '<li data-n="' + (i + 1) + '">' + t + '</li>'; }).join("") + '</ol>'; }
+var ICON = { note: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>', important: '<path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/>', caution: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>' };
+var NAME = { note: "Note", tip: "Tip", important: "Important", caution: "Caution" };
+function N(kind, html) { return '<div class="mn-note ' + kind + '" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[kind] + '</svg><div><b class="k">' + NAME[kind] + '</b><p>' + html + '</p></div></div>'; }
+function S(items) { return '<ol class="mn-steps">' + items.map(function (t) { return '<li>' + t + '</li>'; }).join("") + '</ol>'; }
+function T(head, rows) { return '<table class="mn-tbl"><thead><tr>' + head.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join("") + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join("") + '</tr>'; }).join("") + '</tbody></table>'; }
+function A(slug, text) { return '<a href="#' + slug + '">' + text + '</a>'; }
+function K(k) { return '<kbd>' + k + '</kbd>'; }
+function FLOW(items) { return '<ol class="mn-flow" aria-label="The usual path of an issue">' + items.map(function (t, i) { return (i ? '<li class="ar" aria-hidden="true">→</li>' : "") + '<li>' + t + '</li>'; }).join("") + '</ol>'; }
+function PAIR(a, b) { return '<div class="mn-pair">' + a + b + '</div>'; }
+
+var ARTS = [
+// ===================== GET STARTED =====================
+{ slug: "overview", keys: "introduction start roles", group: "Get Started", title: "What Is Spotfix", who: ["Everyone"], min: 4,
+  short: "One place to test websites and files, report problems with a screenshot, and follow each one until it is fixed.",
+  sum: "Spotfix is one place to test websites and files, report what is wrong with a screenshot, and follow every issue until it is fixed and checked.",
+  body: `<!--VIDEO-->
+<p>Spotfix opens the website you are testing with a small toolbar on top. You point at anything that is wrong, and it becomes an issue with a screenshot, the page address and the technical details a developer needs. Testers, developers and administrators all work from the same list, from the first report to the final check.</p>
+<h2>Start Here</h2>
+<div class="mn-cards">
+<a href="#sign-in"><b>Join And Sign In</b><span>Open your invitation, fill in your details and choose a password.</span></a>
+<a href="#report-an-issue"><b>Report An Issue</b><span>Point at a problem on a website, describe it and save.</span></a>
+<a href="#review-files"><b>Review A File</b><span>Comment on images, PDFs and videos, or correct a spreadsheet.</span></a>
+<a href="#agents"><b>Let AI Agents Test</b><span>Seven agents test every screen size and both languages on their own.</span></a>
+<a href="#triage"><b>Run The Admin Panel</b><span>Review, assign and track every issue to the end.</span></a>
+<a href="#faq"><b>Questions And Fixes</b><span>Quick answers when something does not work as expected.</span></a>
+</div>
+<h2>The Home Page</h2>
+<p>After you sign in, Home shows your numbers and the main things you can do.</p>
+${F("man-home", "Home, as an administrator sees it. Testers see the same page without the administrator tiles.")}
+${KEY(["The main menu. It is the same on every page.", "Your numbers: open issues, new issues waiting for review, people with access and files under review.", "<b>Start Testing</b> opens the website with the testing toolbar on top.", "<b>Change Website</b> picks another website to test.", "<b>Review A File</b> opens Files.", "<b>Admin Panel</b>, for administrators.", "<b>AI Agents</b>, for administrators."])}
+<h2>Who Does What</h2>
+${T(["Role", "What they do in Spotfix"], [
+ ["Tester", "Reports issues on websites and files, follows them in My Work, completes tasks and checks fixes."],
+ ["Developer", "Picks up issues, moves them to In Progress and Fixed with a screenshot of the fix, and asks questions when something is unclear."],
+ ["Administrator", "Reviews every issue, assigns work, gives tasks, runs the AI agents and Super Bot, and manages people, websites and settings."],
+ ["Platform owner", "Creates organizations. Each organization is a separate space with its own people, websites and issues."]])}
+<h2>How An Issue Moves</h2>
+<p>Most issues follow this path. Each change is recorded with the name of the person and the time.</p>
+${FLOW(["New", "Confirmed", "Sent To Developers", "In Progress", "Fixed", "Retest Passed"])}
+<p>An administrator can also mark an issue <b>Needs Clarification</b>, <b>Rejected</b> or <b>Duplicate</b>. See ${A("statuses", "Issue Statuses, Types And Priorities")} for the full list.</p>
+${N("tip", "Prefer a one-page visual summary? Open <a href=\"/__review/guide\">How Spotfix Works</a>.")}`,
+  next: ["sign-in", "find-your-way", "report-an-issue"] },
+
+{ slug: "sign-in", keys: "password login invite join reset account", group: "Get Started", title: "Join And Sign In", who: ["Everyone"], min: 3,
+  short: "Accept an invitation, set your password, sign in and reset a forgotten password.",
+  sum: "Access to Spotfix is by invitation. Your administrator sends you a personal invitation link or a shared join link.",
+  body: `<h2>Join With A Link</h2>
+${S(["Open the link your administrator sent you.", "Fill in your details: full name, email address, ministry or organization, department and designation. Your email address becomes your user name.", "Say whether you would like a support call if you get stuck, and add a phone number if you want one.", "Choose your alerts. Email is on by default. You can also get the important ones on WhatsApp.", "Type a password of 10 characters or more, twice, and select <b>Create My Account</b>."])}
+${F("man-join", "Joining with a shared link.", { nat: 1.6 })}
+${KEY(["Your details.", "Your password, typed twice.", "<b>Create My Account</b> signs you in and opens Home."])}
+${N("note", "Your administrator decides which details are required. Required fields cannot be left empty.")}
+<h2>Sign In</h2>
+${S(["Open the Spotfix address your administrator gave you.", "Type your user name (your email address) and your password.", "Select <b>Sign In</b>."])}
+${F("man-signin", "The sign-in page.")}
+${KEY(["User name.", "Password.", "<b>Sign In</b>.", "<b>Forgot password?</b> starts a reset."])}
+${N("important", "After too many wrong passwords, sign-in pauses for five minutes. Wait, then try again.")}
+<h2>Reset A Forgotten Password</h2>
+${S(["On the sign-in page, select <b>Forgot password?</b>", "Type your user name or email address and select <b>Send Me A Reset Link</b>.", "Open the link in the email and choose a new password of 10 characters or more."])}
+${N("tip", "No email? Ask your administrator. They can send you a new invitation link from Admin Panel, People.")}
+<h2>Update Your Details</h2>
+<p>Open the account menu at the top right and select <b>My Details</b>. You can change your details, your phone number and how you get alerts, then select <b>Save And Continue</b>.</p>
+${F("man-profile", "My Details.")}`,
+  next: ["find-your-way", "report-an-issue"] },
+
+{ slug: "find-your-way", keys: "menu header navigation breadcrumbs alerts notifications language arabic keyboard", group: "Get Started", title: "Find Your Way Around", who: ["Everyone"], min: 3,
+  short: "The header, the Workspace menu, breadcrumbs, alerts, language and the phone menu.",
+  sum: "Every page has the same header and a breadcrumb trail, so you always know where you are and how to get back.",
+  body: `<h2>The Main Menu</h2>
+${F("man-header-menu", "The header with the Workspace menu open.")}
+${KEY(["<b>Spotfix</b> takes you Home from anywhere.", "The main menu.", "<b>Workspace</b> holds your own work.", "The breadcrumb trail. Select any part of it to go back."])}
+${T(["Menu item", "What it opens"], [
+ ["Home", "Your numbers and the main things you can do."],
+ ["Workspace", "<b>My Work</b> (issues and updates), <b>My Tasks</b> and <b>Check What Was Fixed</b>. The number shows tasks to do and fixes waiting for your check."],
+ ["Files", "Images, PDFs, videos and data files under review."],
+ ["Workshops", "Testing workshops you run or take part in."],
+ ["AI Agents", "Autonomous testing and Super Bot. Administrators only."]])}
+${N("note", "On a smaller screen, items that do not fit move into <b>More</b>. The page you are on always stays in view.")}
+<h2>Tools On The Right</h2>
+${F("man-header-tools", "The tools on the right, with the account menu open.", { nat: 1.25 })}
+${KEY(["<b>Open Site</b> opens the website you are testing in a new tab, with the toolbar.", "<b>Admin</b> opens the Admin Panel. Administrators only.", "<b>Help</b> opens this manual.", "<b>Alerts</b>. The red number shows unread alerts.", "Language. Switches Spotfix between English and Arabic.", "Your account: <b>My Details</b>, <b>Admin Panel</b>, <b>Organizations</b> (platform owners), <b>User Manual</b> and <b>Sign Out</b>."])}
+<h2>Alerts</h2>
+<p>Alerts tell you when something needs you: a task, a question, a comment, a mention, a status change or a fix to check. Select an alert to open what it is about, or <b>Mark All Read</b>.</p>
+${F("man-alerts", "The Alerts list.", { nat: 1.25 })}
+<p>You can also get alerts by email or WhatsApp. Choose this in <b>My Details</b>.</p>
+<h2>On A Phone</h2>
+<p>On a phone, one menu button at the top left opens everything: the menu, your Workspace with its counts, Open Site, Help and the language.</p>
+${F("man-phone-menu", "The phone menu.", { nat: 2.6 })}
+<h2>Keyboard</h2>
+${T(["Key", "What it does"], [
+ [K("Tab"), "Moves between links and buttons. The first press on any page offers <b>Skip to content</b>."],
+ [K("Enter") + " or " + K("Space"), "Opens a menu."],
+ [K("↓") + " " + K("↑") + " " + K("Home") + " " + K("End"), "Move inside an open menu."],
+ [K("Esc"), "Closes the menu and puts you back where you were."],
+ [K("/"), "In this manual, jumps to search."]])}`,
+  next: ["report-an-issue", "my-work"] },
+
+// ===================== TEST A WEBSITE =====================
+{ slug: "report-an-issue", keys: "bug defect log report screenshot alt+r", group: "Test A Website", title: "Report An Issue On A Website", who: ["Testers", "Developers", "Administrators"], min: 5,
+  short: "Open the site, press Report Issue, click what is wrong, describe it and save.",
+  sum: "Open the website from Spotfix, press Report Issue, click what is wrong, describe it and save. The screenshot and technical details are attached for you.",
+  body: `<h2>Open The Website</h2>
+${S(["On Home, select <b>Start Testing</b>. You can also use <b>Open Site</b> in the header.", "The website opens with the testing toolbar on top. Use the website as you normally would: menus, pages and forms all work.", "The first time, a short tour explains the toolbar. Select <b>Next</b>, or <b>Skip</b>."])}
+${F("man-tour", "The first-time tour.")}
+${N("note", "To test a different website, select <b>Change Website</b> on Home first.")}
+<h2>Point At The Problem</h2>
+${S(["Select <b>Report Issue</b> in the toolbar, or press " + K("Alt") + " + " + K("R") + ".", "Move the pointer over the page. The part under the pointer is outlined, with its name.", "Click the exact text, number, image or button that is wrong. Press " + K("Esc") + " to cancel."])}
+${F("man-pick", "Picking the part of the page that is wrong.")}
+<h2>Describe It And Save</h2>
+${F("man-form", "The New Issue panel.")}
+${KEY(["<b>Selected Element</b>: what you clicked. If it is not the right part, select <b>Pick Again</b>.", "<b>Type</b> and <b>Severity</b>.", "<b>What It Should Be</b>: the correct text or value, if you know it. Optional.", "<b>Comment</b>: what is wrong and what you expected.", "<b>Draw On The Screenshot</b>: add an arrow or a box, or blur something private.", "<b>Save Issue</b>."])}
+<p>When the issue is saved, you see its number. Use it when you talk about the issue.</p>
+${F("man-saved", "The issue number after saving.", { nat: 1.25 })}
+<h2>Choose The Type And Severity</h2>
+${T(["Type", "Use it for"], [
+ ["Content", "Wording, spelling, missing or unclear text."],
+ ["Data", "Wrong numbers, prices, dates or figures."],
+ ["Design", "Layout, colours, spacing, overlaps, text that is cut off, pages wider than the screen."],
+ ["Functional", "Buttons, links, forms or menus that do not work."],
+ ["Translation", "The Arabic or English version is wrong or missing."],
+ ["Other", "Anything else."]])}
+${T(["Severity", "Use it when", "Fix due by default"], [
+ ["Critical", "People cannot complete a main task, or something is wrong in a way that harms trust.", "1 day"],
+ ["High", "A serious problem on an important page.", "3 days"],
+ ["Medium", "A clear problem that does not block anyone.", "7 days"],
+ ["Low", "A small polish item.", "14 days"]])}
+${N("note", "Administrators can change the number of days in Admin Panel, Settings.")}
+<h2>Draw On The Screenshot</h2>
+<p>Select <b>Draw On The Screenshot</b> to point at the exact spot. Choose <b>Arrow</b>, <b>Box</b> or <b>Blur</b>, draw on the picture, then select <b>Use This Picture</b>. <b>Undo</b> removes the last mark.</p>
+${F("man-draw", "Drawing an arrow on the screenshot.")}
+${N("tip", "Blur anything private, such as names, phone numbers or account numbers, before you save.")}
+<h2>What Is Attached For You</h2>
+<ul><li>A screenshot of what you saw, with your selection boxed in red.</li><li>The page address, the page title and the part you clicked.</li><li>Your screen size and browser.</li><li>A short replay of your last moments on the page, so a developer can see what led to the problem. Password fields are hidden in the replay.</li><li>Any errors the page showed in the background, such as failed requests.</li></ul>
+<h2>Exact Screenshots</h2>
+<p>If a screenshot looks different from your screen, for example with videos, animations or special fonts, turn on exact screenshots on a computer:</p>
+${S(["Select <b>Menu</b> in the toolbar, then <b>Turn On Exact Screenshots</b>.", "Your browser asks you to share a tab. Choose <b>this tab</b>.", "Screenshots now match your screen exactly until you reload the page."])}
+${N("important", "If saving fails, your text is kept. Check your connection and select <b>Save Issue</b> again. If your session has ended, sign in again in a new tab, then save.")}`,
+  next: ["toolbar", "phone", "my-work"] },
+
+{ slug: "toolbar", keys: "pins move hide", group: "Test A Website", title: "Use The Testing Toolbar", who: ["Testers", "Developers", "Administrators"], min: 3,
+  short: "Every button on the toolbar, the issues already logged on a page, and moving or hiding the toolbar.",
+  sum: "The toolbar sits on top of the website you are testing. It never changes the website itself.",
+  body: `<h2>The Buttons</h2>
+${F("man-toolbar", "The testing toolbar.")}
+${KEY(["<b>Report Issue</b>, or " + K("Alt") + " + " + K("R") + ".", "<b>Issues</b>: what is already logged. The number counts the issues on this page.", "<b>Menu</b>: the guide, exact screenshots and sign out.", "<b>Files</b>: images and data files under review.", "Language: switches the toolbar between English and Arabic.", "The quick tour.", "Hides the toolbar."])}
+<p>On the left, the Spotfix logo takes you back to Spotfix and the label shows which website you are testing. <b>Alerts</b> appears when you have unread alerts, and administrators also see <b>Admin Panel</b>.</p>
+<h2>See What Is Already Logged</h2>
+<p>Select <b>Issues</b> before you report, so you do not log the same thing twice. A panel opens with the issues on <b>This Page</b> or the <b>Whole Website</b>, and numbered pins mark each one on the page. Select a pin or a row to see the details.</p>
+${F("man-pins", "Pins on the page and the Issues panel.")}
+<p>Developers and administrators can assign and resolve issues from this panel without leaving the page.</p>
+<h2>Move Or Hide The Toolbar</h2>
+<ul><li>Drag the dotted handle on the left to move the toolbar anywhere. Double-click the handle to put it back.</li><li>Select the arrow on the right to hide the toolbar. A small Spotfix button stays at the top. Select it to bring the toolbar back.</li></ul>
+${N("note", "The language button changes the toolbar only. To test the website in another language, use the website's own language switch.")}`,
+  next: ["report-an-issue", "phone"] },
+
+{ slug: "phone", keys: "mobile tablet", group: "Test A Website", title: "Test On A Phone", who: ["Testers", "Developers", "Administrators"], min: 2,
+  short: "Report issues from a phone or tablet the same way as on a computer.",
+  sum: "Spotfix works on phones and tablets. Sign in on the phone's browser, open the website from Home and report the same way.",
+  body: `<h2>Report From A Phone</h2>
+${S(["Sign in on your phone's browser and select <b>Start Testing</b>.", "Tap <b>Report</b> in the toolbar, then tap the part of the page that is wrong.", "Choose the type and severity, write your comment and tap <b>Save Issue</b>."])}
+${PAIR(F("man-phone-bar", "The toolbar on a phone. Labels fold into icons, and counts sit on their icons."), F("man-phone-form", "The report form. The screenshot shows what you saw, laid out for the phone."))}
+<h2>Good To Know</h2>
+<ul><li>On a narrow screen, <b>Report Issue</b> becomes <b>Report</b>, and the toolbar scrolls sideways if it needs more room.</li><li>When a page is wider than the screen and you can scroll sideways, that is usually a Design issue worth reporting. The screenshot shows exactly the part you were looking at.</li><li>Exact screenshots are only available on a computer. On a phone, Spotfix takes the screenshot for you.</li></ul>
+${N("tip", "Test the main pages on a phone and on a computer. Many layout problems only show up on one of them.")}`,
+  next: ["my-work", "report-an-issue"] },
+
+{ slug: "my-work", keys: "developer assigned comments mention", group: "Test A Website", title: "Follow Your Issues In My Work", who: ["Testers", "Developers"], min: 4,
+  short: "Your updates, the issues you reported, and for developers, the issues to work on.",
+  sum: "My Work shows your updates and every issue that involves you: the ones you reported and, for developers, the ones to work on.",
+  body: `<h2>Find Your Issues</h2>
+<p>Open <b>Workspace</b>, then <b>My Work</b>.</p>
+${F("man-mywork", "My Work, as a tester sees it.")}
+${KEY(["<b>Updates</b>: what changed since you last looked. <b>Mark All Read</b> clears them.", "The lists: <b>Assigned To Me</b> and <b>Reported By Me</b>. Developers also see <b>Ready To Pick Up</b>.", "The issues, with number, severity, status and due date.", "The selected issue: its screenshot, page, history and comments."])}
+<h2>Answer A Question</h2>
+<p>When an issue shows <b>Needs Clarification</b>, someone has asked you a question. Open the issue and reply in the comments.</p>
+${N("tip", "Type @ followed by someone's user name to mention them, for example @sara@lumentravel.example. They get an alert.")}
+<h2>For Developers</h2>
+${F("man-devwork", "My Work, as a developer sees it.")}
+${S(["Open <b>Ready To Pick Up</b> to see issues nobody owns yet. Starting work on one makes it yours.", "Move the issue to <b>In Progress</b> while you work on it.", "When it is done, move it to <b>Fixed</b> and attach a screenshot of the fix. The reporter then checks it.", "If something is unclear, move it to <b>Needs Clarification</b> and write your question."])}
+<p>You can also pass an issue you own to a teammate. Administrators can give any issue to anyone and move it to any status.</p>`,
+  next: ["retest", "my-tasks"] },
+
+{ slug: "retest", keys: "retest recheck verify passed broken", group: "Test A Website", title: "Check What Was Fixed", who: ["Testers"], min: 2,
+  short: "Confirm a fix, or send it back with a note.",
+  sum: "When a developer marks your issue Fixed, it waits for you to check. You confirm it, or send it back.",
+  body: `<h2>Check A Fix</h2>
+<p>Open <b>Workspace</b>, then <b>Check What Was Fixed</b>. Home and the Workspace menu show how many fixes are waiting for you.</p>
+${F("man-retest", "Check What Was Fixed.")}
+${KEY(["<b>When Reported</b>: your original screenshot.", "<b>After The Fix</b>: the developer's screenshot of the fix.", "Your choices: <b>Open The Page</b>, <b>Passed, It Is Fixed</b> or <b>Still Broken</b>."])}
+${S(["Select <b>Open The Page</b> and check the fix on the real website.", "If it is fixed, select <b>Passed, It Is Fixed</b>. The issue closes as <b>Retest Passed</b>.", "If it is not, select <b>Still Broken</b> and say what is still wrong. The issue goes back to the developer."])}
+${N("note", "A note is required when you select Still Broken, so the developer knows what to fix.")}`,
+  next: ["my-work", "statuses"] },
+
+{ slug: "my-tasks", keys: "task tasks due", group: "Test A Website", title: "Complete Your Tasks", who: ["Testers", "Developers"], min: 3,
+  short: "Test tasks and data requests with a due date.",
+  sum: "Administrators give two kinds of tasks: Test, where you check something and say whether it works, and Give Data, where you answer a short form.",
+  body: `<h2>Do A Test Task</h2>
+<p>Open <b>Workspace</b>, then <b>My Tasks</b>.</p>
+${F("man-tasks", "A test task.")}
+${KEY(["Your tasks, with due dates.", "<b>Open The Page To Test</b> opens the right page with the toolbar.", "Your answer: <b>Works As Expected</b> or <b>Has Problems</b>, with notes.", "<b>Submit</b>."])}
+${S(["Read the instructions and select <b>Open The Page To Test</b>.", "Test the page. Report each problem with <b>Report Issue</b>, so it is logged with a screenshot.", "Come back to the task, choose the result, add notes and select <b>Submit</b>."])}
+<h2>Give Data</h2>
+<p>A Give Data task is a short form. Questions can be choices, yes or no, numbers with a unit, dates or text. Questions marked with * are required.</p>
+${F("man-taskdata", "A Give Data task.")}
+${N("note", "You get an alert when a task is given to you, and reminders before and after the due date.")}`,
+  next: ["my-work", "report-an-issue"] },
+
+// ===================== REVIEW FILES =====================
+{ slug: "review-files", keys: "upload image pdf video comment", group: "Review Files", title: "Review Images, PDFs And Videos", who: ["Testers", "Developers", "Administrators"], min: 4,
+  short: "Upload a file and comment on an exact spot, page or moment.",
+  sum: "Use Files for anything that is not a web page: designs, screenshots, brochures, reports and videos.",
+  body: `<h2>Upload A File</h2>
+${F("man-files", "Files, as an administrator sees it.")}
+${KEY(["Select <b>Upload A File</b>, or drop a file here.", "Every file, with its kind, who uploaded it, when, and how many comments it has.", "Actions. Administrators can share a file with all testers or stop sharing it, and download the original."])}
+${T(["Kind", "Formats", "Largest file"], [
+ ["Image", "PNG, JPG, GIF, WebP", "15 MB"],
+ ["PDF", "PDF", "40 MB"],
+ ["Video", "MP4, MOV, WebM", "100 MB"],
+ ["Data", "Excel (.xlsx), CSV, text (.txt)", "15 MB"]])}
+${N("note", "A file you upload is visible to you and the administrators. An administrator can share it with all testers. Testers see their own comments, and administrators see everyone's.")}
+<h2>Comment On An Image</h2>
+${S(["Open the file from the list.", "Drag a box around the part you want to comment on, or click a point.", "Write your comment, choose the type and severity, and save."])}
+${F("man-file-image", "Comments pinned on a design.")}
+<h2>Comment On A PDF</h2>
+<p>Go to the page with <b>Previous</b> and <b>Next</b>, or pick it from the list, then drag a box or click a point. Each comment records its page number.</p>
+${F("man-file-pdf", "Reviewing a PDF brochure.")}
+<h2>Comment On A Video</h2>
+${S(["Play the video.", "When something is wrong, select <b>Comment On This Moment</b>. The video pauses.", "Drag a box on the frame if you want to, write your comment and save. The time is saved with it."])}
+${F("man-file-video", "A comment at a moment in a video, marked on the timeline.")}
+<p>Comments on files become issues like any other. They appear in My Work and in the Admin Panel.</p>`,
+  next: ["correct-data", "my-work"] },
+
+{ slug: "correct-data", keys: "excel csv spreadsheet cell correction", group: "Review Files", title: "Correct Excel, CSV And Text Files", who: ["Testers", "Administrators"], min: 2,
+  short: "Fix values cell by cell and download a corrected copy.",
+  sum: "For data files, you correct the values themselves. Every correction is tracked, and the administrator can download a corrected copy.",
+  body: `<h2>Correct A Value</h2>
+${S(["Open the file from <b>Files</b>.", "Click the cell that is wrong. In a text file, click the line.", "Type the correct value, add a comment if it helps, and save."])}
+${F("man-file-table", "A price list with two corrections.")}
+<p>Corrected cells are highlighted. The list on the right shows each correction with the old and new value, who made it and when.</p>
+<h2>Download The Corrected Version</h2>
+<p>In <b>Files</b>, administrators select <b>Corrected Version</b> to download the file with every correction applied, except corrections that were rejected or merged as duplicates. <b>Original</b> downloads the file as it was uploaded.</p>
+${N("tip", "Write a short comment with each correction, such as where the right value comes from. Reviewers accept corrections faster when the source is clear.")}`,
+  next: ["review-files", "triage"] },
+
+// ===================== WORKSHOPS =====================
+{ slug: "workshops", keys: "workshop facilitator tables room vote figures", group: "Workshops", title: "Run A Testing Workshop", who: ["Administrators", "Testers"], min: 5,
+  short: "A one-day, table-based session: review pages, check figures, design fixes, vote and sign off.",
+  sum: "Workshop Mode runs a one-day testing session with tables of people. The facilitator walks the room through the pages, and every pin, check and vote is collected in Spotfix.",
+  body: `<h2>Set Up A Workshop</h2>
+<p>Administrators open <b>Workshops</b> and select <b>New Workshop</b>, then set:</p>
+<ul><li>The name and the website.</li><li>The pages, in order, with a title, an address and the purpose of each page.</li><li>The tables, each with a persona, for example a first-time traveller.</li><li>How many votes each person has per page.</li></ul>
+<p>Seat people at tables as participants or table leaders, and add data owners, who sign off the figures.</p>
+${F("man-workshops", "Running a workshop.")}
+<p>From this panel the facilitator sets the status (<b>Draft</b>, <b>Live</b>, <b>Ended</b>), moves through the pages and phases, opens the room screen and downloads the results as Excel. Share the <b>Participant Link</b> with the room.</p>
+<h2>The Phases</h2>
+${T(["Phase", "What happens"], [
+ ["Brief", "The facilitator introduces the page and its purpose."],
+ ["Review And Data", "Everyone pins issues on the live page and checks each listed figure: correct, wrong or no source."],
+ ["Co-Design", "Each table leader builds one response card and a fix designed with the table."],
+ ["Present And Vote", "Tables present their fixes, and everyone votes on the other tables' fixes."],
+ ["Sign Off", "Data owners confirm or correct each figure, or mark it for follow-up."],
+ ["Results", "The summary of the day, ready to download."]])}
+<h2>Take Part</h2>
+<p>Participants open the participant link and join their table. Tabs follow the phases: <b>Pin Issues</b>, <b>Check Figures</b>, <b>All Pins</b>, <b>Vote</b> and <b>Sign Off</b>.</p>
+${F("man-ws", "A participant's view of the current page.")}
+<h2>The Room Screen</h2>
+<p>Put the room screen on a projector. It shows the current page and phase, a timer, the pins, the figure checks and each table's progress, live.</p>
+${F("man-room", "The room screen.")}
+${N("tip", "List the figures for each page before the day. During Review And Data, people check them against the page, and data owners sign them off at the end.")}`,
+  next: ["report-an-issue", "triage"] },
+
+// ===================== AI AGENTS =====================
+{ slug: "agents", keys: "agents sweep automated autonomous", group: "AI Agents And Super Bot", title: "Launch An Agent Sweep", who: ["Administrators"], min: 5,
+  short: "Seven agents test a website at every screen size and in both languages, then report what they find.",
+  sum: "Seven AI agents test a website on their own in a real browser, at every screen size and in English and Arabic, and bring back each problem with a highlighted screenshot.",
+  body: `<h2>The Launch Panel</h2>
+<p>Open <b>AI Agents</b> from the main menu.</p>
+${F("man-agents", "Launch A Sweep and the agent roster.")}
+${KEY(["<b>Website</b>: a saved website, or type any address.", "<b>Pages To Explore</b>.", "<b>Screens</b>: desktop, laptops, large screen, tablet and phones.", "<b>Browsers</b>: Chrome and Edge, Firefox, and Safari's engine.", "<b>Vision And Language AI</b>: an extra review by an AI service. Set it up in Admin Panel, Settings.", "<b>Super Bot</b>. See " + A("super-bot", "Use Super Bot") + ".", "<b>File To The Issue Board</b>: review first, or file critical, high or medium findings automatically.", "<b>Repeat</b>: once, twice a day, every day or every week.", "<b>Launch Agents</b>.", "The agent roster."])}
+<h2>Meet The Agents</h2>
+<p>Select an agent's card to arm it for the next sweep, or select <b>Arm All Agents</b>. Each card shows the agent's last score.</p>
+${T(["Agent", "What it checks"], [
+ ["Menu Agent", "Walks every menu and dropdown, on desktop and phone."],
+ ["Visual Agent", "Hunts overlaps, cut-off text and layout breaks at every size."],
+ ["Language Agent", "Reads both languages for spelling, missing translation and right-to-left layout."],
+ ["Link Agent", "Follows every link and file and catches what does not open."],
+ ["Discovery Agent", "Checks what search engines and AI assistants can read: sitemap, llms.txt and structured data."],
+ ["Access Agent", "Tests WCAG 2.2 AA with a keyboard and a screen-reader view, including contrast."],
+ ["Speed Agent", "Times every page on real devices: loading, layout shifts and page weight."]])}
+<h2>Launch A Sweep</h2>
+${S(["Choose the website, or type its address.", "Choose how many pages to explore, the screens and the browsers.", "Choose what happens after the run, and whether it repeats.", "Select <b>Launch Agents</b>. The run appears under <b>Runs</b>, with live progress. You can cancel it while it runs."])}
+${N("note", "The agents read and click like a visitor. When they test a form, every request that would send data is blocked, so nothing reaches the website. The only exception is Super Bot's roles that do tasks, which need a test environment.")}
+${N("important", "Only test websites you own or have permission to test.")}`,
+  next: ["runs", "super-bot"] },
+
+{ slug: "runs", keys: "findings report score health", group: "AI Agents And Super Bot", title: "Read A Run And Its Report", who: ["Administrators"], min: 4,
+  short: "Health scores, findings with screenshots, human review, and reports to share.",
+  sum: "Each run gives a verdict, a health score for every area and a list of findings with screenshots. You approve what goes to developers.",
+  body: `<h2>The Run Page</h2>
+<p>Open <b>AI Agents</b> and select a run under <b>Runs</b>.</p>
+${F("man-run", "A finished run.")}
+<ul><li><b>The verdict</b> says whether the website is ready to launch, and why.</li><li><b>Overall health</b> and a score for each area: menus, visual, Arabic and content, links, search and AI, accessibility, speed, security and privacy, business workflows and content accuracy.</li><li><b>New, still there and fixed</b>: each run is compared with the last run on the same address.</li><li><b>Downloads</b>: the whole report or a part of it, as PowerPoint, Word, Excel or a QA audit workbook.</li></ul>
+<h2>Review The Findings</h2>
+<p>Each finding says what is wrong, where (page, screen size and language), why it matters, and shows a highlighted screenshot. Repeated problems across many pages count as one finding.</p>
+${S(["Read each finding and approve or reject it. <b>Approve All Confirmed</b> approves every waiting finding that the re-check confirmed.", "File the approved findings to the issue board, or select <b>File</b> on a single finding. Filed findings become issues with their screenshot.", "Ignore findings that do not apply. You can reopen them later."])}
+${N("tip", "<b>Approved Only</b>, in Word or Excel, holds just the findings you approved. Share that one with developers.")}
+<h2>The HTML Report</h2>
+<p>Select <b>Open HTML Report</b> for a readable report of the whole website: its structure, the verdict, problems by area, the pages with the most serious problems, and problems that affect the whole website.</p>
+${F("man-report", "The HTML report of a run.")}`,
+  next: ["super-bot", "triage"] },
+
+{ slug: "super-bot", keys: "ai key claude openai gemini personas roles zatca", group: "AI Agents And Super Bot", title: "Use Super Bot", who: ["Administrators"], min: 5,
+  short: "An AI reviewer on your own AI key: figures, content, business roles and a second opinion.",
+  sum: "Super Bot adds an AI reviewer to a sweep, running on your own AI key. It checks figures against official sources, proposes content, tests the site as business roles and re-checks every finding before it counts.",
+  body: `<h2>Turn It On</h2>
+<p>On <b>AI Agents</b>, switch on <b>Use Super Bot</b> in the launch panel.</p>
+${F("man-superbot", "Super Bot's options.", { nat: 1.2 })}
+<h2>Add Your AI Key</h2>
+${S(["Select <b>Manage AI Keys</b>.", "Under <b>Add A Key</b>, give the key a name and choose the provider: Claude (Anthropic), OpenAI, Gemini (Google), or any OpenAI-compatible model, for example one hosted in the Kingdom.", "Type the model name and paste the key, then save.", "Select <b>Test</b>. Spotfix shows whether the key works and whether it can read pictures and search the web. A test costs about one cent."])}
+${N("important", "Add keys only in Manage AI Keys. Never paste a key into a chat, an email or an issue. Keys are stored encrypted, shown only by their last four characters, and never written to logs.")}
+<h2>Choose The Roles</h2>
+<p>Super Bot can test as business roles. Some roles review pages. Others do tasks, such as creating an invoice, which need a test environment.</p>
+${T(["Role", "Kind"], [
+ ["Accountant", "Does tasks"], ["CFO", "Reviews and does tasks"], ["Tax And ZATCA Specialist", "Does tasks"], ["CEO", "Reviews and does tasks"], ["CTO", "Reviews"], ["Chief Data Officer", "Reviews"],
+ ["Cybersecurity", "Reviews. Runs passive security checks only: headers, encryption, cookies, exposed files and information leaks. It never attacks."], ["Designer", "Reviews"], ["Developer", "Reviews"]])}
+<p>Select <b>Manage Personas</b> to add your own role with its own questions.</p>
+<h2>Choose What It Checks</h2>
+<ul><li><b>Check figures on the web</b>, official sources first.</li><li><b>Propose missing content</b>.</li><li><b>Suggest better wording</b>.</li><li><b>AI judgement</b> of pictures, links and completeness.</li><li><b>Re-check every finding</b> before it counts.</li></ul>
+<p>Under <b>More Super Bot Options</b> you can add extra official sources and your own content framework.</p>
+<h2>Control The Cost</h2>
+<p>Set a <b>Spending Limit</b> in US dollars. The default is 5. Super Bot stops making AI calls when it reaches the limit. <b>Pages For AI</b> and <b>Figures To Check</b> also keep the run small.</p>
+<h2>Roles That Do Tasks Need A Test Environment</h2>
+<p>When you choose a role that does tasks, Spotfix asks for a test environment: its address, its sign-in page and a test account for each role.</p>
+${N("caution", "These roles create real test data, such as invoices, journals and payments. Use only a test or staging system, never production. Tick the confirmation only when you are allowed to create test data there. Passwords are stored encrypted, typed by code and never shown to the AI.")}`,
+  next: ["runs", "settings"] },
+
+// ===================== ADMIN PANEL =====================
+{ slug: "triage", keys: "admin dashboard board merge duplicate export word excel", group: "Admin Panel", title: "Review And Triage Issues", who: ["Administrators"], min: 5,
+  short: "The dashboard, the issues list, merging duplicates, the board and exports.",
+  sum: "The Admin Panel is where every issue is reviewed, assigned and tracked to the end. Open it with Admin in the header.",
+  body: `<h2>The Dashboard</h2>
+${F("man-dash", "The dashboard.")}
+<ul><li>The numbers at the top: new issues to review, fixes remaining, issues waiting for retest, fixed and verified, and overdue. Select a number to see those issues.</li><li>The progress bar shows how much of what was raised is fixed and verified.</li><li><b>Needs Attention</b> lists the open critical and high issues.</li><li><b>Open Work By Owner</b> shows how much each person has waiting to be fixed, and how much is overdue.</li><li><b>Retest Fixed Issues</b> opens Check What Was Fixed, where you can check fixes yourself.</li></ul>
+<h2>Work Through The Issues</h2>
+${F("man-issues", "The Issues list with an issue open.")}
+${S(["Select <b>Issues</b>. Use the status chips at the top, the filters and the search to find what you need.", "Select an issue. You see its screenshot, the page, the tester, the technical details and the session replay.", "Set the status, type, severity, priority, owner and due date, and add a note for the team.", "Select <b>Open This Page</b> to see the problem on the website."])}
+${N("tip", "With an AI service set up in Settings, <b>Check For Suggestions</b> proposes a type, severity, owner and clearer wording. Nothing changes until you apply it.")}
+<h2>Merge Duplicates</h2>
+<p>Tick the issues that describe the same problem and select <b>Merge Selected</b>. Choose the issue to keep. The others become <b>Duplicate</b> and point to the issue you kept.</p>
+<h2>Use The Board</h2>
+<p>The board shows the same issues as cards in status columns. Drag a card to another column to change its status. Click a card to open it.</p>
+${F("man-board", "The board.")}
+<h2>Export</h2>
+<p>From the Issues list, <b>Word Report</b> and <b>Excel List</b> export the issues that match your filters. <b>With Screenshots</b> adds the screenshots to the Word report.</p>`,
+  next: ["tasks-rules", "coverage", "statuses"] },
+
+{ slug: "tasks-rules", keys: "rules automation", group: "Admin Panel", title: "Give Tasks And Automate With Rules", who: ["Administrators"], min: 4,
+  short: "Ask people to test or to give data by a date, and let rules do the routine work.",
+  sum: "Tasks ask people to test something or give data by a date. Rules do the routine work for you, such as assigning critical issues or chasing late fixes.",
+  body: `<h2>Give People A Task</h2>
+${F("man-admin-tasks", "Giving a task, and the list of tasks.")}
+${S(["Open <b>Tasks</b> in the Admin Panel.", "Give the task a title and choose <b>Test Something</b> or <b>Collect Data</b>.", "Set a due date and write the instructions. Optionally choose the website and page.", "Choose who it is for: everyone, chosen people, an organization, a department or a project.", "For Collect Data, add questions: choice, yes or no, number with a unit, date, short or long text.", "Select <b>Create Task</b>."])}
+<p>The list shows each task's progress and how many people are late. Open a task to see who has done it, remind the rest, or export the answers to Excel.</p>
+<h2>Automate With Rules</h2>
+${F("man-rules", "Rules, and what they did recently.")}
+<p>A rule watches for something and then acts. Rules run in the order shown.</p>
+${T(["Part", "Choices"], [
+ ["When", "An issue is logged, an issue changes status, or an issue is overdue by a number of days."],
+ ["Only if", "Website or project, severity, words in the issue, or no owner yet."],
+ ["Then", "Give it to someone, set the priority, set the status, set the days to fix, alert people (administrators, the owner, the reporter or named people), add a comment."]])}
+${S(["Select <b>New Rule</b>.", "Choose when it runs, the conditions and the actions. The preview shows how many open issues match.", "Save. Switch a rule on or off, or move it up or down, at any time."])}
+${N("note", "Overdue rules run on their own. <b>Check Overdue Now</b> runs them straight away. <b>What Rules Did Recently</b> shows every action a rule took. You can have up to 50 rules.")}`,
+  next: ["coverage", "triage"] },
+
+{ slug: "coverage", keys: "activity log audit", group: "Admin Panel", title: "Track Coverage And Activity", who: ["Administrators"], min: 2,
+  short: "Which pages each tester opened, and a log of who did what.",
+  sum: "Coverage shows which pages each tester opened and what they logged. The activity log records who did what, and when.",
+  body: `<h2>Coverage</h2>
+${F("man-coverage", "Coverage by tester and by page.")}
+<ul><li><b>Coverage By Tester</b>: pages opened, visits, issues and when each person was last active. Select a tester to see their pages.</li><li><b>Coverage By Page</b>: how many testers opened each page, visits, issues and the last visit. Pages that show <b>Never</b> have not been tested yet.</li></ul>
+${N("note", "Coverage needs page recording, which is on by default. Switch it in <b>People</b>, under Record the pages testers open.")}
+<h2>Activity Log</h2>
+${F("man-activity", "The activity log, showing issue events.")}
+<p>Every sign-in, issue change, download, settings change and file is recorded with the person, the time and the network address. Filter by person, kind, dates or words, and select <b>Download As Excel</b> to keep a copy.</p>`,
+  next: ["people", "triage"] },
+
+{ slug: "people", keys: "users invite roles join link projects websites", group: "Admin Panel", title: "Manage People, Websites And Projects", who: ["Administrators"], min: 4,
+  short: "Invite people, set roles, run the join link, and organize websites into projects.",
+  sum: "Invite people and set their roles, choose what details people give when they join, and organize websites into projects.",
+  body: `<h2>People</h2>
+${F("man-people", "People.")}
+${S(["Under <b>Add A Person</b>, type a user name and full name and choose a role: tester, developer or administrator.", "Set a password, or leave it empty to create an invitation link. Add an email address to send the link by email.", "Select <b>Add User</b>."])}
+<ul><li><b>Manage</b> changes a person's role, sends a new invitation or turns the account off.</li><li><b>Copy All Pending Invite Links</b> copies the links of everyone who has not joined yet.</li><li><b>Current Test Cycle</b> stamps new issues with a cycle name, such as a release.</li><li><b>Sign-Up Details And Join Link</b> sets which details are required and creates a shared join link you can send to a whole group.</li></ul>
+${N("caution", "Anyone with the shared join link can create an account while the link is open. Close it when your testers have joined.")}
+<h2>Websites And Projects</h2>
+${F("man-sites", "Websites and projects.")}
+<p>A project groups websites and the people who work on them. An open project is for everyone. A members-only project is seen only by the people you choose.</p>
+<p>Add a website with its address and a name, and choose its project. Under <b>Other Hosts It Uses</b>, list other addresses the website loads, such as an API, so they work inside the toolbar too.</p>`,
+  next: ["settings", "organizations"] },
+
+{ slug: "settings", keys: "email whatsapp ai suggestions deadline days", group: "Admin Panel", title: "Set Up Alerts, AI Suggestions And Deadlines", who: ["Administrators"], min: 3,
+  short: "Email and WhatsApp alerts, the weekly summary, the AI assistant and days to fix.",
+  sum: "Send alerts by email and WhatsApp, turn on AI suggestions for new issues, and set how many days each severity has to be fixed.",
+  body: `<h2>Email And WhatsApp</h2>
+${F("man-messaging", "Email And WhatsApp.")}
+<p>Everyone always sees alerts inside Spotfix. To also send them by email or WhatsApp:</p>
+<ul><li><b>Email</b>: your mail server, port, user name and password, the address to send from and the sender name. Select <b>Send A Test Email</b> to check.</li><li><b>WhatsApp</b>: your WhatsApp Business details from Meta (phone number ID, template name and language, API version and access token). Select <b>Send A Test WhatsApp</b> to check.</li><li><b>Delivery Log</b> shows every message sent and its result.</li><li><b>Weekly Summary Email</b> sends a short weekly digest.</li></ul>
+<p>Each person can switch email or WhatsApp alerts off in My Details.</p>
+<h2>AI Suggestions</h2>
+${F("man-settings", "Settings.")}
+<p>Duplicates are always suggested, and nothing leaves the server for that. If you connect an AI service, each new issue also gets a suggested type, severity, owner and clearer wording. Suggestions never change an issue until someone applies them.</p>
+${N("note", "What is sent to the AI service: the issue text, the page address, similar earlier issues, and each developer's department and number of open issues. Names, emails and phone numbers are not sent. The screenshot is sent only if you tick the box.")}
+<h2>Days Allowed To Fix</h2>
+<p>Each new issue gets a due date from its severity: 1 day for critical, 3 for high, 7 for medium and 14 for low, unless you change them here. An issue not fixed by its due date is marked overdue.</p>`,
+  next: ["super-bot", "tasks-rules"] },
+
+{ slug: "organizations", keys: "organization tenant", group: "Admin Panel", title: "Manage Organizations", who: ["Platform owners"], min: 2,
+  short: "Create separate spaces for other teams or clients.",
+  sum: "Each organization is a fully separate space with its own people, administrators, websites, issues, files and settings. Platform owners create them.",
+  body: `<h2>See Your Organizations</h2>
+<p>Open the account menu and select <b>Organizations</b>.</p>
+${F("man-orgs", "Organizations.")}
+<p>You see each organization's status, administrators, people, websites, issues and last activity. You see only counts, never their content.</p>
+<h2>Add An Organization</h2>
+${S(["Type the organization's name and, if you like, its first website.", "Type the first administrator's user name and full name. Add an email address to send them the link.", "Select <b>Create Organization</b>.", "Send the one-time set-up link to the administrator. They choose a password, then add their own people and websites."])}`,
+  next: ["people", "overview"] },
+
+// ===================== REFERENCE =====================
+{ slug: "statuses", keys: "status severity priority types", group: "Reference", title: "Issue Statuses, Types And Priorities", who: ["Everyone"], min: 3,
+  short: "What every status, severity and priority means.",
+  sum: "Every issue has a number such as ISS-0012, a status, a type, a severity and a priority.",
+  body: `<h2>Statuses</h2>
+${T(["Status", "Meaning"], [
+ ["New", "Logged and waiting for an administrator to review it."],
+ ["Confirmed", "Reviewed and accepted as a real problem."],
+ ["Needs Clarification", "Someone asked a question. The reporter answers in the comments."],
+ ["Rejected", "Not a problem, or out of scope. The reason is in the history."],
+ ["Duplicate", "The same as another issue, and merged into it."],
+ ["Sent To Developers", "Handed to the developers to fix."],
+ ["In Progress", "A developer is working on it."],
+ ["Fixed", "The developer fixed it. It waits for the reporter to check."],
+ ["Retest Passed", "The reporter checked the fix. The issue is closed."]])}
+<p>If the reporter selects <b>Still Broken</b>, a fixed issue goes back to <b>Confirmed</b>.</p>
+<h2>Severity</h2>
+${T(["Severity", "Meaning"], [["Critical", "Blocks a main task, or harms trust."], ["High", "A serious problem on an important page."], ["Medium", "A clear problem that does not block anyone."], ["Low", "A small polish item."]])}
+<h2>Priority</h2>
+<p>Priority is set by administrators and rules to order the work: <b>Urgent</b>, <b>High</b>, <b>Normal</b> or <b>Low</b>.</p>
+<h2>Types</h2>
+<p><b>Content</b>, <b>Data</b>, <b>Design</b>, <b>Functional</b>, <b>Translation</b> and <b>Other</b>. See ${A("report-an-issue/choose-the-type-and-severity", "Choose The Type And Severity")}.</p>`,
+  next: ["report-an-issue", "triage"] },
+
+{ slug: "faq", keys: "help problem troubleshooting", group: "Reference", title: "Questions And Fixes", who: ["Everyone"], min: 3,
+  short: "Quick answers when something does not work as expected.",
+  sum: "Quick answers to the questions people ask most.",
+  body: `<h2>I Do Not See The Toolbar On The Website</h2>
+<p>Open the website from Spotfix with <b>Start Testing</b> or <b>Open Site</b>, not by typing the website's own address. If you hid the toolbar, select the small Spotfix button at the top of the page.</p>
+<h2>The Screenshot Looks Different From My Screen</h2>
+<p>Turn on exact screenshots on a computer: <b>Menu</b>, then <b>Turn On Exact Screenshots</b>, and share this tab. See ${A("report-an-issue/exact-screenshots", "Exact Screenshots")}.</p>
+<h2>I Cannot Find An Issue I Reported</h2>
+<p>Open <b>My Work</b> and select <b>Reported By Me</b>. If an administrator merged it as a duplicate, follow the issue it was merged into.</p>
+<h2>Saving An Issue Failed</h2>
+<p>Your text is kept. Check your connection and select <b>Save Issue</b> again. If your session ended, sign in again in a new tab, then save.</p>
+<h2>My File Will Not Upload</h2>
+<p>Check its kind and size. Images and data files can be up to 15 MB, PDFs up to 40 MB and videos up to 100 MB. See ${A("review-files", "Review Images, PDFs And Videos")}.</p>
+<h2>I Do Not Get Email Or WhatsApp Alerts</h2>
+<p>Check your choices in <b>My Details</b>. If they are on, ask your administrator to check <b>Email And WhatsApp</b> in the Admin Panel and its delivery log.</p>
+<h2>I Forgot My Password</h2>
+<p>Select <b>Forgot password?</b> on the sign-in page. See ${A("sign-in/reset-a-forgotten-password", "Reset A Forgotten Password")}.</p>
+<h2>How Do I Test The Arabic Version?</h2>
+<p>Use the website's own language switch, then test as usual. The toolbar can switch to Arabic with its language button. The AI agents test both languages on their own.</p>`,
+  next: ["overview", "report-an-issue"] },
+];
+
+
+var GROUPS = []; ARTS.forEach(function (a) { if (GROUPS.indexOf(a.group) < 0) GROUPS.push(a.group); });
+var BY = {}; ARTS.forEach(function (a, i) { a.i = i; BY[a.slug] = a; a.text = a.body.replace(/<figcaption>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(); });
+var $ = function (id) { return document.getElementById(id); };
+var cur = null, shut = {};
+try { shut = JSON.parse(localStorage.getItem("__docs_shut") || "{}"); } catch (e) {}
+var slugify = function (s) { return s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+
+function tree() {
+  var h = "";
+  GROUPS.forEach(function (g, gi) {
+    var list = ARTS.filter(function (a) { return a.group === g; });
+    var open = !shut[g] || (cur && cur.group === g);
+    h += '<div class="mn-grp' + (open ? "" : " shut") + '" data-g="' + esc(g) + '"><button type="button" class="mn-gh" aria-expanded="' + open + '" aria-controls="g' + gi + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' + esc(g) + '</button><ul id="g' + gi + '">'
+      + list.map(function (a) { return '<li><a href="#' + a.slug + '"' + (cur === a ? ' aria-current="page"' : "") + '>' + esc(a.title) + '</a></li>'; }).join("") + '</ul></div>';
+  });
+  $("tree").innerHTML = h;
+  Array.prototype.forEach.call($("tree").querySelectorAll(".mn-gh"), function (b) {
+    b.onclick = function () { var g = b.parentNode, s = !g.classList.contains("shut"); g.classList.toggle("shut", s); b.setAttribute("aria-expanded", String(!s)); shut[g.getAttribute("data-g")] = s; try { localStorage.setItem("__docs_shut", JSON.stringify(shut)); } catch (e) {} };
+  });
+}
+
+function render(a) {
+  cur = a;
+  var who = a.who.map(function (w) { return '<span class="mn-who">' + esc(w) + '</span>'; }).join("");
+  var lang = (document.documentElement.lang || "").slice(0, 2);
+  $("art").innerHTML = (lang === "ar" ? '<p class="mn-ar" dir="rtl" lang="ar">هذا الدليل متاح باللغة الإنجليزية حالياً. واجهة المنصة نفسها متاحة بالعربية.</p>' : "")
+    + '<div class="mn-kick">' + esc(a.group) + who + '</div><h1>' + esc(a.title) + '</h1><p class="mn-sum">' + a.sum + '</p>'
+    + '<p class="mn-meta">' + a.min + ' minute read. Updated ' + UPDATED + '.</p>'
+    + '<details class="mn-intoc"><summary>In This Article</summary><ol id="toc2"></ol></details>'
+    + '<div class="mn-body">' + a.body + (a.next && a.next.length ? '<section class="mn-next"><h2 id="next-steps">Next Steps</h2><div class="mn-cards">' + a.next.map(function (s) { var b = BY[s]; return b ? '<a href="#' + b.slug + '"><b>' + esc(b.title) + '</b><span>' + b.short + '</span></a>' : ""; }).join("") + '</div></section>' : "") + '</div>';
+  var hs = $("art").querySelectorAll(".mn-body h2"), toc = "";
+  Array.prototype.forEach.call(hs, function (h) { if (!h.id) h.id = slugify(h.textContent); toc += '<li><a href="#' + a.slug + '/' + h.id + '" data-id="' + h.id + '">' + esc(h.textContent) + '</a></li>'; });
+  $("toc").innerHTML = toc; var t2 = $("toc2"); if (t2) t2.innerHTML = toc;
+  var prev = ARTS[a.i - 1], next = ARTS[a.i + 1];
+  $("pager").innerHTML = (prev ? '<a href="#' + prev.slug + '"><small>Previous</small><b>' + esc(prev.title) + '</b></a>' : "") + (next ? '<a class="nx" href="#' + next.slug + '"><small>Next</small><b>' + esc(next.title) + '</b></a>' : "");
+  document.title = a.title + " | Spotfix Manual";
+  tree(); spy();
+  Array.prototype.forEach.call($("art").querySelectorAll(".mn-zoom"), function (b) { b.onclick = function () { zoom(b); }; });
+}
+
+var io = null;
+function spy() {
+  if (io) io.disconnect(); if (!window.IntersectionObserver) return;
+  var links = $("toc").querySelectorAll("a"), on = function (id) { Array.prototype.forEach.call(links, function (l) { l.classList.toggle("on", l.getAttribute("data-id") === id); }); };
+  io = new IntersectionObserver(function (es) { var vis = es.filter(function (e) { return e.isIntersecting; }); if (vis.length) on(vis[0].target.id); }, { rootMargin: "-120px 0px -65% 0px" });
+  Array.prototype.forEach.call($("art").querySelectorAll(".mn-body h2"), function (h) { io.observe(h); });
+}
+
+function route() {
+  var h = decodeURIComponent(location.hash.replace(/^#/, "")), parts = h.split("/"), a = BY[parts[0]] || ARTS[0], sec = parts[1] || "";
+  var changed = cur !== a; if (changed) render(a);
+  closeSide();
+  if (sec) { var el = document.getElementById(sec); if (el) { el.scrollIntoView(); return; } }
+  if (changed) window.scrollTo(0, 0);
+}
+
+// ----- search: titles count most, then the words of each article -----
+function search(q) {
+  var words = q.toLowerCase().split(/\s+/).filter(function (w) { return w.length > 1; });
+  if (!words.length) return [];
+  return ARTS.map(function (a) {
+    var t = (a.title + " " + (a.keys || "")).toLowerCase(), x = a.text.toLowerCase(), s = 0;
+    for (var i = 0; i < words.length; i++) { var w = words[i], inT = t.indexOf(w) >= 0, n = x.split(w).length - 1; if (!inT && !n) return null; s += (inT ? 20 : 0) + Math.min(n, 8); }
+    return { a: a, s: s };
+  }).filter(Boolean).sort(function (p, q2) { return q2.s - p.s; }).slice(0, 12);
+}
+function snippet(a, q) {
+  var words = q.toLowerCase().split(/\s+/).filter(function (w) { return w.length > 1; }), x = a.text, lx = x.toLowerCase(), at = -1;
+  for (var i = 0; i < words.length && at < 0; i++) at = lx.indexOf(words[i]);
+  var s = Math.max(0, at - 60), part = (s ? "… " : "") + x.slice(s, s + 170) + (s + 170 < x.length ? " …" : "");
+  var out = esc(part); words.forEach(function (w) { out = out.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi"), "<mark>$1</mark>"); });
+  return out;
+}
+function showResults() {
+  var q = $("q").value.trim();
+  if (q.length < 2) { $("res").hidden = true; $("tree").hidden = false; return; }
+  var r = search(q);
+  $("res").innerHTML = '<p>' + (r.length ? r.length + (r.length === 1 ? " article matches" : " articles match") : "No article matches. Try another word, such as screenshot, retest or password.") + '</p>'
+    + r.map(function (m) { return '<a href="#' + m.a.slug + '"><b>' + esc(m.a.title) + '</b><small>' + esc(m.a.group) + '</small><span>' + snippet(m.a, q) + '</span></a>'; }).join("");
+  $("res").hidden = false; $("tree").hidden = true;
+}
+$("q").addEventListener("input", showResults);
+$("q").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { var f = $("res").querySelector("a"); if (f) { location.hash = f.getAttribute("href"); e.preventDefault(); } }
+  if (e.key === "Escape") { $("q").value = ""; showResults(); }
+});
+$("res").addEventListener("click", function () { setTimeout(function () { $("q").value = ""; showResults(); }, 0); });
+document.addEventListener("keydown", function (e) {
+  var t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+  if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openSide(); $("q").focus(); }
+  if (e.key === "Escape" && !$("lb").hidden) closeZoom();
+  else if (e.key === "Escape" && $("mn").classList.contains("open")) { closeSide(); $("openSide").focus(); }
+});
+
+// ----- contents drawer on small screens -----
+function openSide() { if (window.matchMedia("(max-width:900px)").matches) { $("mn").classList.add("open"); $("openSide").setAttribute("aria-expanded", "true"); } }
+function closeSide() { $("mn").classList.remove("open"); $("openSide").setAttribute("aria-expanded", "false"); }
+$("openSide").onclick = function () { openSide(); setTimeout(function () { $("q").focus(); }, 60); };
+$("scrim").onclick = closeSide;
+
+// ----- enlarge a screenshot -----
+var zoomFrom = null;
+function zoom(b) { zoomFrom = b; $("lbImg").src = b.getAttribute("data-src"); $("lbImg").alt = b.querySelector("img").alt; $("lbCap").innerHTML = b.getAttribute("data-cap"); $("lb").hidden = false; $("lbClose").focus(); }
+function closeZoom() { $("lb").hidden = true; $("lbImg").src = ""; if (zoomFrom) zoomFrom.focus(); }
+$("lbClose").onclick = closeZoom;
+$("lb").onclick = function (e) { if (e.target === $("lb")) closeZoom(); };
+
+// ----- language: the header and toolbar follow it; the articles are in English for now -----
+var lang = "en"; try { lang = localStorage.getItem("__review_lang") || "en"; } catch (e) {}
+function paintLang() { document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; $("lang").textContent = lang === "ar" ? "English" : "عربي"; $("pageTitle").textContent = lang === "ar" ? "دليل المستخدم" : "User Manual"; $("mn").dir = "ltr"; $("q").placeholder = "Search the manual"; if (cur) { var keep = cur; cur = null; render(keep); } }
+$("lang").onclick = function () { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("__review_lang", lang); } catch (e) {} paintLang(); };
+paintLang();
+window.addEventListener("hashchange", route);
+route();
+})();
+</script>
+<script src="/__review/shell.js"></script>
+</body>
+</html>
