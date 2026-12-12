@@ -8,6 +8,7 @@
 const browse = require('./browse');
 const zatca = require('./zatca');
 const llm = require('./llm');
+const profiles = require('./profiles');
 
 const num = v => { if (typeof v === 'number') return v; if (v == null) return NaN;
   let s = String(v).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[^\d.,()-]/g, '');
@@ -132,14 +133,26 @@ function sequenceCheck(numbers) {
   return { pass: checks.every(c => c.pass), checks, problem: checks.filter(c => !c.pass).map(c => c.name + ': ' + c.actual).join('; ') };
 }
 
-// Run every task of the doer personas. env: { baseUrl, loginUrl, accounts: { role: {username, password} }, confirmed }.
+// A task fitted to the target system's profile: its hint, data that suits the system, or "not applicable".
+function fitTask(t, prof, base, memo) {
+  const ov = (prof && prof.tasks && prof.tasks[t.id]) || {};
+  if (ov.skip) return { skip: ov.skip };
+  const tt = Object.assign({}, t, ov);
+  // Documents created by earlier tasks are named exactly, so the persona reopens the right one.
+  tt.data = Object.assign({ lastInvoice: memo.invoiceNumber || 'the most recent one', base }, t.data || {}, ov.data || {});
+  if (prof) { tt.system = prof.name; tt.general = prof.general; }
+  return tt;
+}
+
+// Run every task of the doer personas. env: { baseUrl, loginUrl, accounts: { role: {username, password} }, confirmed, profile }.
 async function runDoers(ctx) {
   const { browser, personas, env, ai, F, stop, log, progress } = ctx, results = [];
   if (!env || !env.confirmed || !env.baseUrl) {
     for (const p of personas) results.push({ persona: p.id, status: 'not run', why: 'No test environment was given, or it was not confirmed as a test environment.' });
     return results;
   }
-  const origin = new URL(env.baseUrl).origin, A = env.accounts || {};
+  const origin = new URL(env.baseUrl).origin, A = env.accounts || {}, base = String(env.baseUrl).replace(/\/+$/, '');
+  let prof = null, setupDone = false;
   for (const p of personas) {
     const acct = A[p.role] || A[p.id] || (p.loginAs && A[p.loginAs]) || A.default;
     if (!acct) { results.push({ persona: p.id, status: 'not run', why: 'No test account was given for the ' + p.name + ' role.' }); continue; }
@@ -154,13 +167,28 @@ async function runDoers(ctx) {
         results.push(pr); continue; }
       const home = page.url();
       const ownAccount = !!(A[p.role] || A[p.id]);
-      for (const t of p.tasks || []) {
+      // Which system this is (ERPGo, ...): picked once, from the address and the signed-in page.
+      if (!prof) { prof = profiles.detect({ name: env.profile, url: home, base: env.baseUrl, title: await page.title().catch(() => '') }); if (prof) { pr.profile = prof.name; if (log) log('test system recognised as ' + prof.name); } }
+      // Test data the tasks need (customers, items, taxes), created once per run by the first role that signs in.
+      if (prof && (prof.setup || []).length && !setupDone) {
+        setupDone = true;
+        for (const s of prof.setup) {
+          if (stop()) break;
+          progress && progress(p.name + ': setup: ' + s.name);
+          await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+          const sr = await browse.perform(page, ai, Object.assign({}, s, { data: { base }, system: prof.name, general: prof.general }), { origin, stop, maxSteps: s.maxSteps || 40 });
+          pr.tasks.push({ id: s.id, name: 'Setup: ' + s.name, setup: true, standard: 'Test data for the tasks below', status: sr.status === 'done' ? 'setup done' : 'setup failed', note: sr.note, steps: sr.steps.map(x => ({ n: x.n, action: x.action, label: x.label, value: x.value, error: x.error || '', why: x.why })), result: sr.result });
+          if (sr.aiError) break;
+        }
+      }
+      for (const t0 of p.tasks || []) {
         if (stop()) break;
+        const t = fitTask(t0, prof, base, memo);
+        if (t.skip) { pr.tasks.push({ id: t0.id, name: t0.name, standard: t0.standard || '', status: 'not applicable', note: t.skip, steps: [] }); continue; }
         if (t.ownAccount && !ownAccount) { pr.tasks.push({ id: t.id, name: t.name, standard: t.standard || '', status: 'not run', note: 'Needs a test account for the ' + p.name + ' role itself (it was signed in with another role\'s account).', steps: [] }); continue; }
         progress && progress(p.name + ': ' + t.name);
         await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
-        // Documents created by earlier tasks are named exactly, so the persona reopens the right one.
-        const tt = Object.assign({}, t, { data: Object.assign({ lastInvoice: memo.invoiceNumber || 'the most recent one' }, t.data || {}) });
+        const tt = t;
         const run = await browse.perform(page, ai, tt, { origin, stop, maxSteps: t.maxSteps || 30 });
         const tr = { id: t.id, name: t.name, standard: t.standard || '', status: run.status, note: run.note, steps: run.steps.map(s => ({ n: s.n, action: s.action, label: s.label, value: s.value, error: s.error || '', why: s.why })), result: run.result };
         const ev = { persona: p.id, task: t.id, steps: tr.steps, result: run.result, note: run.note, standard: t.standard || '' };
@@ -200,4 +228,4 @@ async function runDoers(ctx) {
   return results;
 }
 
-module.exports = { runDoers, oracle, num, sequenceCheck, metrics };
+module.exports = { runDoers, oracle, num, sequenceCheck, metrics, fitTask };

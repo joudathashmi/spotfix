@@ -11,7 +11,7 @@ const PRICES = [
   [/gemini.*flash-lite/i, 0.1, 0.4], [/gemini.*flash/i, 0.3, 2.5], [/gemini.*pro/i, 1.25, 10], [/gemini/i, 1.25, 10],
 ];
 const DEFAULT_PRICE = [5, 20];
-const DEFAULT_MODEL = { anthropic: 'claude-sonnet-4-5', openai: 'gpt-4.1', gemini: 'gemini-2.5-flash', compatible: '' };
+const DEFAULT_MODEL = { anthropic: 'claude-sonnet-5-5', openai: 'gpt-4.1', gemini: 'gemini-2.5-flash', compatible: '' };
 const DEFAULT_BASE = { anthropic: 'https://api.anthropic.com', openai: 'https://api.openai.com/v1', gemini: 'https://generativelanguage.googleapis.com/v1beta', compatible: '' };
 const PROVIDERS = Object.keys(DEFAULT_BASE);
 
@@ -44,7 +44,19 @@ async function post(url, headers, body, timeout) {
 }
 
 // One message, optionally with an image. Returns the text.
-async function chat(cfg0, { system, text, image, maxTokens, task }) {
+// A key saved with a model the provider has since retired would stop every run: retry once with the current default model,
+// and keep using it for the rest of the run (the run's AI panel shows the model actually used).
+const retiredModel = e => e && (e.status === 404 || (e.status === 400 && /model/i.test(e.message))) && /model|not[_ ]found|does not exist/i.test(e.message || '');
+async function chat(cfg0, args) {
+  try { return await chat1(cfg0, args); }
+  catch (e) {
+    const c = norm(cfg0), alt = DEFAULT_MODEL[c.provider];
+    if (!retiredModel(e) || !alt || c.model === alt) throw e;
+    cfg0.modelFallback = { from: c.model, to: alt }; cfg0.model = alt;
+    return chat1(cfg0, args);
+  }
+}
+async function chat1(cfg0, { system, text, image, maxTokens, task }) {
   const cfg = norm(cfg0), meter = cfg0.meter;
   if (meter && !meter.ok()) throw new CapReached();
   const mt = maxTokens || 1500, img64 = image ? image.toString('base64') : null;
