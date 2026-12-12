@@ -143,18 +143,42 @@ const ROLE_SKILLS = {
 const byId = id => SKILLS.find(s => s.id === id) || null;
 const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
-// Check and clean a role's skills: ids of the skills above, or the role's own skills { name, summary, checks }.
+// Where a skill is used. Built-in skills go to page reviews and to the tasks they name; your own skills say where they go.
+const USES = ['reviews', 'tasks', 'books'];
+const txt = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n) : '';
+// One skill of your own for the skills library: name, area, summary, what an expert checks, where it is used, and where it came from.
+function cleanOwn(x) {
+  if (!x || typeof x !== 'object') return { error: 'The skill is empty.' };
+  const name = txt(x.name, 60); if (!name) return { error: 'Give the skill a name.' };
+  const checks = (Array.isArray(x.checks) ? x.checks : typeof x.checks === 'string' ? x.checks.split('\n') : []).map(c => txt(String(c), 300)).filter(Boolean).slice(0, 10);
+  if (!checks.length) return { error: 'Write at least one thing an expert checks.' };
+  const use = (Array.isArray(x.use) ? x.use : USES).filter(u => USES.includes(u));
+  let src = null; if (x.source && typeof x.source === 'object') { const u = txt(x.source.url, 300); src = { url: /^https:\/\//.test(u) ? u : '', note: txt(x.source.note, 200) }; if (!src.url && !src.note) src = null; }
+  return { skill: { id: 'own-' + (slug(String(x.id || '').replace(/^own-/, '')) || slug(name) || 'skill'), name, area: txt(x.area, 40) || 'Own Skills', summary: txt(x.summary, 240), checks, use: use.length ? use : ['reviews'], source: src || undefined, own: true } };
+}
+// A role's skill list with the library's own skills filled in: built-in ids stay ids, "own-..." ids become the skill itself.
+function resolve(list, lib) {
+  const own = new Map((lib || []).map(k => [k.id, k])), out = [], seen = new Set();
+  for (const x of Array.isArray(list) ? list : []) {
+    if (typeof x === 'string') { if (seen.has(x)) continue; if (byId(x)) { seen.add(x); out.push(x); } else if (own.has(x)) { seen.add(x); out.push(Object.assign({}, own.get(x))); } continue; }
+    if (x && x.name && !seen.has(x.id)) { seen.add(x.id); out.push(x); }
+  }
+  return out;
+}
+
+// Check and clean a role's skills: ids of the skills above or of the library's own skills ("own-..."), or the role's own skills { name, summary, checks }.
 function clean(list) {
-  const s = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n) : '';
+  const s = txt;
   const out = [], seen = new Set();
-  for (const x of (Array.isArray(list) ? list : []).slice(0, 16)) {
-    if (typeof x === 'string') { const k = byId(x.trim()); if (k && !seen.has(k.id)) { seen.add(k.id); out.push(k.id); } continue; }
+  for (const x of (Array.isArray(list) ? list : []).slice(0, 24)) {
+    if (typeof x === 'string') { const id = x.trim(), k = byId(id); if (k && !seen.has(k.id)) { seen.add(k.id); out.push(k.id); } else if (!k && /^own-[a-z0-9-]{1,44}$/.test(id) && !seen.has(id)) { seen.add(id); out.push(id); } continue; }
     if (!x || typeof x !== 'object') continue;
     const name = s(x.name, 60); if (!name) continue;
     const checks = (Array.isArray(x.checks) ? x.checks : typeof x.checks === 'string' ? x.checks.split(/\n|;\s+/) : []).map(c => s(String(c), 220)).filter(Boolean).slice(0, 6);
     const id = 'own-' + (slug(x.id && String(x.id).replace(/^own-/, '')) || slug(name) || 'skill');
     if (seen.has(id)) continue; seen.add(id);
-    out.push({ id, name, area: s(x.area, 40) || 'Own Skills', summary: s(x.summary, 240), checks, tasks: (Array.isArray(x.tasks) ? x.tasks : []).map(t => s(String(t), 40)).filter(Boolean).slice(0, 25), own: true });
+    const use = Array.isArray(x.use) ? x.use.filter(u => USES.includes(u)) : undefined;
+    out.push({ id, name, area: s(x.area, 40) || 'Own Skills', summary: s(x.summary, 240), checks, tasks: (Array.isArray(x.tasks) ? x.tasks : []).map(t => s(String(t), 40)).filter(Boolean).slice(0, 25), use: use && use.length ? use : undefined, source: x.source && x.source.url ? { url: s(x.source.url, 300) } : undefined, own: true });
   }
   return out;
 }
@@ -165,8 +189,11 @@ function forRole(p) {
   const list = Array.isArray(p.skills) ? p.skills : (ROLE_SKILLS[p.id] || []);
   return list.map(x => typeof x === 'string' ? byId(x) : x && x.name ? x : null).filter(Boolean);
 }
-// The skills a task uses: those that name the task; with none named, none (the task's own goal is enough).
-function forTask(p, t) { return forRole(p).filter(k => (k.tasks || []).includes(t && t.id)); }
+// The skills a task uses: those that name the task, and your own skills that are used in every task.
+function forTask(p, t) { return forRole(p).filter(k => (k.tasks || []).includes(t && t.id) || (k.own && (k.use || []).includes('tasks'))); }
+// The skills for page reviews (your own skills can leave reviews out), and your own skills used while preparing the books.
+const forReview = p => forRole(p).filter(k => !k.use || k.use.includes('reviews'));
+const forBooks = p => forRole(p).filter(k => k.own && (k.use || []).includes('books'));
 // Short text for AI instructions.
 function brief(list, max) {
   const lines = (list || []).map(k => '- ' + k.name + ': ' + (k.summary || '') + ((k.checks || []).length ? ' Checks: ' + k.checks.join(' ') : ''));
@@ -175,4 +202,45 @@ function brief(list, max) {
 // What the screens show: name, area and summary (no instructions).
 const card = list => (list || []).map(k => ({ id: k.id, name: k.name, area: k.area, summary: k.summary, own: !!k.own }));
 
-module.exports = { SKILLS, ROLE_SKILLS, byId, clean, forRole, forTask, brief, card };
+// A SKILL.md (an Anthropic-style skill: a name and description up top, then sections in Markdown) as a draft skill for the
+// library. The person reviews the draft before saving it. What an expert checks comes from the bullet points, preferring
+// sections about checks, rules and controls.
+function fromSkillMd(text, url) {
+  const t = String(text || '').replace(/\r/g, '').slice(0, 300000), fm = {}, m = /^---\n([\s\S]*?)\n---\n?/.exec(t);
+  if (m) for (const line of m[1].split('\n')) { const k = /^([A-Za-z_-]+):\s*(.*)$/.exec(line); if (k) fm[k[1].toLowerCase()] = k[2].replace(/^["']|["']$/g, '').trim(); }
+  const body = m ? t.slice(m[0].length) : t;
+  const plain = s => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`>#]+/g, '').replace(/\s+/g, ' ').trim();
+  const title = plain((/^#\s+(.+)$/m.exec(body) || [])[1] || '');
+  const nice = s => s.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const name = (fm.name ? nice(fm.name) : title || 'Imported Skill').slice(0, 60);
+  const firstPara = plain((body.replace(/^#.*$/gm, '').split(/\n\s*\n/).find(p => p.trim() && !/^\s*[-*\d|]/.test(p)) || ''));
+  // The summary: whole sentences up to 240 characters, or the first 240 cut at a word.
+  const full = plain(fm.description || firstPara).replace(/^(use (this|when)[^.]*\.\s*)/i, '');
+  let summary = ''; for (const sen of full.match(/[^.!?]+[.!?]+/g) || [full]) { if ((summary + sen).length > 240) break; summary += sen; }
+  summary = summary.trim() || (full.length > 240 ? full.slice(0, full.lastIndexOf(' ', 238)) + '…' : full);
+  // Bullets by section; sections about checks, rules and controls first.
+  const sections = []; let cur = { head: '', items: [] }; sections.push(cur);
+  for (const line of body.split('\n')) {
+    const h = /^#{1,6}\s+(.+)$/.exec(line); if (h) { cur = { head: plain(h[1]), items: [] }; sections.push(cur); continue; }
+    const b = /^\s{0,3}(?:[-*+]|\d+[.)])\s+(.+)$/.exec(line); if (b) cur.items.push(plain(b[1]));
+  }
+  // Each bullet is scored: a rule-like sentence in a section about checks scores highest; "when to use" lines, steps to run a
+  // tool and template placeholders are left out.
+  const good = /check|verif|rule|control|test|review|must|always|never|principle|standard|red flag|validat|reconcil|audit|guardrail|pitfall/i;
+  const normative = /\b(must|should|never|always|ensure|verify|check|confirm|reconcile|agree|match|balance|equal|tie|investigate|flag|document|approve|support|test|review|compare|validate)\b/i;
+  const usage = /^(when|use|for|preparing|running|calculating|building|organizing|organising|planning|creating|generating|current)\b/i;
+  const cand = [], seen = new Set(); let i = 0;
+  for (const sct of sections) for (const it of sct.items) {
+    const c = it.replace(/:$/, ''), k = c.toLowerCase(); i++;
+    if (c.length < 25 || c.length > 300 || seen.has(k) || /\[[^\]]*\]|\{[^}]*\}|\$\[/.test(c) || /^(see|read|run|install|cd|npm|pip|python|look for)\b/i.test(c) || /\b[\w-]+\.(csv|py|md|json|xlsx|txt|sh|js|ipynb)\b|[\w-]+\/(\s|\.|$)/i.test(c)) continue;
+    seen.add(k); cand.push({ c: /[.!?]$/.test(c) ? c : c + '.', score: (good.test(sct.head) ? 2 : 0) + (normative.test(c) ? 3 : 0) - (usage.test(c) ? 4 : 0), i });
+  }
+  const checks = cand.filter(x => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 10).map(x => x.c);
+  if (checks.length < 3) for (const x of cand) { if (checks.length >= 10) break; if (!checks.includes(x.c) && x.score > -4) checks.push(x.c); }
+  const words = (name + ' ' + summary + ' ' + checks.join(' ')).toLowerCase(), hits = re => (words.match(re) || []).length;
+  const scores = { Tax: hits(/\bvat\b|zatca|\btax(es)? (invoice|return)/g), Accounting: hits(/ledger|journal|reconcil|financial statement|balance sheet|close|audit|revenue|debit|credit/g), Security: hits(/secur|privacy|encrypt|vulnerab/g), Design: hits(/design|accessib|layout|wcag/g) };
+  const top = Object.entries(scores).sort((a, b) => b[1] - a[1])[0], area = top[1] ? top[0] : 'Own Skills';
+  return { name, area, summary, checks, use: USES.slice(), source: url ? { url: String(url).slice(0, 300) } : undefined };
+}
+
+module.exports = { SKILLS, ROLE_SKILLS, USES, byId, clean, cleanOwn, resolve, forRole, forTask, forReview, forBooks, brief, card, fromSkillMd };

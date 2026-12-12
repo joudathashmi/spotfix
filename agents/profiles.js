@@ -52,6 +52,18 @@ const ERPGO = {
       vat: 'Accounting > Reports ({base}/account/reports), tab Tax Summary.',
       aging: 'Accounting > Reports ({base}/account/reports): tab Invoice Aging (Total row, Total column) for receivables, tab Bill Aging for payables.',
       cash: 'Double Entry > Reports ({base}/double-entry/reports), tab Cash Flow; press Generate if needed.',
+      bs: 'Double Entry > Balance Sheet ({base}/double-entry/balance-sheet); press Generate if the figures are not shown. Total assets, total liabilities and total equity are in the report; equity includes the current year profit.',
+      dash: 'The dashboard is the first page after signing in (Dashboard in the sidebar); if it offers an accounting dashboard, use that one.',
+    },
+    // The roles' work on the month: where each kind of document is listed, for the Internal Auditor.
+    month: {
+      sale: 'Sales invoices are in the Sales Invoice list in the sidebar. Use the search box of the list, then open the invoice with the eye icon in its row.',
+      bill: 'Purchase bills are in the bill list under the Purchase menu. Open a bill with the eye icon in its row.',
+      credit: 'Credit notes are under Accounting > Credit Notes ({base}/account/credit-notes); returns of a sales invoice are under Sales Invoice > Sales Invoice Returns ({base}/sales-returns).',
+      debit: 'Debit notes are under Accounting > Debit Notes; purchase returns are under the Purchase menu.',
+      expense: 'Expenses are in the list under Accounting > Expense.',
+      income: 'Other income is in the list under Accounting > Revenue.',
+      edit: 'In ERPGo a posted invoice normally has no square pen (edit) icon in the list and no Edit button on its page. If there is no way to edit it, that counts as refused.',
     },
   },
   // Per task: a hint (where and how), data that suits ERPGo, or skip (the feature does not exist in ERPGo).

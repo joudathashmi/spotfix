@@ -114,9 +114,11 @@ function helpers(L) {
 }
 
 // ---------------------------------------------------------------- Word
+// A task's standards in the report's language: the whole text when it has its own Arabic, otherwise each part.
+const stdOf = L => s => { s = String(s || ''); if (!L.ar) return s; const w = L.tx(s); return w !== s ? w : s.split('; ').map(x => L.tx(x)).join('؛ '); };
 async function toDocx(run, findings, filter, extra, lang) {
   extra = extra || {};
-  const R = facts(run, findings, filter, lang), s = R.s, L = R.L, t = L.t, ar = L.ar, H = R.H;
+  const R = facts(run, findings, filter, lang), s = R.s, L = R.L, t = L.t, ar = L.ar, H = R.H, stdTx = stdOf(L);
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, HeadingLevel, BorderStyle, ShadingType, ImageRun, AlignmentType, PageBreak, Footer, PageNumber, LevelFormat, ExternalHyperlink } = docx;
   const W = 9300, bd = { style: BorderStyle.SINGLE, size: 4, color: '000000' }, borders = { top: bd, bottom: bd, left: bd, right: bd };
   // In Arabic, paragraphs and tables run right to left, and runs with Arabic in them are marked right to left.
@@ -177,7 +179,7 @@ async function toDocx(run, findings, filter, extra, lang) {
         if (b.questions.length) { c.push(P(t('Questions to ask management:'), { run: { bold: true } })); c.push(...steps(b.questions)); }
         if ((r.metrics || []).length) c.push(T([4300, 2300, 2700], [t('Business figure'), t('Value'), t('Healthy range')], r.metrics.map(m => [L.metric(m.name), L.units(m.value), L.rule(m.rule)])));
         c.push(P(t('Figures are worked out by code from what the accounting system shows; the briefing is written by AI from those figures only. Ranges are common management rules of thumb and can be changed for this role.'), { run: { italics: true, size: 18 } })); }
-      for (const r of roles.filter(r => (r.tasks || []).length)) { c.push(H2(t('{r}: Tasks Performed', { r: L.persona(r.name) })), T([3300, 1500, 4500], [t('Task'), t('Result'), t('What was checked')], r.tasks.map(tk => [L.task(tk.name) + (tk.standard ? ' (' + tk.standard + ')' : ''), [H.taskResult(tk), tk.pass === true ? '1E7B34' : 'B42318'],
+      for (const r of roles.filter(r => (r.tasks || []).length)) { c.push(H2(t('{r}: Tasks Performed', { r: L.persona(r.name) })), T([3300, 1500, 4500], [t('Task'), t('Result'), t('What was checked')], r.tasks.map(tk => [L.task(tk.name) + (tk.standard ? ' (' + stdTx(tk.standard) + ')' : ''), [H.taskResult(tk), tk.pass === true ? '1E7B34' : 'B42318'],
         (tk.checks || []).map(k => H.checkLine(k)).join('; ') || tk.note || '']))); }
     }
     const V = SBS.validation || [];
@@ -476,8 +478,8 @@ async function toXlsx(run, findings, filter, extra, lang) {
     const roles = extra.personas || PL.personaSummary(run, R.all || findings);
     const BK = SBS.books && SBS.books.docs ? SBS.books : null;
     if (BK) {
-      const bt = sheet('Books Tie-Out'); bt.columns = cols([['Figure', 60], ['Report', 12], ['Before', 16], ['After', 16], ['Moved', 16], ['Should Have Moved', 18], ['Result', 12], ['Standard', 34]]);
-      for (const k of (BK.tie || {}).checks || []) bt.addRow([L.tx(k.name), k.report, k.before, k.after, k.moved, k.expected, t(k.pass === true ? 'Ties out' : k.pass === false ? 'Differs' : 'Not shown'), L.tx(k.ref || '')]); head(bt, 8); wrap(bt);
+      const bt = sheet('Books Tie-Out'); bt.columns = cols([['Figure', 60], ['Report', 12], ['Before', 16], ['After', 16], ['Moved', 16], ['Should Have Moved', 18], ['Result', 12], ['Checked By', 24], ['Standard', 34]]);
+      for (const k of (BK.tie || {}).checks || []) bt.addRow([L.tx(k.name), k.report, k.before, k.after, k.moved, k.expected, t(k.pass === true ? 'Ties out' : k.pass === false ? 'Differs' : 'Not shown'), k.byName ? L.persona(k.byName) : '', L.tx(k.ref || '')]); head(bt, 9); wrap(bt);
       const bd = sheet('Books Documents'); bd.columns = cols([['Document', 22], ['With', 28], ['Number', 16], ['Lines Or Amount', 50], ['Status', 12], ['Figures', 60]]);
       for (const d of BK.docs || []) bd.addRow([L.tx(String(d.label || '').replace(/ \d+$/, '')) + ' ' + ((/(\d+)$/.exec(d.label || '') || [])[1] || ''), d.customer || d.vendor || d.description || '', d.number || '', d.lines ? d.lines.map(l => (l.item || l.account) + ' ' + (l.price != null ? l.price + ' (' + (l.category || 'S') + ')' : (l.debit || l.credit))).join('; ') : d.amount, t(d.status === 'created' ? 'Created' : d.status === 'failed' ? 'Not created' : 'Skipped'),
         d.status === 'created' ? ((d.checks || []).every(k => k.pass) ? t('Right') : (d.checks || []).filter(k => !k.pass).map(k => t('{n}: expected {e}, shown {a}', { n: L.tx(k.name), e: k.expected, a: k.actual })).join('; ')) : L.tx(d.note || '')]);

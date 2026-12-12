@@ -11,6 +11,7 @@ const zatca = require('./zatca');
 const llm = require('./llm');
 const profiles = require('./profiles');
 const books = require('./books');
+const MONTH = require('./month');
 
 const num = v => { if (typeof v === 'number') return v; if (v == null) return NaN;
   let s = String(v).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[^\d.,()-]/g, '');
@@ -92,7 +93,8 @@ function oracle(task, result, memo) {
     case 'present': for (const k of task.read || []) chk((task.labels || {})[k] || k + ' is recorded', 'recorded', R[k] ? '"' + String(R[k]).slice(0, 80) + '"' : 'not shown', !!R[k] && !/^(none|n\/a|-|no)$/i.test(String(R[k]).trim()), ref0 || 'Audit trail'); break;
     case 'must-refuse': chk(task.label || 'The system refused the action', 'refused', yes(R.refused) ? 'refused' + (R.message ? ': "' + String(R.message).slice(0, 120) + '"' : '') : 'accepted', yes(R.refused), ref0); break;
     case 'must-succeed': chk('The action succeeded', 'succeeded', yes(R.refused) ? 'refused' : 'succeeded', !yes(R.refused), ref0); break;
-    default: break;
+    // The prepared month (agents/month.js): vouching a document, finding documents in their list.
+    default: if (MONTH.oracles[task.oracle]) MONTH.oracles[task.oracle](task, R, chk); break;
   }
   const failed = checks.filter(c => !c.pass);
   return { pass: !failed.length, checks, problem: failed.map(c => c.name + ': expected ' + c.expected + ', the system shows ' + c.actual).join('; ') };
@@ -155,8 +157,16 @@ async function runDoers(ctx) {
   }
   const origin = new URL(env.baseUrl).origin, A = env.accounts || {}, base = String(env.baseUrl).replace(/\/+$/, '');
   let prof = null, setupDone = false;
+  // A role that can post (not a view-only role) prepares the books.
+  const canPost = p => ['accountant', 'tax', 'cfo'].includes(p.role || p.id) || (p.kind === 'doer' && !['ceo'].includes(p.role || p.id) && !p.loginAs);
+  // With the books on, the role that prepares them goes first, so every other role works from the month; the Internal Auditor goes last.
+  let order = personas.slice();
+  // The Accountant prepares them when it is in the team (its daily work), otherwise another role that posts, the Tax specialist or the CFO last.
+  if (B) { const r = p => p.role || p.id; let i = order.findIndex(p => r(p) === 'accountant'); if (i < 0) i = order.findIndex(p => canPost(p) && !['tax', 'cfo'].includes(r(p))); if (i < 0) i = order.findIndex(canPost);
+    if (i > 0) order.unshift(order.splice(i, 1)[0]); const aud = order.filter(p => MONTH.roleOf(p) === 'auditor'); order = order.filter(p => !aud.includes(p)).concat(aud); }
+  const team = order.map(p => ({ id: p.id, role: p.role || p.id, name: p.name }));
   // Live view: one card per role (tasks done, passed, failed, not applicable) and the step being done now, with the screen it was done on.
-  const live = personas.map(p => ({ id: p.id, name: p.name, total: (p.tasks || []).length, done: 0, passed: 0, failed: 0, na: 0, status: 'waiting', now: '', skills: SK.forRole(p).map(k => k.name) }));
+  const live = order.map(p => ({ id: p.id, name: p.name, total: (p.tasks || []).length, done: 0, passed: 0, failed: 0, na: 0, status: 'waiting', now: '', skills: SK.forRole(p).map(k => k.name) }));
   const card = p => live.find(x => x.id === p.id);
   const recent = []; // the last steps, so the live view misses none between two looks
   let bookState = null; // the books being prepared, for the live view
@@ -164,13 +174,26 @@ async function runDoers(ctx) {
   const tally = (p, tr) => { const c = card(p); if (!c || tr.setup) return; c.done++; if (tr.status === 'not applicable' || tr.status === 'not run') c.na++; else if (tr.check ? tr.check.pass : tr.status === 'done') c.passed++; else c.failed++; };
   const hooksFor = (p, t) => ({
     onFrame: (buf, info) => { if (frame) frame(buf, { slot: 0, url: (() => { try { const u = new URL(info.url); return u.pathname + u.search; } catch { return ''; } })(), vp: 'Desktop', lang: 'EN', role: p.name, action: p.name + ' · ' + t.name + (info.last ? ' · step ' + info.last.n + ': ' + browse.stepText(info.last) : '') }); },
-    onStep: st => send(p.name + ': ' + t.name, { role: p.name, roleId: p.id, task: t.name, n: st.n, text: browse.stepText(st), at: Date.now(), skills: SK.forTask(p, t).map(k => k.name) }),
+    onStep: st => send(p.name + ': ' + t.name, { role: p.name, roleId: p.id, task: t.name, n: st.n, text: browse.stepText(st), at: Date.now(), skills: (t.skillIds ? t.skillIds.map(SK.byId).filter(Boolean) : SK.forTask(p, t)).map(k => k.name) }),
   });
   // Prepare The Books runs once, with the first role that can post (not a view-only role).
-  let booksDone = !B, booksOut = null;
-  const canPost = p => ['accountant', 'tax', 'cfo'].includes(p.role || p.id) || (p.kind === 'doer' && !['ceo'].includes(p.role || p.id) && !p.loginAs);
-  if (B && !personas.some(canPost)) { booksDone = true; booksOut = { skipped: 'Preparing the books needs a role that can post, such as the Accountant.' }; }
-  for (const p of personas) {
+  let booksDone = !B, booksOut = null, preparer = null;
+  if (B && !order.some(canPost)) { booksDone = true; booksOut = { skipped: 'Preparing the books needs a role that can post, such as the Accountant.' }; }
+  // The month's checks each role answers for (no browsing), added to its results; and its browsing work on the month, returned.
+  const monthDone = new Set();
+  const addMonth = (p, pr) => {
+    if (!booksOut || !booksOut.docs || monthDone.has(p.id)) return [];
+    monthDone.add(p.id);
+    for (const tr of MONTH.codeTasks(p, booksOut, { team, preparer })) {
+      pr.tasks.push(tr); const c = card(p); if (c) c.total++; tally(p, tr);
+      // Differences in the reports and in QR codes are reported where they are found (books.js); numbering is reported here.
+      if (tr.id === 'month-numbering' && tr.check && !tr.check.pass) F.add({ rule: 'acct-zatca', scope: 'site', key: p.id + '|month-numbering', url: env.baseUrl, severity: 'high', source: 'persona', ref: tr.standard, title: p.name + ': the month\'s document numbers are not unique, in order and without gaps. ' + tr.check.problem.slice(0, 160), detail: tr.check.problem + '. ' + tr.note, evidence: { persona: p.id, books: true, checks: tr.check.checks } });
+    }
+    const more = MONTH.tasksFor(p, booksOut, prof); { const c = card(p); if (c) c.total += more.length; }
+    if (more.length) send(p.name + ': working from the month');
+    return more;
+  };
+  for (const p of order) {
     const acct = A[p.role] || A[p.id] || (p.loginAs && A[p.loginAs]) || A.default;
     if (!acct) { results.push({ persona: p.id, status: 'not run', why: 'No test account was given for the ' + p.name + ' role.' }); continue; }
     const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, ignoreHTTPSErrors: true, locale: 'en-US' });
@@ -205,7 +228,8 @@ async function runDoers(ctx) {
         booksDone = true;
         const c0 = card(p); if (c0) c0.now = 'Preparing the books';
         try {
-          booksOut = await books.run({ page, ai, origin, base, home, prof, volume: B.volume, seed: B.seed || 7, stop, log, F, persona: p,
+          preparer = p.id;
+          booksOut = await books.run({ page, ai, origin, base, home, prof, volume: B.volume, seed: B.seed || 7, stop, log, F, persona: p, team, want: { dash: team.some(m => m.role === 'ceo') },
             hooksFor: (name, skills) => ({
               onFrame: (buf, info) => { if (frame) frame(buf, { slot: 0, url: (() => { try { const u = new URL(info.url); return u.pathname + u.search; } catch { return ''; } })(), vp: 'Desktop', lang: 'EN', role: p.name, action: p.name + ' · ' + name + (info.last ? ' · step ' + info.last.n + ': ' + browse.stepText(info.last) : '') }); },
               onStep: st => send(p.name + ': ' + name, { role: p.name, roleId: p.id, task: name, n: st.n, text: browse.stepText(st), at: Date.now(), skills: skills || [] }, { stage: 'books', phase: 'Super Bot: Preparing the books' }),
@@ -214,7 +238,8 @@ async function runDoers(ctx) {
         } catch (e) { booksOut = { error: e.message }; if (log) log('books: ' + e.message); }
         bookState = null; { const c = card(p); if (c) c.now = ''; }
       }
-      for (const t0 of p.tasks || []) {
+      const monthTasks = addMonth(p, pr);
+      for (const t0 of (p.tasks || []).concat(monthTasks)) {
         if (stop()) break;
         const t = fitTask(t0, prof, base, memo);
         if (t.skip) { const na = { id: t0.id, name: t0.name, standard: t0.standard || '', status: 'not applicable', note: t.skip, steps: [] }; pr.tasks.push(na); tally(p, na); continue; }
@@ -222,9 +247,9 @@ async function runDoers(ctx) {
         { const c = card(p); if (c) c.now = t.name; } send(p.name + ': ' + t.name);
         await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
         // The role's skills that this task uses go with the goal, so the AI works like an expert in the role.
-        const sks = SK.forTask(p, t), tt = Object.assign({}, t, { role: p.name, skills: SK.brief(sks, 1400) });
+        const sks = t.skillIds ? t.skillIds.map(SK.byId).filter(Boolean) : SK.forTask(p, t), tt = Object.assign({}, t, { role: p.name, skills: SK.brief(sks, 1400) });
         const run = await browse.perform(page, ai, tt, Object.assign({ origin, stop, maxSteps: t.maxSteps || 30 }, hooksFor(p, t)));
-        const tr = { id: t.id, name: t.name, standard: t.standard || '', skills: sks.map(k => k.name), status: run.status, note: run.note, steps: run.steps.map(s => ({ n: s.n, action: s.action, label: s.label, value: s.value, error: s.error || '', why: s.why })), result: run.result };
+        const tr = { id: t.id, name: t.name, standard: t.standard || '', skills: sks.map(k => k.name), month: t.month || undefined, status: run.status, note: run.note, steps: run.steps.map(s => ({ n: s.n, action: s.action, label: s.label, value: s.value, error: s.error || '', why: s.why })), result: run.result };
         const ev = { persona: p.id, task: t.id, steps: tr.steps, result: run.result, note: run.note, standard: t.standard || '', skills: tr.skills };
         if (run.status === 'done') {
           const o = oracle(t, run.result, memo);

@@ -74,8 +74,9 @@ function make(lang) {
     sevKey: label => { const s = String(label || '').toLowerCase(); if (SEV_EN[s]) return s; for (const k in XA.SEV_AR) if (XA.SEV_AR[k] === label) return k; return null; },
     area: (k, en) => ar ? (XA.AREA[k] || en || k) : (en || k),
     persona: n => ar ? XA.persona(n) : n,
-    task: n => ar ? XA.task(n) : n,
-    check: n => ar ? XA.checkName(n) : n,
+    // Task and check names: the reports' own table first, then the pages' words (the month work's names live there).
+    task: n => { if (!ar) return n; const a = XA.task(n); return a !== n ? a : tx(n); },
+    check: n => { if (!ar) return n; const a = XA.checkName(n); return a !== n ? a : tx(n); },
     // A business figure, its value and its healthy range (the CEO and CFO briefings).
     metric: n => ar ? (XA.METRIC[n] || tx(n)) : n,
     units: v => ar && v != null ? XA.units(v) : v,

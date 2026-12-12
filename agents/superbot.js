@@ -11,6 +11,7 @@ const security = require('./security');
 const { validateClaims } = require('./validate');
 const judge = require('./judge');
 const { runDoers } = require('./doer');
+const MONTH = require('./month');
 const { verifyAll } = require('./verify');
 
 const STAGES = ['capabilities', 'pages', 'security', 'validate', 'content', 'judge', 'personas', 'doers', 'verify'];
@@ -45,9 +46,10 @@ async function run(job, audit, hooks = {}) {
   const progress = (stage, current, extra) => hooks.onProgress && hooks.onProgress(Object.assign({ phase: 'Super Bot: ' + STAGE_NAMES[stage], current: current || '', stage, stages: STAGES, plan, team, spent: +ai.meter.spent.toFixed(4), cap: ai.meter.cap }, extra || {}));
   // Super Bot findings appear in the live feed the moment they are found, like the website agents' findings.
   const liveF = () => new Findings(cfg.ignore, g => { try { hooks.onFinding && hooks.onFinding(g); } catch {} });
-  const packs = (sb.personas || []).map(id => personasLib.byId(id, sb.customPersonas)).filter(Boolean);
+  // A built-in role whose skills were changed in Spotfix uses its changed list (your own skills arrive whole in the run).
+  const packs = (sb.personas || []).map(id => personasLib.byId(id, sb.customPersonas)).filter(Boolean).map(p => sb.roleSkills && Array.isArray(sb.roleSkills[p.id]) ? Object.assign({}, p, { skills: sb.roleSkills[p.id] }) : p);
   // A role can review pages (questions), do tasks in the test environment, or both (the CEO does both).
-  const reviewers = packs.filter(p => (p.rubric || []).length && !['none', 'tasks'].includes(p.pages) || p.kind === 'reviewer'), doers = packs.filter(p => (p.tasks || []).length);
+  const reviewers = packs.filter(p => (p.rubric || []).length && !['none', 'tasks'].includes(p.pages) || p.kind === 'reviewer'), doers = packs.filter(p => (p.tasks || []).length || (sb.books && sb.books.on && MONTH.hasWork(p)));
   const want = { security: packs.some(p => ['security', 'cto', 'cdo'].includes(p.id)) || sb.security, validate: !!sb.validate, content: !!(sb.enrich || sb.suggest), judge: sb.judge !== false, personas: reviewers.length > 0, doers: doers.length > 0 };
   team = packs.map(p => ({ id: p.id, name: p.name, review: reviewers.includes(p), tasks: (p.tasks || []).length, skills: SK.forRole(p).map(k => k.name) }));
   plan = STAGES.filter(s => s === 'capabilities' || (s === 'pages' && (want.validate || want.content || want.judge || want.personas)) || want[s] || (s === 'verify' && sb.verify !== false));

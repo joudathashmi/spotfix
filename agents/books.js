@@ -6,6 +6,7 @@
 // figure moved by exactly what was posted. Expected figures always come from these rules, never from the AI.
 const browse = require('./browse');
 const SK = require('./skills');
+const zatca = require('./zatca');
 
 const r2 = n => Math.round(n * 100) / 100;
 const RATE = { S: 0.15, Z: 0, E: 0 };
@@ -83,13 +84,15 @@ function totals(lines) {
 
 // What a created document does to the books. "shown" holds what the system showed for the document it refers to.
 function effects(d, shownOf) {
-  const e = { revenue: 0, expenses: 0, receivables: 0, payables: 0, outputVat: 0, inputVat: 0, cash: 0 };
-  if (d.type === 'sale') { const t = totals(d.lines); e.revenue = t.net; e.outputVat = t.vat; e.receivables = t.total; }
+  const e = { revenue: 0, expenses: 0, receivables: 0, payables: 0, outputVat: 0, inputVat: 0, cash: 0, salesS: 0, salesZ: 0, salesE: 0, purchasesS: 0 };
+  // The taxable amounts by VAT category, as a VAT return shows them.
+  const base = (lines, pre) => { for (const l of lines) { const k = pre + (l.category || 'S'); if (k in e) e[k] = r2(e[k] + (+l.qty || 1) * (+l.price || 0)); } };
+  if (d.type === 'sale') { const t = totals(d.lines); e.revenue = t.net; e.outputVat = t.vat; e.receivables = t.total; base(d.lines, 'sales'); }
   if (d.type === 'receipt') { e.receivables = -d.amount; e.cash = d.amount; }
-  if (d.type === 'credit') { const v = r2(d.amount * RATE[d.category || 'S']); e.revenue = -d.amount; e.outputVat = -v; e.receivables = -r2(d.amount + v); }
-  if (d.type === 'bill') { const t = totals(d.lines); e.expenses = t.net; e.inputVat = t.vat; e.payables = t.total; }
+  if (d.type === 'credit') { const v = r2(d.amount * RATE[d.category || 'S']); e.revenue = -d.amount; e.outputVat = -v; e.receivables = -r2(d.amount + v); e['sales' + (d.category || 'S')] = -d.amount; }
+  if (d.type === 'bill') { const t = totals(d.lines); e.expenses = t.net; e.inputVat = t.vat; e.payables = t.total; e.purchasesS = t.net; }
   if (d.type === 'payout') { e.payables = -d.amount; e.cash = -d.amount; }
-  if (d.type === 'debit') { const v = r2(d.amount * 0.15); e.expenses = -d.amount; e.inputVat = -v; e.payables = -r2(d.amount + v); }
+  if (d.type === 'debit') { const v = r2(d.amount * 0.15); e.expenses = -d.amount; e.inputVat = -v; e.payables = -r2(d.amount + v); e.purchasesS = -d.amount; }
   if (d.type === 'expense') { e.expenses = d.amount; e.cash = -d.amount; }
   if (d.type === 'income') { e.revenue = d.amount; e.cash = d.amount; }
   if (d.type === 'journal') for (const l of d.lines) { const amt = r2((+l.debit || 0) - (+l.credit || 0));
@@ -122,48 +125,78 @@ const READS = [
     goal: 'Open the profit and loss (income statement) report for the current year, or the widest period it allows, and read total income or revenue (as income), total expenses (as expenses) and net profit (as netProfit; a loss is negative).' },
   { id: 'tb', name: 'Trial balance', read: ['debit', 'credit', 'receivables', 'payables', 'outputVat', 'inputVat', 'cash'],
     goal: 'Open the trial balance for the current year and read: the total debit (as debit) and total credit (as credit); the balance of accounts receivable (as receivables); of accounts payable (as payables); of VAT or tax payable on sales, also called output VAT (as outputVat); of VAT or tax receivable on purchases, also called input VAT (as inputVat); and the total of all bank and cash accounts (as cash). Give each balance as a positive number when it is on its usual side (debit for receivables, input VAT, bank and cash; credit for payables and output VAT) and as a negative number when it is on the other side; the Tables list shows which column each figure is in. If the system keeps one VAT account for both, give its balance as outputVat and leave inputVat empty. Leave a value empty when the account is not listed.' },
-  { id: 'vat', name: 'VAT report', read: ['outputVat', 'inputVat'],
-    goal: 'Open the VAT or tax report (tax summary) for the current year and read the total VAT on sales, output VAT (as outputVat), and the total VAT on purchases, input VAT (as inputVat). Leave them empty if the system has no such report.' },
+  { id: 'bs', name: 'Balance sheet', read: ['assets', 'liabilities', 'equity'],
+    goal: 'Open the balance sheet (statement of financial position) as at today and read total assets (as assets), total liabilities (as liabilities) and total equity including the current year profit or loss (as equity). Leave a figure empty if the report does not show it, and all of them if the system has no balance sheet.' },
+  { id: 'vat', name: 'VAT report', read: ['outputVat', 'inputVat', 'netVat', 'salesS', 'salesZ', 'salesE', 'purchasesS'],
+    goal: 'Open the VAT or tax report (tax summary, VAT return) for the current year and read the total VAT on sales, output VAT (as outputVat), the total VAT on purchases, input VAT (as inputVat), and the net VAT due (as netVat). If it shows the taxable amounts, also read the standard rated sales before VAT (as salesS), the zero rated sales (as salesZ), the exempt sales (as salesE) and the standard rated purchases before VAT (as purchasesS). Leave any figure empty that the report does not show, and all of them if the system has no such report.' },
   { id: 'aging', name: 'Aging reports', read: ['arTotal', 'apTotal'],
     goal: 'Open the receivables aging report and read its grand total (as arTotal). Then open the payables aging report (bill aging) and read its grand total (as apTotal). Leave a value empty if the report does not exist.' },
   { id: 'cash', name: 'Cash flow', read: ['netCash'],
     goal: 'Open the cash flow report for the current year and read the net change in cash for the period (as netCash; a decrease is negative). Leave it empty if the system has no cash flow report.' },
+  // Only when a CEO role is in the team: the figures an executive sees first.
+  { id: 'dash', name: 'Dashboard', read: ['revenue', 'profit', 'cash', 'receivables'], when: x => !!(x.want && x.want.dash),
+    goal: 'Open the main dashboard (the first page after signing in, or the accounting dashboard) and read the figures it shows for total revenue or income (as revenue), net profit (as profit), cash or bank balance (as cash) and money owed by customers, receivables (as receivables). Read only the dashboard, not the reports. Leave a figure empty if the dashboard does not show it.' },
 ];
 
 // The tie-out: each figure moved (after minus before) by exactly what Super Bot posted.
 function tieOut(before, after, posted, ctx) {
   const B = before || {}, A = after || {}, n = posted.length, tol = 0.05 + 0.01 * n, checks = [];
   const sum = k => r2(posted.reduce((s, d) => s + (d.effects[k] || 0), 0));
-  const exp = { revenue: sum('revenue'), expenses: sum('expenses'), receivables: sum('receivables'), payables: sum('payables'), outputVat: sum('outputVat'), inputVat: sum('inputVat'), cash: sum('cash') };
+  const exp = { revenue: sum('revenue'), expenses: sum('expenses'), receivables: sum('receivables'), payables: sum('payables'), outputVat: sum('outputVat'), inputVat: sum('inputVat'), cash: sum('cash'),
+    salesS: sum('salesS'), salesZ: sum('salesZ'), salesE: sum('salesE'), purchasesS: sum('purchasesS') };
   exp.netProfit = r2(exp.revenue - exp.expenses);
   // An account that was not listed before (a fresh system) and is listed after counts as zero before.
   const read = r => r && !r.failed && !r.missing;
   const shown = (src, key, which) => { const v = num(((which === 'b' ? B : A)[src] || {})[key]); if (which === 'b' && !Number.isFinite(v) && read(B[src]) && Number.isFinite(num((A[src] || {})[key]))) return 0; return v; };
   const moved = (src, key) => { const b = shown(src, key, 'b'), a = shown(src, key, 'a'); return Number.isFinite(a) && Number.isFinite(b) ? r2(a - b) : NaN; };
-  // what: the figure; why: what should have moved it.
-  const add = (what, src, key, expected, why, ref, skill) => {
+  // what: the figure; why: what should have moved it; owner: the role that answers for it (accountant, tax, cfo, ceo).
+  const add = (what, src, key, expected, why, ref, skill, owner) => {
     const name = what + ' moves by ' + why, b = shown(src, key, 'b'), a = shown(src, key, 'a'), m = moved(src, key);
-    if (!Number.isFinite(b) || !Number.isFinite(a)) { checks.push({ name, what, report: src, before: money(b), after: money(a), moved: 'not shown', expected: money(expected), pass: null, ref, skill }); return; }
-    checks.push({ name, what, report: src, before: money(b), after: money(a), moved: money(m), expected: money(expected), pass: Math.abs(m - expected) <= tol, ref, skill });
+    if (!Number.isFinite(b) || !Number.isFinite(a)) { checks.push({ name, what, report: src, before: money(b), after: money(a), moved: 'not shown', expected: money(expected), pass: null, ref, skill, owner }); return; }
+    checks.push({ name, what, report: src, before: money(b), after: money(a), moved: money(m), expected: money(expected), pass: Math.abs(m - expected) <= tol, ref, skill, owner });
   };
-  add('Revenue in the profit and loss', 'pl', 'income', exp.revenue, 'the sales, credit notes and other income posted', 'IFRS 15; IAS 1 profit or loss', 'Financial Statements (IAS 1)');
-  add('Expenses in the profit and loss', 'pl', 'expenses', exp.expenses, 'the bills, debit notes, expenses and journals posted', 'IAS 1 profit or loss', 'Financial Statements (IAS 1)');
-  add('Net profit', 'pl', 'netProfit', exp.netProfit, 'revenue less expenses posted', 'IAS 1 profit or loss', 'Financial Statements (IAS 1)');
-  add('Accounts receivable', 'tb', 'receivables', exp.receivables, 'sales less customer payments and credit notes', 'Sub-ledger to general ledger', 'Reconciliation');
-  add('Accounts payable', 'tb', 'payables', exp.payables, 'bills less vendor payments and debit notes', 'Sub-ledger to general ledger', 'Reconciliation');
-  add('Output VAT in the trial balance', 'tb', 'outputVat', exp.outputVat, 'the VAT on sales less credit notes', 'Saudi VAT: output tax', 'Saudi VAT');
-  add('Input VAT in the trial balance', 'tb', 'inputVat', exp.inputVat, 'the VAT on bills less debit notes', 'Saudi VAT: input tax', 'Saudi VAT');
-  add('Bank and cash', 'tb', 'cash', exp.cash, 'money received less money paid', 'Cash', 'Reconciliation');
-  add('Output VAT in the VAT report', 'vat', 'outputVat', exp.outputVat, 'the VAT on sales less credit notes', 'Saudi VAT return', 'VAT Return');
-  add('Input VAT in the VAT report', 'vat', 'inputVat', exp.inputVat, 'the VAT on bills less debit notes', 'Saudi VAT return', 'VAT Return');
-  add('Receivables aging', 'aging', 'arTotal', exp.receivables, 'sales less customer payments and credit notes', 'Aging agrees with the ledger', 'Receivables And Collections');
-  add('Payables aging', 'aging', 'apTotal', exp.payables, 'bills less vendor payments and debit notes', 'Aging agrees with the ledger', 'Reconciliation');
-  add('Net change in cash in the cash flow', 'cash', 'netCash', exp.cash, 'money received less money paid', 'IAS 7 statement of cash flows', 'Financial Statements (IAS 1)');
-  // Still in balance afterwards.
+  // A check between two figures the system shows (no "before"): pass when they agree.
+  const pair = (name, what, src, after, expected, pass, ref, skill, owner) => checks.push({ name, what, report: src, before: '', after, moved: '', expected, pass, ref, skill, owner });
+  const pct = x => Number.isFinite(x) ? (Math.round(x * 1000) / 10).toFixed(1) + '%' : 'not shown';
+  add('Revenue in the profit and loss', 'pl', 'income', exp.revenue, 'the sales, credit notes and other income posted', 'IFRS 15; IAS 1 profit or loss', 'Financial Statements (IAS 1)', 'cfo');
+  add('Expenses in the profit and loss', 'pl', 'expenses', exp.expenses, 'the bills, debit notes, expenses and journals posted', 'IAS 1 profit or loss', 'Financial Statements (IAS 1)', 'cfo');
+  add('Net profit', 'pl', 'netProfit', exp.netProfit, 'revenue less expenses posted', 'IAS 1 profit or loss', 'Financial Statements (IAS 1)', 'cfo');
+  add('Accounts receivable', 'tb', 'receivables', exp.receivables, 'sales less customer payments and credit notes', 'Sub-ledger to general ledger', 'Reconciliation', 'accountant');
+  add('Accounts payable', 'tb', 'payables', exp.payables, 'bills less vendor payments and debit notes', 'Sub-ledger to general ledger', 'Reconciliation', 'accountant');
+  add('Output VAT in the trial balance', 'tb', 'outputVat', exp.outputVat, 'the VAT on sales less credit notes', 'Saudi VAT: output tax', 'Saudi VAT', 'tax');
+  add('Input VAT in the trial balance', 'tb', 'inputVat', exp.inputVat, 'the VAT on bills less debit notes', 'Saudi VAT: input tax', 'Saudi VAT', 'tax');
+  add('Bank and cash', 'tb', 'cash', exp.cash, 'money received less money paid', 'Cash', 'Reconciliation', 'accountant');
+  add('Equity in the balance sheet', 'bs', 'equity', exp.netProfit, 'the net profit posted', 'IAS 1: statement of financial position', 'Financial Statements (IAS 1)', 'cfo');
+  add('Output VAT in the VAT report', 'vat', 'outputVat', exp.outputVat, 'the VAT on sales less credit notes', 'Saudi VAT return', 'VAT Return', 'tax');
+  add('Input VAT in the VAT report', 'vat', 'inputVat', exp.inputVat, 'the VAT on bills less debit notes', 'Saudi VAT return', 'VAT Return', 'tax');
+  add('Net VAT due in the VAT report', 'vat', 'netVat', r2(exp.outputVat - exp.inputVat), 'output VAT less input VAT posted', 'Saudi VAT return', 'VAT Return', 'tax');
+  add('Standard rated sales in the VAT report', 'vat', 'salesS', exp.salesS, 'the standard rated sales less credit notes posted', 'Saudi VAT return', 'VAT Return', 'tax');
+  add('Zero rated sales in the VAT report', 'vat', 'salesZ', exp.salesZ, 'the zero rated sales posted', 'Saudi VAT return', 'VAT Return', 'tax');
+  add('Exempt sales in the VAT report', 'vat', 'salesE', exp.salesE, 'the exempt sales posted', 'Saudi VAT return', 'VAT Return', 'tax');
+  add('Standard rated purchases in the VAT report', 'vat', 'purchasesS', exp.purchasesS, 'the standard rated bills less debit notes posted', 'Saudi VAT return', 'VAT Return', 'tax');
+  add('Receivables aging', 'aging', 'arTotal', exp.receivables, 'sales less customer payments and credit notes', 'Aging agrees with the ledger', 'Receivables And Collections', 'accountant');
+  add('Payables aging', 'aging', 'apTotal', exp.payables, 'bills less vendor payments and debit notes', 'Aging agrees with the ledger', 'Reconciliation', 'accountant');
+  add('Net change in cash in the cash flow', 'cash', 'netCash', exp.cash, 'money received less money paid', 'IAS 7 statement of cash flows', 'Financial Statements (IAS 1)', 'cfo');
+  if (A.dash || B.dash) {
+    add('Revenue on the dashboard', 'dash', 'revenue', exp.revenue, 'the revenue posted', 'Management reporting must agree with the books (IAS 1)', 'Management Reporting', 'ceo');
+    add('Net profit on the dashboard', 'dash', 'profit', exp.netProfit, 'the net profit posted', 'Management reporting must agree with the books (IAS 1)', 'Management Reporting', 'ceo');
+    add('Cash on the dashboard', 'dash', 'cash', exp.cash, 'money received less money paid', 'Management reporting must agree with the books (IAS 1)', 'Management Reporting', 'ceo');
+    add('Receivables on the dashboard', 'dash', 'receivables', exp.receivables, 'sales less customer payments and credit notes', 'Management reporting must agree with the books (IAS 1)', 'Management Reporting', 'ceo');
+  }
+  // Still in balance afterwards, and the statements agree with each other.
   const d = shown('tb', 'debit', 'a'), c = shown('tb', 'credit', 'a');
-  if (Number.isFinite(d) && Number.isFinite(c)) checks.push({ name: 'The trial balance still balances after the month', what: 'Trial balance totals', report: 'tb', before: '', after: money(d) + ' / ' + money(c), moved: '', expected: 'equal', pass: Math.abs(d - c) <= 0.01, ref: 'Double-entry bookkeeping', skill: 'Double-Entry Bookkeeping' });
+  if (Number.isFinite(d) && Number.isFinite(c)) pair('The trial balance still balances after the month', 'Trial balance totals', 'tb', money(d) + ' / ' + money(c), 'equal', Math.abs(d - c) <= 0.01, 'Double-entry bookkeeping', 'Double-Entry Bookkeeping', 'accountant');
   const ar = shown('aging', 'arTotal', 'a'), arTb = shown('tb', 'receivables', 'a');
-  if (Number.isFinite(ar) && Number.isFinite(arTb)) checks.push({ name: 'The receivables aging equals accounts receivable', what: 'Receivables aging against the ledger', report: 'aging', before: '', after: money(ar) + ' / ' + money(arTb), moved: '', expected: 'equal', pass: Math.abs(ar - arTb) <= 0.01, ref: 'Sub-ledger to general ledger', skill: 'Reconciliation' });
+  if (Number.isFinite(ar) && Number.isFinite(arTb)) pair('The receivables aging equals accounts receivable', 'Receivables aging against the ledger', 'aging', money(ar) + ' / ' + money(arTb), 'equal', Math.abs(ar - arTb) <= 0.01, 'Sub-ledger to general ledger', 'Reconciliation', 'accountant');
+  const as = shown('bs', 'assets', 'a'), li = shown('bs', 'liabilities', 'a'), eq = shown('bs', 'equity', 'a');
+  if ([as, li, eq].every(Number.isFinite)) pair('The balance sheet balances after the month', 'Assets against liabilities plus equity', 'bs', money(as) + ' / ' + money(r2(li + eq)), 'equal', Math.abs(as - (li + eq)) <= 0.01, 'IAS 1: statement of financial position', 'Financial Statements (IAS 1)', 'cfo');
+  const mCf = moved('cash', 'netCash'), mTb = moved('tb', 'cash');
+  if (Number.isFinite(mCf) && Number.isFinite(mTb)) pair('The cash flow agrees with the change in bank and cash', 'Cash flow against bank and cash in the trial balance', 'cash', money(mCf) + ' / ' + money(mTb), 'equal', Math.abs(mCf - mTb) <= 0.01, 'IAS 7 statement of cash flows', 'Financial Statements (IAS 1)', 'cfo');
+  const mInc = moved('pl', 'income'), mNp = moved('pl', 'netProfit');
+  if (Number.isFinite(mInc) && mInc && Number.isFinite(mNp) && exp.revenue) { const sys = mNp / mInc, want = exp.netProfit / exp.revenue;
+    pair('The net margin of the month equals the margin of what was posted', 'Net margin of the month', 'pl', pct(sys), pct(want), Math.abs(sys - want) <= 0.001, 'IAS 1 profit or loss', 'Financial Statements (IAS 1)', 'cfo'); }
+  const mOut = moved('vat', 'outputVat'), mS = moved('vat', 'salesS');
+  if (Number.isFinite(mOut) && Number.isFinite(mS) && mS) pair('The VAT on sales is 15% of the standard rated sales', 'VAT on sales against standard rated sales', 'vat', money(mOut) + ' / ' + money(mS), money(r2(mS * 0.15)), Math.abs(mOut - mS * 0.15) <= tol, 'Saudi VAT: 15% standard rate; zero-rated and exempt supplies carry no VAT', 'Saudi VAT', 'tax');
   return { expected: exp, checks, shared: !!(ctx && ctx.shared) };
 }
 
@@ -203,11 +236,13 @@ async function run(x) {
   const byType = {}; for (const d of docs) { byType[d.type] = byType[d.type] || { done: 0, total: 0, failed: 0 }; byType[d.type].total++; }
   const meter = (now) => x.progress && x.progress(now, { done: out.docs.filter(d => d.status === 'created').length, failed: out.docs.filter(d => d.status !== 'created').length, total: docs.length, byType, phase: now });
   const go = async () => { if (x.home) await x.page.goto(x.home, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {}); };
-  const skillText = ids => SK.brief(ids.map(SK.byId).filter(Boolean), 900);
+  // The skills each document needs, and the preparing role's own skills that are used while preparing the books.
+  const ownBooks = SK.forBooks(x.persona), skillText = ids => SK.brief(ids.map(SK.byId).filter(Boolean).concat(ownBooks), 1400);
   const doRead = async (which) => {
     const res = {};
     for (const r of READS) {
       if (x.stop()) break;
+      if (r.when && !r.when(x)) continue;
       meter((which === 'before' ? 'Reading the reports before: ' : 'Reading the reports after: ') + r.name);
       await go();
       const hint = (P.reports || {})[r.id] || '';
@@ -225,7 +260,7 @@ async function run(x) {
   const memo = {}, lastSteps = {}, fails = {};
   for (const d of docs) {
     if (x.stop()) break;
-    const ref = d.of ? memo[d.of] : null, rec = { n: d.n, type: d.type, label: d.label, customer: d.customer, vendor: d.vendor, description: d.description, lines: d.lines, status: 'skipped', note: '' };
+    const ref = d.of ? memo[d.of] : null, rec = { n: d.n, type: d.type, label: d.label, of: d.of, customer: d.customer, vendor: d.vendor, description: d.description, lines: d.lines, status: 'skipped', note: '' };
     out.docs.push(rec);
     if (d.of && (!ref || !ref.number)) { rec.note = 'Skipped: the document it refers to was not created.'; byType[d.type].failed++; continue; }
     if ((fails[d.type] || 0) >= 2) { rec.note = 'Skipped: two ' + TYPES[d.type].plural.toLowerCase() + ' in a row could not be created.'; byType[d.type].failed++; continue; }
@@ -236,13 +271,17 @@ async function run(x) {
     meter('Preparing the books: ' + d.label + ' of ' + byType[d.type].total);
     await go();
     const run = await browse.perform(x.page, x.ai, Object.assign({}, task, { system: x.prof && x.prof.name, general: x.prof && x.prof.general, data: { base: x.base }, role: x.persona.name, skills: skillText(TYPES[d.type].skills) }),
-      Object.assign({ origin: x.origin, stop: x.stop, maxSteps: task.maxSteps }, x.hooksFor('Books: ' + d.label, TYPES[d.type].skills.map(id => (SK.byId(id) || {}).name).filter(Boolean))));
+      Object.assign({ origin: x.origin, stop: x.stop, maxSteps: task.maxSteps }, x.hooksFor('Books: ' + d.label, TYPES[d.type].skills.map(id => (SK.byId(id) || {}).name).filter(Boolean).concat(ownBooks.map(k => k.name)))));
     rec.steps = run.steps.length; rec.note = run.note || '';
     // The last steps, so a person can see where a document got stuck.
     if (run.status !== 'done') rec.trail = run.steps.slice(-8).map(st => browse.stepText(st) + (st.error ? ': ' + st.error : ''));
     if (run.status !== 'done') { rec.status = 'failed'; fails[d.type] = (fails[d.type] || 0) + 1; byType[d.type].failed++; if (run.aiError) { out.notes.push(/spending limit/i.test(run.note || '') ? 'The spending limit for this run was reached while preparing the books, so the rest of the month was not created.' : 'The AI stopped answering: ' + (run.note || '').slice(0, 200)); break; } continue; }
     fails[d.type] = 0; lastSteps[d.type] = learned(run.steps);
-    const R = run.result || {}; rec.status = 'created'; rec.number = R.number ? String(R.number).slice(0, 60) : ''; rec.result = R; byType[d.type].done++;
+    const R = run.result || {}; rec.status = 'created'; rec.number = R.number ? String(R.number).slice(0, 60) : ''; rec.result = R; rec.at = new Date().toISOString(); byType[d.type].done++;
+    // The ZATCA QR code on a sales invoice, read from the page by code (not by the AI) while the invoice is open.
+    if (d.type === 'sale') { const qr = await zatca.readQr(x.page).catch(() => null);
+      rec.qr = qr ? (qr.tlv ? Object.fromEntries(Object.entries(qr.tlv).map(([k, v]) => [k, String(v).slice(0, 80)])) : { raw: String(qr.raw).slice(0, 120) }) : null;
+      if (qr) rec.qrChecks = zatca.checkQr(qr, { total: R.total, vat: R.vat }); }
     rec.checks = docChecks(d, R, ref); rec.pass = rec.checks.every(c => c.pass);
     // What the books should now say, from the rules (for a payment: the amount Super Bot paid).
     rec.effects = effects(d);
@@ -266,12 +305,23 @@ async function run(x) {
   out.tie = tieOut(out.before, out.after, posted, { shared: out.shared });
   out.summary = { created: posted.length, planned: docs.length, failed: out.docs.filter(d => d.status === 'failed').length, skipped: out.docs.filter(d => d.status === 'skipped').length, wrongDocs: out.docs.filter(d => d.pass === false).length,
     tiesPassed: out.tie.checks.filter(c => c.pass === true).length, tiesFailed: out.tie.checks.filter(c => c.pass === false).length, tiesNotShown: out.tie.checks.filter(c => c.pass === null).length, minutes: Math.round((Date.now() - t0) / 60000) };
+  // Each check is answered by the role that owns it when that role is in the team (the CFO for the statements, the Tax
+  // specialist for VAT, the CEO for the dashboard), otherwise by the role that prepared the books.
+  const who = owner => (x.team || []).find(p => (p.role || p.id) === owner) || x.persona;
+  for (const c of out.tie.checks) { const w = who(c.owner); c.by = w.id; c.byName = w.name; }
   if (x.F) {
-    for (const c of out.tie.checks.filter(c => c.pass === false)) {
+    for (const c of out.tie.checks.filter(c => c.pass === false)) { const w = who(c.owner);
       x.F.add({ rule: 'acct-wrong', scope: 'site', key: 'books-tie|' + c.name, url: x.home || x.base, severity: 'high', source: 'persona', ref: c.ref,
-        title: x.persona.name + ': ' + (c.moved ? c.what + ' did not move by what was posted (moved ' + c.moved + ', expected ' + c.expected + ')' : c.name + ' (shows ' + c.after + ')'),
+        title: w.name + ': ' + (c.moved ? c.what + ' did not move by what was posted (moved ' + c.moved + ', expected ' + c.expected + ')' : c.name + ' (shows ' + c.after + ')'),
         detail: (c.moved ? 'Before: ' + c.before + '. After: ' + c.after + '. It moved by ' + c.moved + '; the ' + posted.length + ' documents Super Bot created should have moved it by ' + c.expected + ' (' + c.name.replace(/^.*? moves by /, '') + ').' : c.name + ': ' + c.after + '.') + (out.shared ? ' This is a shared demo: other people\'s work during the run can also move company totals.' : ''),
-        evidence: { persona: x.persona.id, books: true, tie: c, skills: [c.skill].filter(Boolean) } });
+        evidence: { persona: w.id, books: true, tie: c, skills: [c.skill].filter(Boolean) } });
+    }
+    // A QR code that is there but does not match its invoice is wrong whatever the invoice type.
+    for (const d of out.docs.filter(d => (d.qrChecks || []).some(k => !k.pass))) { const w = who('tax'), bad = d.qrChecks.filter(k => !k.pass);
+      x.F.add({ rule: 'acct-zatca', scope: 'site', key: 'books-qr|' + d.n, url: x.home || x.base, severity: 'high', source: 'persona', ref: 'ZATCA QR code specification',
+        title: w.name + ': the QR code on ' + d.label + (d.number ? ' (' + d.number + ')' : '') + ' does not match the invoice. ' + bad.map(k => k.name + ': ' + k.actual).join('; ').slice(0, 140),
+        detail: bad.map(k => k.name + ': expected ' + k.expected + ', the QR code holds ' + k.actual).join('; ') + '. Read by code from the invoice page right after Super Bot created it.',
+        evidence: { persona: w.id, books: true, document: d.label, number: d.number, checks: d.qrChecks, qr: d.qr, skills: ['ZATCA QR Code'] } });
     }
     for (const g of out.gaps) x.F.add({ rule: 'acct-control', scope: 'site', key: 'books-gap|' + g.slice(0, 40), url: x.home || x.base, severity: 'medium', source: 'persona', ref: 'Month-end close', title: x.persona.name + ': ' + g.split(':')[0] + ' could not be done in this system', detail: g, evidence: { persona: x.persona.id, books: true, skills: ['Period Close'] } });
   }

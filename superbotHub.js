@@ -6,6 +6,7 @@
 const crypto = require('crypto');
 const personasLib = require('./agents/personas');
 const llm = require('./agents/llm');
+const SK = require('./agents/skills');
 
 module.exports = function setupSuperbot(d) {
   const { q, json, send, readJson, str, audit, guard } = d;
@@ -40,7 +41,10 @@ module.exports = function setupSuperbot(d) {
       CREATE TABLE IF NOT EXISTS agent_proposals (id SERIAL PRIMARY KEY, run_id INT NOT NULL REFERENCES agent_runs(id) ON DELETE CASCADE, page TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT '',
         kind TEXT NOT NULL, title TEXT NOT NULL, current TEXT NOT NULL DEFAULT '', proposed TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', needs_source BOOLEAN NOT NULL DEFAULT FALSE, confidence REAL,
         status TEXT NOT NULL DEFAULT 'proposed', edited TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', decided_by INT REFERENCES users(id) ON DELETE SET NULL, decided_at TIMESTAMPTZ);
-      CREATE INDEX IF NOT EXISTS agent_proposals_run ON agent_proposals(run_id);`);
+      CREATE INDEX IF NOT EXISTS agent_proposals_run ON agent_proposals(run_id);
+      CREATE TABLE IF NOT EXISTS agent_skills (id SERIAL PRIMARY KEY, slug TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        created_by INT REFERENCES users(id) ON DELETE SET NULL, skill JSONB NOT NULL);
+      CREATE TABLE IF NOT EXISTS agent_role_skills (role TEXT PRIMARY KEY, skills JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_by INT REFERENCES users(id) ON DELETE SET NULL);`);
   }
 
   // ----- the Super Bot part of a run request -----
@@ -55,7 +59,12 @@ module.exports = function setupSuperbot(d) {
     const c = { enabled: true, keyId: key.id, personas, validate: s.validate !== false, enrich: s.enrich !== false, suggest: s.suggest !== false, judge: s.judge !== false, verify: s.verify !== false, security: !!s.security,
       spendCap: Math.max(0.5, Math.min(500, +s.spend_cap || 5)), pages: Math.max(1, Math.min(40, parseInt(s.pages, 10) || 10)), maxClaims: Math.max(1, Math.min(150, parseInt(s.max_claims, 10) || 25)),
       officialDomains: lines(s.official_domains).map(x => x.replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase()).filter(x => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(x)).slice(0, 30),
-      framework: lines(s.framework).slice(0, 20).map(x => x.slice(0, 160)), customPersonas: custom.filter(cp => personas.includes(cp.slug)).map(cp => cp.pack) };
+      framework: lines(s.framework).slice(0, 20).map(x => x.slice(0, 160)), customPersonas: [] };
+    // Skills: the library's own skills are written into the run, so the worker has each skill itself; a built-in role whose
+    // skills were changed takes its changed list.
+    const lib = (await q('SELECT skill FROM agent_skills')).rows.map(r => r.skill), ovr = (await q('SELECT role, skills FROM agent_role_skills')).rows;
+    c.customPersonas = custom.filter(cp => personas.includes(cp.slug)).map(cp => cp.pack.skills ? Object.assign({}, cp.pack, { skills: SK.resolve(cp.pack.skills, lib) }) : cp.pack);
+    for (const r of ovr) if (personas.includes(r.role) && personasLib.BUILT_IN.some(p => p.id === r.role)) (c.roleSkills = c.roleSkills || {})[r.role] = SK.resolve(r.skills, lib);
     let secrets = '';
     const doers = personas.map(id => personasLib.byId(id, c.customPersonas)).filter(p => p && p.kind === 'doer');
     if (doers.length && s.test_env && s.test_env.base_url) {
@@ -158,7 +167,62 @@ module.exports = function setupSuperbot(d) {
     // Persona packs: built-in (read-only, can be copied) and custom.
     if (ap === '/agents/personas' && m === 'GET') {
       const custom = (await q('SELECT id, slug, pack, updated_at FROM agent_personas ORDER BY id')).rows.map(r => Object.assign({}, r.pack, { id: r.slug, dbId: r.id, custom: true, updated_at: r.updated_at }));
-      return json(res, 200, { builtIn: personasLib.BUILT_IN, custom, oracles: personasLib.ORACLES, lenses: personasLib.LENSES, skills: require('./agents/skills').SKILLS.map(k => ({ id: k.id, name: k.name, area: k.area, summary: k.summary, checks: k.checks, tasks: k.tasks })) });
+      const own = (await q('SELECT id, slug, skill, updated_at FROM agent_skills ORDER BY id')).rows.map(r => Object.assign({}, r.skill, { dbId: r.id, updated_at: r.updated_at, own: true }));
+      const roleSkills = Object.fromEntries((await q('SELECT role, skills FROM agent_role_skills')).rows.map(r => [r.role, r.skills]));
+      return json(res, 200, { builtIn: personasLib.BUILT_IN, custom, oracles: personasLib.ORACLES, lenses: personasLib.LENSES, roleSkills, roleDefaults: SK.ROLE_SKILLS, uses: SK.USES,
+        skills: SK.SKILLS.map(k => ({ id: k.id, name: k.name, area: k.area, summary: k.summary, checks: k.checks, tasks: k.tasks })).concat(own) });
+    }
+    // Skills of your own: a library shared by all roles, written by hand, copied from a built-in skill or read from a SKILL.md.
+    if (ap === '/agents/skills' && m === 'POST') {
+      const b = await readJson(req, 100000), v = SK.cleanOwn(b.skill); if (v.error) return json(res, 400, { error: v.error });
+      const dbId = parseInt(b.db_id, 10), k = v.skill;
+      if (dbId) { const cur = (await q('SELECT slug FROM agent_skills WHERE id = $1', [dbId])).rows[0]; if (!cur) return json(res, 404, { error: 'Skill not found.' });
+        k.id = cur.slug; await q('UPDATE agent_skills SET skill = $1, updated_at = now() WHERE id = $2', [JSON.stringify(k), dbId]); }
+      else { let id = k.id, n = 2; while ((await q('SELECT 1 FROM agent_skills WHERE slug = $1', [id])).rows.length) id = k.id.slice(0, 40) + '-' + n++;
+        k.id = id; await q('INSERT INTO agent_skills (slug, skill, created_by) VALUES ($1,$2,$3)', [id, JSON.stringify(k), me.id]); }
+      // The roles that should have it: added to or taken off each built-in role's list.
+      if (b.roles && typeof b.roles === 'object') for (const p of personasLib.BUILT_IN) {
+        if (!(p.id in b.roles)) continue;
+        const row = (await q('SELECT skills FROM agent_role_skills WHERE role = $1', [p.id])).rows[0], list = row ? row.skills.slice() : (SK.ROLE_SKILLS[p.id] || []).slice(), has = list.includes(k.id);
+        if (!!b.roles[p.id] === has) continue;
+        // A copy of a built-in skill takes its place in the roles that get the copy.
+        const rep = str(b.replaces, 50), next = b.roles[p.id] ? list.filter(x => x !== rep).concat(k.id) : list.filter(x => x !== k.id);
+        await q('INSERT INTO agent_role_skills (role, skills, updated_by) VALUES ($1,$2,$3) ON CONFLICT (role) DO UPDATE SET skills = EXCLUDED.skills, updated_at = now(), updated_by = EXCLUDED.updated_by', [p.id, JSON.stringify(next.slice(0, 24)), me.id]);
+      }
+      audit(req, me, 'superbot_skill', k.name, (dbId ? 'updated' : 'added') + (k.source && k.source.url ? ' from ' + k.source.url : '')); return json(res, 200, { ok: true, skill: k });
+    }
+    if ((mt = /^\/agents\/skills\/(\d+)$/.exec(ap)) && m === 'DELETE') {
+      const r = (await q('DELETE FROM agent_skills WHERE id = $1 RETURNING slug, skill', [+mt[1]])).rows[0];
+      if (r) { await q('UPDATE agent_role_skills SET skills = skills - $1::text, updated_at = now() WHERE skills ? $1::text', [r.slug]); audit(req, me, 'superbot_skill_delete', r.skill.name || r.slug, ''); }
+      return json(res, 200, { ok: true });
+    }
+    // The skills a built-in role uses (built-in or your own); reset brings back the role's own list.
+    if (ap === '/agents/role-skills' && m === 'POST') {
+      const b = await readJson(req), role = str(b.role, 40), p = personasLib.BUILT_IN.find(x => x.id === role); if (!p) return json(res, 400, { error: 'Choose a built-in role.' });
+      if (b.reset) { await q('DELETE FROM agent_role_skills WHERE role = $1', [role]); audit(req, me, 'superbot_role_skills', p.name, 'reset'); return json(res, 200, { ok: true }); }
+      const own = new Set((await q('SELECT slug FROM agent_skills')).rows.map(r => r.slug));
+      const list = [...new Set((Array.isArray(b.skills) ? b.skills : []).map(x => str(x, 50)))].filter(x => SK.byId(x) || own.has(x)).slice(0, 24);
+      await q('INSERT INTO agent_role_skills (role, skills, updated_by) VALUES ($1,$2,$3) ON CONFLICT (role) DO UPDATE SET skills = EXCLUDED.skills, updated_at = now(), updated_by = EXCLUDED.updated_by', [role, JSON.stringify(list), me.id]);
+      audit(req, me, 'superbot_role_skills', p.name, list.length + ' skills'); return json(res, 200, { ok: true, skills: list });
+    }
+    // A SKILL.md read into a draft skill (not saved): from GitHub, or pasted. Only GitHub addresses are fetched.
+    if (ap === '/agents/skills/import' && m === 'POST') {
+      const b = await readJson(req, 400000); let text = str(b.text, 300000), url = str(b.url, 500).trim();
+      if (!text && url) {
+        let x; try { x = new URL(url); } catch { return json(res, 400, { error: 'The address is not valid.' }); }
+        if (x.protocol !== 'https:' || !['github.com', 'raw.githubusercontent.com', 'gist.github.com', 'gist.githubusercontent.com'].includes(x.hostname)) return json(res, 400, { error: 'Give a GitHub address of a SKILL.md, or paste its text.' });
+        // A file page on github.com is read from its raw copy.
+        if (x.hostname === 'github.com') { const mm = /^\/([^/]+)\/([^/]+)\/(?:blob|raw)\/(.+)$/.exec(x.pathname); if (!mm) return json(res, 400, { error: 'Give the address of the SKILL.md file itself (it has /blob/ in it).' }); x = new URL('https://raw.githubusercontent.com/' + mm[1] + '/' + mm[2] + '/' + mm[3]); }
+        if (x.hostname === 'gist.github.com') x = new URL(x.href.replace('gist.github.com', 'gist.githubusercontent.com') + (/\/raw/.test(x.pathname) ? '' : '/raw'));
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 10000);
+        try { const r = await fetch(x.href, { signal: ac.signal, headers: { 'user-agent': 'Spotfix' } }); if (!r.ok) return json(res, 400, { error: 'GitHub answered ' + r.status + ' for that address.' });
+          const buf = Buffer.from(await r.arrayBuffer()); text = buf.slice(0, 300000).toString('utf8'); }
+        catch (e) { return json(res, 400, { error: 'Could not read that address: ' + (e.name === 'AbortError' ? 'it took too long' : e.message) }); }
+        finally { clearTimeout(tm); }
+      }
+      if (!text.trim()) return json(res, 400, { error: 'Give a GitHub address of a SKILL.md, or paste its text.' });
+      const d = SK.fromSkillMd(text, url || ''); if (!d.checks.length) return json(res, 400, { error: 'No checks could be read from it: write them yourself in the skill editor.' });
+      return json(res, 200, { skill: d });
     }
     if (ap === '/agents/personas' && m === 'POST') {
       const b = await readJson(req, 200000), v = personasLib.validatePack(Object.assign({}, b.pack, { custom: true }));

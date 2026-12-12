@@ -38,7 +38,38 @@ function decide(goal, scr) {
     const row = (name, credit) => { const m = new RegExp('\\n' + name + ' \\| ([\\d,.]*) \\| ?([\\d,.]*)').exec(t); if (!m) return ''; const dr = m[1] ? amt(m[1]) : 0, cr = m[2] ? amt(m[2]) : 0; return credit ? cr - dr : dr - cr; };
     return { action: 'done', result: { debit: pick(t, new RegExp('Total debit: SAR ' + M)), credit: pick(t, new RegExp('Total credit: SAR ' + M)), receivables: row('Accounts receivable'), payables: row('Accounts payable', true), outputVat: row('VAT payable', true), inputVat: row('VAT receivable'), cash: row('Cash') } }; }
   if (/^Open the VAT or tax report/.test(goal)) { if (path !== '/reports/vat') return go('/reports/vat', 'open the VAT report');
-    return { action: 'done', result: { outputVat: pick(t, new RegExp('Total output VAT: SAR ' + M)), inputVat: pick(t, new RegExp('Total input VAT on purchases: SAR ' + M)) } }; }
+    return { action: 'done', result: { outputVat: pick(t, new RegExp('Total output VAT: SAR ' + M)), inputVat: pick(t, new RegExp('Total input VAT on purchases: SAR ' + M)), netVat: pick(t, new RegExp('Net VAT due: SAR (-?' + M.slice(1))),
+      salesS: pick(t, new RegExp('Standard rated sales: SAR ' + M)), salesZ: pick(t, new RegExp('Zero rated sales: SAR ' + M)), salesE: pick(t, new RegExp('Exempt sales: SAR ' + M)), purchasesS: pick(t, new RegExp('Standard rated purchases: SAR ' + M)) } }; }
+  if (/^Open the balance sheet/.test(goal)) { if (path !== '/reports/bs') return go('/reports/bs', 'open the balance sheet');
+    return { action: 'done', result: { assets: pick(t, new RegExp('Total assets: SAR (-?' + M.slice(1))), liabilities: pick(t, new RegExp('Total liabilities: SAR (-?' + M.slice(1))), equity: pick(t, new RegExp('Total equity \\(including current year profit\\): SAR (-?' + M.slice(1))) } }; }
+  if (/^Open the main dashboard/.test(goal)) { if (path !== '/dashboard') return go('/dashboard', 'open the dashboard');
+    return { action: 'done', result: { revenue: pick(t, new RegExp('Revenue: SAR ' + M)), profit: pick(t, new RegExp('Net profit: SAR (-?' + M.slice(1))), cash: pick(t, new RegExp('Cash: SAR (-?' + M.slice(1))), receivables: pick(t, new RegExp('Receivables: SAR (-?' + M.slice(1))) } }; }
+  // ----- the Internal Auditor's work on the month -----
+  const LISTS = { 'sales invoice': '/invoices', 'purchase bill': '/bills', 'credit note': '/notes', 'debit note': '/dnotes', 'expense': '/expenses', 'other income': '/income' };
+  if (/^Find (sales invoice|purchase bill|credit note|debit note|expense|other income) (\S+)/.test(goal)) { const m0 = /^Find (sales invoice|purchase bill|credit note|debit note|expense|other income) (\S+)/.exec(goal), list = LISTS[m0[1]], no = m0[2];
+    if (new RegExp('^' + list + '/\\d+$').test(path)) { const v = re => { const m = re.exec(t); return m ? m[1].trim() : ''; };
+      return { action: 'done', result: { number: v(/(?:Invoice number|Bill number|Credit note number|Debit note number|Reference): (\S+)/), date: v(/(?:Issue date|Bill date|Date): ([^\n]+)/), party: v(/(?:Customer|Vendor): ([^,\n]+)/),
+        subtotal: pick(t, new RegExp('Subtotal: SAR ' + M)), net: pick(t, new RegExp('Amount before VAT: SAR ' + M)), vat: pick(t, new RegExp('\\nVAT: SAR ' + M)), total: pick(t, new RegExp('\\nTotal: SAR ' + M)), amount: pick(t, new RegExp('\\nAmount: SAR ' + M)) } }; }
+    const link = C.find(c => c.kind === 'link' && c.label.startsWith(no + ' '));
+    if (path === list && link) return { action: 'click', id: link.id, why: 'open ' + no };
+    if (path === list) return { action: 'fail', reason: no + ' is not in the list' };
+    return go(list, 'open the list'); }
+  if (/^Open the list of (sales invoices|purchase bills)/.test(goal)) { const list = /sales invoices/.test(goal) ? '/invoices' : '/bills';
+    if (path !== list) return go(list, 'open the list');
+    const want = ((/is in it: ([^.]+)\./.exec(goal) || [])[1] || '').split(/,\s*/).filter(Boolean), have = C.filter(c => c.kind === 'link').map(c => c.label.split(' ')[0]);
+    return { action: 'done', result: { found: want.filter(n => have.includes(n)), missing: want.filter(n => !have.includes(n)) } }; }
+  if (/^Open sales invoice (\S+) for customer/.test(goal)) { const no = /^Open sales invoice (\S+)/.exec(goal)[1], k = 'edit|' + goal, st = mem.get(k) || { phase: 'change' };
+    const q1 = +(/from (\d+) to (\d+)/.exec(goal) || [])[1] || 1, q2 = +(/from (\d+) to (\d+)/.exec(goal) || [])[2] || 2;
+    if (/^\/invoices\/\d+\/edit$/.test(path)) { const qty = find(/^Quantity 1$/), save = find(/^Save changes$/); if (!qty || !save) return { action: 'fail', reason: 'no edit form' };
+      st.saved = true; mem.set(k, st); return [{ action: 'fill', id: qty.id, value: String(st.phase === 'change' ? q2 : q1) }, { action: 'click', id: save.id, why: 'save' }]; }
+    if (/^\/invoices\/\d+$/.test(path) && new RegExp('Invoice number: ' + no.replace(/-/g, '\\-')).test(t)) {
+      if (st.saved && st.phase === 'change') { st.phase = 'restore'; st.saved = false; mem.set(k, st); }
+      else if (st.saved && st.phase === 'restore') { mem.delete(k); return { action: 'done', result: { refused: 'no', message: '', restored: 'yes' } }; }
+      const edit = find(/^Edit invoice$/); if (!edit) { mem.delete(k); return { action: 'done', result: { refused: 'yes', message: 'no way to edit it' } }; }
+      return { action: 'click', id: edit.id, why: 'try to edit' }; }
+    const link = C.find(c => c.kind === 'link' && c.label.startsWith(no + ' '));
+    if (path === '/invoices' && link) return { action: 'click', id: link.id, why: 'open ' + no };
+    return go('/invoices', 'open the list'); }
   if (/^Open the receivables aging report/.test(goal)) { const k = 'aging|' + goal, m = mem.get(k) || {};
     if (path === '/reports/aging') { m.ar = pick(t, new RegExp('Grand total: SAR ' + M)); mem.set(k, m); return go('/reports/ap-aging', 'now the payables aging'); }
     if (path === '/reports/ap-aging' && m.ar != null) { mem.delete(k); return { action: 'done', result: { arTotal: m.ar, apTotal: pick(t, new RegExp('Grand total: SAR ' + M)) } }; }

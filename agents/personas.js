@@ -108,7 +108,7 @@ const BUILT_IN = [
     report: { audience: 'Executive leadership', question: 'Do the numbers tell the truth, is the business healthy, and is this ready to show investors?' },
   },
   {
-    id: 'auditor', name: 'Internal Auditor', kind: 'reviewer', role: 'auditor',
+    id: 'auditor', name: 'Internal Auditor', kind: 'reviewer', role: 'auditor', loginAs: 'accountant',
     summary: 'Looks at the system the way an internal auditor would: every number traceable to its documents, controls that hold, and evidence for each.',
     goals: ['Every report figure can be traced to the documents behind it', 'Controls (approvals, closed periods, no deletion of posted entries) hold and leave evidence', 'Every change shows who made it and when', 'Nothing in the books looks unusual without an explanation'],
     lenses: ['business', 'accuracy'], rules: ['acct-*', 'task-*'],
@@ -221,9 +221,9 @@ const byId = (id, custom) => (custom || []).find(p => p.id === id) || BUILT_IN.f
 
 // Per-role verdicts for a run, from the findings that matter to each role (after re-check and review) and the persona stages' own results.
 function personaSummary(run, findings) {
-  const sb = ((run.summary || {}).superbot) || {}, list = sb.personaList || [], custom = ((run.config || {}).superbot || {}).customPersonas || [];
+  const sb = ((run.summary || {}).superbot) || {}, list = sb.personaList || [], cfg = (run.config || {}).superbot || {}, custom = cfg.customPersonas || [], rs = cfg.roleSkills || {};
   return list.map(p0 => {
-    const p = byId(p0.id, custom) || p0, ai = (sb.personas || {})[p.id] || {};
+    const p1 = byId(p0.id, custom) || p0, p = Array.isArray(rs[p1.id]) ? Object.assign({}, p1, { skills: rs[p1.id] }) : p1, ai = (sb.personas || {})[p.id] || {};
     const mine = findings.filter(f => f.state !== 'ignored' && !f.noise && f.review !== 'rejected' && !(f.verify && f.verify.status === 'not-reproduced') && personasFor(f, [p]).includes(p.id));
     const c = { critical: 0, high: 0, medium: 0, low: 0 }; mine.forEach(f => { c[f.severity] = (c[f.severity] || 0) + 1; });
     const tasks = ai.tasks || [], failedTasks = tasks.filter(t => (t.check && !t.check.pass) || t.status === 'failed').length, risks = mine.filter(f => f.rule === 'biz-risk');
@@ -233,7 +233,7 @@ function personaSummary(run, findings) {
     const verdict = notRun ? 'Not run' : c.critical || failedTasks ? 'Not ready' : c.high ? 'Ready after fixes' : 'Ready';
     return { id: p.id, name: p.name, kind: p.kind, summary: p.summary, question: (p.report || {}).question, standards: p.standards || [], skills: SK.card(SK.forRole(p)).map(k => Object.assign(k, { found: mine.filter(f => ((f.evidence || {}).skills || []).includes(k.name)).length })), counts: c, total: mine.length, ids: mine.map(f => f.id), verdict,
       why: notRun ? (ai.why || 'This role needs a test environment and a test account.') : verdict === 'Not ready' ? [c.critical ? c.critical + ' critical problem' + (c.critical > 1 ? 's' : '') : '', failedTasks ? failedTasks + ' task' + (failedTasks > 1 ? 's' : '') + ' failed or could not be finished' : ''].filter(Boolean).join(', ') + '.' : verdict === 'Ready after fixes' ? c.high + ' high problem' + (c.high > 1 ? 's' : '') + ' to fix.' : 'No critical or high problems for this role.',
-      score: ai.score != null ? ai.score : null, aiVerdict: ai.verdict || '', pages: ai.pages || [], brief: ai.brief || null, metrics: ai.metrics ? ai.metrics.list : null, businessRisks: risks.length, notRunWhy: ai.status === 'not run' ? ai.why : '', tasks: tasks.map(t => ({ id: t.id, name: t.name, standard: t.standard || '', skills: t.skills || [], qr: t.qr || null, status: t.status, pass: t.check ? t.check.pass : null, checks: t.check ? t.check.checks : [], note: t.note, steps: t.steps, result: t.result })), note: p.note || '' };
+      score: ai.score != null ? ai.score : null, aiVerdict: ai.verdict || '', pages: ai.pages || [], brief: ai.brief || null, metrics: ai.metrics ? ai.metrics.list : null, businessRisks: risks.length, notRunWhy: ai.status === 'not run' ? ai.why : '', tasks: tasks.map(t => ({ id: t.id, name: t.name, standard: t.standard || '', skills: t.skills || [], qr: t.qr || null, month: !!t.month, status: t.status, pass: t.check ? t.check.pass : null, checks: t.check ? t.check.checks : [], note: t.note, steps: t.steps, result: t.result })), note: p.note || '' };
   });
 }
 
