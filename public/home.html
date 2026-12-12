@@ -70,6 +70,60 @@ h2 em{font-style:normal;color:#1a3cff}
 .retest{display:flex;gap:12px;align-items:center;padding:13px 18px;border-radius:16px;background:#eef2ff;border:1px solid #cfd9ff;margin:0 0 18px;text-decoration:none;color:#0b1220;font-weight:700}
 .retest u{width:9px;height:9px;border-radius:50%;background:#1a3cff;flex:none;animation:pulseSpot 2s infinite}.retest .g{margin-inline-start:auto;color:#1a3cff}
 [hidden]{display:none!important}
+
+.go.main{grid-row:auto!important}
+/* ---------- home: one screen, one animated scene ---------- */
+body::before{display:none!important}
+main{max-width:1240px!important;padding:22px 24px 28px!important}
+.hello{text-transform:none!important;letter-spacing:0!important;font-size:14.5px!important;font-weight:600!important;color:var(--muted)!important;margin:0 0 4px!important}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 28px;align-items:end;margin-bottom:16px}
+h2{font-size:clamp(26px,2.6vw,34px)!important;letter-spacing:-.02em!important}
+.lead{margin:6px 0 0!important;font-size:15.5px!important}
+.stats{margin:0!important;display:grid!important;grid-template-columns:repeat(4,minmax(112px,1fr));gap:10px!important}
+.stat{padding:10px 14px!important;border-radius:12px!important;box-shadow:var(--sh-1)!important}
+.stat b{font-size:24px!important}.stat span{font-size:12.5px!important;line-height:1.3;display:block}
+.grid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;gap:14px!important;align-items:stretch}
+.side{display:grid;gap:10px;align-content:start}
+.go{padding:14px 16px!important;border-radius:14px!important;display:grid!important;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:2px 14px!important}
+.go .ic{grid-row:span 2;width:40px!important;height:40px!important;border-radius:10px!important;margin:0!important}
+.go b{font-size:15.5px!important}.go p{font-size:13.5px!important;grid-column:2}
+.go .cta{grid-row:span 2;grid-column:3;margin:0!important;font-size:13px!important;white-space:nowrap}
+.go.main{grid-template-columns:minmax(0,1fr)!important;align-content:start;gap:10px!important;padding:18px!important;min-height:0!important;background:radial-gradient(700px 300px at 100% 0,rgba(51,85,255,.30),transparent 62%),radial-gradient(500px 260px at 0 100%,rgba(24,214,192,.14),transparent 60%),#070A13!important;border-color:#161D33!important;border-radius:18px!important}
+.go.main .ic{display:none!important}
+.go.main>b{font-size:22px!important}.go.main .site b{font-size:13px!important}.go.main .cta,.go.main .cta:hover{text-decoration:none!important}.go.main p{font-size:14px!important;grid-column:auto}
+.go.main .cta{grid-row:auto;grid-column:auto;justify-self:start;font-size:14px!important;border-radius:999px!important;padding:10px 18px!important}
+.scene{border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}
+.scene svg{display:block;width:100%;height:auto}
+.steps{list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.steps li{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid rgba(200,212,255,.16);background:rgba(255,255,255,.04);color:#B5BFDF;font-size:12.5px;line-height:1.35}
+.steps i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:11.5px;background:rgba(255,255,255,.1);color:#fff}
+@media (prefers-reduced-motion:no-preference){.steps li{animation:stepOn 9s infinite!important}.steps .s2{animation-name:stepOn2!important}.steps .s3{animation-name:stepOn3!important}}
+@keyframes stepOn{0%,16%{border-color:rgba(51,85,255,.9);color:#fff;background:rgba(51,85,255,.18)}20%,100%{border-color:rgba(200,212,255,.16);color:#B5BFDF;background:rgba(255,255,255,.04)}}
+@keyframes stepOn2{0%,17%{border-color:rgba(200,212,255,.16);color:#B5BFDF;background:rgba(255,255,255,.04)}20%,46%{border-color:rgba(51,85,255,.9);color:#fff;background:rgba(51,85,255,.18)}50%,100%{border-color:rgba(200,212,255,.16);color:#B5BFDF;background:rgba(255,255,255,.04)}}
+@keyframes stepOn3{0%,47%{border-color:rgba(200,212,255,.16);color:#B5BFDF;background:rgba(255,255,255,.04)}50%,90%{border-color:rgba(24,214,192,.8);color:#fff;background:rgba(24,214,192,.14)}94%,100%{border-color:rgba(200,212,255,.16);color:#B5BFDF;background:rgba(255,255,255,.04)}}
+@media (prefers-reduced-motion:no-preference){
+/* the scene: open the site, press Report Issue, click the problem, describe it, save */
+.scene .cur{animation:cur 9s cubic-bezier(.45,.05,.25,1) infinite!important}
+@keyframes cur{0%,6%{transform:translate(430px,236px)}16%{transform:translate(292px,52px)}18%{transform:translate(292px,52px) scale(.88)}20%,22%{transform:translate(292px,52px)}34%{transform:translate(150px,106px)}36%{transform:translate(150px,106px) scale(.88)}38%,52%{transform:translate(150px,106px)}64%{transform:translate(446px,203px)}66%{transform:translate(446px,203px) scale(.88)}68%,90%{transform:translate(446px,203px)}100%{transform:translate(430px,236px)}}
+.scene .tbb{animation:tbb 9s infinite!important}@keyframes tbb{0%,17%,22%,100%{fill:#3355FF}18%,20%{fill:#2440E0}}
+.scene .hint{opacity:0;animation:hint 9s infinite!important}@keyframes hint{0%,19%{opacity:0}22%,34%{opacity:1}37%,100%{opacity:0}}
+.scene .box{opacity:0;stroke-dasharray:100;stroke-dashoffset:100;animation:box 9s infinite!important}
+@keyframes box{0%,35%{opacity:0;stroke-dashoffset:100}36%{opacity:1;stroke-dashoffset:100}44%{opacity:1;stroke-dashoffset:0}86%{opacity:1;stroke-dashoffset:0}92%,100%{opacity:0;stroke-dashoffset:0}}
+.scene .form{opacity:0;animation:form 9s cubic-bezier(.2,.8,.2,1) infinite!important}
+@keyframes form{0%,42%{opacity:0;transform:translateX(26px)}48%,70%{opacity:1;transform:none}75%,100%{opacity:0;transform:translateX(10px)}}
+.scene .ty1,.scene .ty2,.scene .ty3{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:ty1 9s infinite!important}
+.scene .ty2{animation-name:ty2!important}.scene .ty3{animation-name:ty3!important}
+@keyframes ty1{0%,48%{transform:scaleX(0)}54%,100%{transform:scaleX(1)}}
+@keyframes ty2{0%,53%{transform:scaleX(0)}58%,100%{transform:scaleX(1)}}
+@keyframes ty3{0%,57%{transform:scaleX(0)}62%,100%{transform:scaleX(1)}}
+.scene .save{animation:sv 9s infinite!important}@keyframes sv{0%,65%,70%,100%{fill:#3355FF}66%,68%{fill:#2440E0}}
+.scene .toast{opacity:0;animation:toast 9s cubic-bezier(.2,.8,.2,1) infinite!important}
+@keyframes toast{0%,69%{opacity:0;transform:translateY(14px)}73%,88%{opacity:1;transform:none}93%,100%{opacity:0;transform:translateY(6px)}}
+}
+@media (prefers-reduced-motion:reduce){.scene *{animation:none!important}.scene .box,.scene .form{opacity:1}.scene .box{stroke-dashoffset:0}.scene .ty1,.scene .ty2,.scene .ty3{transform:none}.steps li{animation:none}}
+@media (max-width:1100px){.top{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)!important}.steps{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.go{grid-template-columns:40px minmax(0,1fr)}.go .cta{grid-column:2;grid-row:auto}}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
 <link rel="stylesheet" href="/__review/theme.css">
@@ -86,22 +140,48 @@ h2 em{font-style:normal;color:#1a3cff}
   <button class="btn" id="out" data-t="out">Sign Out</button>
 </header>
 <main>
+  <div class="top"><div>
   <p class="hello" id="hello">Welcome</p>
   <h2><span data-t="h1">Find it. Point at it.</span> <em data-t="h2">Get it fixed.</em></h2>
   <p class="lead" data-t="lead">This is your testing platform. Open the site, click anything that looks wrong, and it is logged with a screenshot for the team to fix.</p>
+  </div>
   <div class="stats" id="stats" hidden>
     <div class="stat"><b id="sOpen">0</b><span data-t="sOpen">Open Issues</span></div>
     <div class="stat"><b id="sNew">0</b><span data-t="sNew">New, Waiting For Review</span></div>
     <div class="stat"><b id="sUsers">0</b><span data-t="sUsers">People With Access</span></div>
     <div class="stat"><b id="sFiles">0</b><span data-t="sFiles">Files Under Review</span></div>
-  </div>
+  </div></div>
   <a class="retest" id="retest" href="/__review/retest" hidden><u></u><span id="retestTxt"></span><span class="g">→</span></a>
   <div class="grid">
     <div class="go main" id="mainTile" role="link" tabindex="0">
-      <svg class="mock" viewBox="0 0 330 190" aria-hidden="true"><rect x="1" y="1" width="328" height="188" rx="12" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.18)"/><rect x="86" y="10" width="158" height="18" rx="9" fill="#ffffff" stroke="rgba(255,255,255,.4)"/><rect x="92" y="14" width="10" height="10" rx="3" fill="#1a3cff"/><rect x="108" y="14" width="46" height="10" rx="5" fill="#1a3cff"/><rect x="160" y="16" width="24" height="6" rx="3" fill="rgba(11,18,32,.3)"/><rect x="190" y="16" width="24" height="6" rx="3" fill="rgba(11,18,32,.3)"/><rect x="22" y="52" width="120" height="12" rx="4" fill="rgba(255,255,255,.75)"/><rect x="22" y="74" width="170" height="6" rx="3" fill="rgba(255,255,255,.3)"/><rect x="22" y="86" width="150" height="6" rx="3" fill="rgba(255,255,255,.3)"/><rect x="204" y="48" width="104" height="62" rx="8" fill="rgba(255,255,255,.1)"/><rect class="pulse" x="200" y="44" width="112" height="70" rx="9" fill="none" stroke="#5a7dff" stroke-width="2.5"/><rect x="22" y="128" width="286" height="44" rx="8" fill="rgba(255,255,255,.07)"/><path d="M270 96l0 22 6-5 5 11 5-2-5-11 8-1z" fill="#fff" stroke="#0b1220" stroke-width="1"/></svg>
+      <div class="scene" aria-hidden="true"><svg viewBox="0 0 520 260">
+        <defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f5a4a"/><stop offset=".55" stop-color="#e9b872"/><stop offset="1" stop-color="#c9772b"/></linearGradient></defs>
+        <rect x="1" y="1" width="518" height="258" rx="14" fill="#F8F6F1" stroke="rgba(255,255,255,.25)"/>
+        <rect x="1" y="1" width="518" height="30" rx="14" fill="#ECE8DF"/><rect x="1" y="17" width="518" height="14" fill="#ECE8DF"/>
+        <circle cx="20" cy="16" r="4" fill="#E2725B"/><circle cx="33" cy="16" r="4" fill="#E9B872"/><circle cx="46" cy="16" r="4" fill="#7FB685"/>
+        <rect x="150" y="8" width="220" height="16" rx="8" fill="#fff"/><text x="260" y="20" text-anchor="middle" font-size="9" fill="#6b7280" font-family="Arial">lumen.travel</text>
+        <text x="26" y="58" font-family="Georgia,serif" font-size="12" font-weight="700" fill="#0f5a4a">Lumen<tspan fill="#c9772b">.</tspan>Travel</text>
+        <rect x="350" y="48" width="38" height="6" rx="3" fill="#cbd2c9"/><rect x="396" y="48" width="38" height="6" rx="3" fill="#cbd2c9"/><rect x="442" y="44" width="52" height="14" rx="4" fill="#0f5a4a"/>
+        <g class="tgt"><text x="26" y="96" font-family="Georgia,serif" font-size="21" font-weight="700" fill="#1d2a26">Slow trips for</text><text x="26" y="120" font-family="Georgia,serif" font-size="21" font-weight="700" fill="#1d2a26">curious people.</text></g>
+        <rect x="26" y="134" width="190" height="6" rx="3" fill="#cfd5cb"/><rect x="26" y="146" width="150" height="6" rx="3" fill="#cfd5cb"/>
+        <rect x="26" y="164" width="70" height="20" rx="4" fill="#c9772b"/><rect x="104" y="164" width="76" height="20" rx="4" fill="none" stroke="#0f5a4a"/>
+        <rect x="282" y="76" width="212" height="110" rx="8" fill="url(#hg)"/><circle cx="452" cy="104" r="15" fill="#F8F6F1"/>
+        <rect x="26" y="202" width="148" height="44" rx="6" fill="#fff" stroke="#e6dfd0"/><rect x="186" y="202" width="148" height="44" rx="6" fill="#fff" stroke="#e6dfd0"/><rect x="346" y="202" width="148" height="44" rx="6" fill="#fff" stroke="#e6dfd0"/>
+        <g class="tb"><rect x="176" y="38" width="168" height="26" rx="13" fill="#fff" stroke="rgba(16,24,40,.12)"/><circle cx="192" cy="51" r="6" fill="#FF5A3C"/><rect class="tbb" x="250" y="42" width="88" height="18" rx="9" fill="#3355FF"/><text x="294" y="54.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Arial">Report Issue</text><rect x="204" y="48" width="38" height="6" rx="3" fill="#d0d5dd"/></g>
+        <g class="hint"><rect x="150" y="70" width="220" height="20" rx="10" fill="#101828"/><text x="260" y="83.5" text-anchor="middle" font-size="9" fill="#fff" font-family="Arial">Click the part of the page that is wrong</text></g>
+        <rect class="box" x="20" y="78" width="200" height="50" rx="5" fill="rgba(51,85,255,.08)" stroke="#3355FF" stroke-width="2.5" pathLength="100"/>
+        <g class="form"><rect x="292" y="70" width="210" height="158" rx="10" fill="#fff" stroke="rgba(16,24,40,.14)"/><text x="306" y="90" font-size="10" font-weight="700" fill="#101828" font-family="Arial">Report An Issue</text>
+          <rect x="306" y="100" width="80" height="14" rx="7" fill="#EEF2FF"/><text x="346" y="110" text-anchor="middle" font-size="8" fill="#2440E0" font-family="Arial">Content</text><rect x="392" y="100" width="64" height="14" rx="7" fill="#FFFAEB"/><text x="424" y="110" text-anchor="middle" font-size="8" fill="#B54708" font-family="Arial">High</text>
+          <rect x="306" y="122" width="182" height="44" rx="6" fill="#F9FAFB" stroke="#E4E7EC"/><rect class="ty1" x="314" y="132" width="150" height="5" rx="2.5" fill="#98A2B3"/><rect class="ty2" x="314" y="143" width="120" height="5" rx="2.5" fill="#98A2B3"/><rect class="ty3" x="314" y="154" width="90" height="5" rx="2.5" fill="#98A2B3"/>
+          <rect x="306" y="174" width="58" height="40" rx="5" fill="#ECE8DF"/><rect x="311" y="180" width="30" height="5" rx="2.5" fill="#3355FF"/><rect x="311" y="190" width="46" height="4" rx="2" fill="#cfd5cb"/>
+          <rect class="save" x="402" y="190" width="86" height="24" rx="12" fill="#3355FF"/><text x="445" y="205.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Arial">Save Issue</text></g>
+        <g class="toast"><rect x="170" y="222" width="180" height="26" rx="13" fill="#101828"/><circle cx="188" cy="235" r="7" fill="#12B76A"/><path d="M184.5 235.2l2.4 2.4 4.4-4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="268" y="238.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff" font-family="Arial">Issue #128 logged with a screenshot</text></g>
+        <g class="cur"><path d="M0 0l0 17 4.6-4.2 3.1 7.1 3.2-1.4-3.1-7 6.4-.3z" fill="#fff" stroke="#101828" stroke-width="1.4" stroke-linejoin="round"/></g>
+      </svg></div>
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4m0 1h11l-1.5 4L15 13H4"/></svg></span>
       <b data-t="t1">Test The Website</b>
       <p data-t="d1">The site opens with a testing toolbar on top. Press Report Issue, then click what is wrong.</p>
+      <ol class="steps"><li class="s1"><i>1</i><span data-t="f1">Open the site and browse as usual.</span></li><li class="s2"><i>2</i><span data-t="f2">Press Report Issue and click the problem.</span></li><li class="s3"><i>3</i><span data-t="f3">Describe it and save. Done.</span></li></ol>
       <div class="siteRow"><span class="site"><b id="siteNm"></b><span id="site"></span></span>
         <button class="chg" id="chg" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg><span data-t="chg">Change Website</span></button></div>
       <div class="panel" id="panel" hidden>
@@ -112,6 +192,7 @@ h2 em{font-style:normal;color:#1a3cff}
       </div>
       <a class="cta" id="start" href="/"><span data-t="c1">Start Testing</span> <i>→</i></a>
     </div>
+    <div class="side">
     <a class="go" href="/__review/files">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6"/></svg></span>
       <b data-t="t2">Review A File</b><p data-t="d2">Comment on an image, or correct the numbers in an Excel, CSV or text file.</p>
@@ -132,9 +213,9 @@ h2 em{font-style:normal;color:#1a3cff}
       <b data-t="t3">How It Works</b><p data-t="d3">A one-minute visual guide.</p>
       <span class="cta"><span data-t="c3">Open The Guide</span> <i>→</i></span>
     </a>
+    </div>
   </div>
-  <div class="flow"><div><i>1</i><span data-t="f1">Open the site and browse as usual.</span></div><div><i>2</i><span data-t="f2">Press Report Issue and click the problem.</span></div><div><i>3</i><span data-t="f3">Describe it and save. Done.</span></div></div>
-</main>
+  </main>
 <script>
 (function(){var $=function(i){return document.getElementById(i)};
 var L={en:{welcome:"Welcome, ",pName:"Name",exists:"Already saved. Opening it.",cur:"Testing now",retest1:" issue is fixed and waiting for your retest",retestN:" issues are fixed and waiting for your retest"},ar:{welcome:"مرحباً، ",wsL:"ورش العمل",tasks:"مهامي",work:"عملي",mine:"بياناتي",chg:"تغيير الموقع",pSaved:"مواقعك",pAdd:"إضافة موقع آخر",pName:"الاسم",pGo:"إضافة وفتح",exists:"محفوظ من قبل. جارٍ فتحه.",cur:"قيد الاختبار الآن",retest1:" ملاحظة أُصلحت وتنتظر إعادة اختبارك",retestN:" ملاحظات أُصلحت وتنتظر إعادة اختبارك",out:"تسجيل الخروج",h1:"اعثر عليها. أشر إليها.",h2:"ودعها تُصلح.",lead:"هذه منصة الاختبار الخاصة بك. افتح الموقع وانقر على أي شيء يبدو خاطئاً، فيُسجَّل مع لقطة شاشة ليصلحه الفريق.",

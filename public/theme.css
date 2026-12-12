@@ -239,7 +239,8 @@ html body .roster .status{display:inline-flex;align-items:center;gap:8px;flex:0 
 html body .roster .status #wtext{min-width:0;overflow-wrap:anywhere}
 html body .roster.online .status{color:#fff;border-color:rgba(24,214,192,.45)}
 html body .roster .dot{width:8px;height:8px;border-radius:50%;flex:none;background:#6F7BA3!important;box-shadow:none!important}
-html body .roster.online .dot{background:#18D6C0!important;animation:sfPulse 2.4s ease-out infinite}
+html body .roster.online .dot{background:#18D6C0!important}
+@media (prefers-reduced-motion:no-preference){html body .roster.online .dot{animation:sfPulse 2.4s ease-out infinite!important}}
 @keyframes sfPulse{0%{box-shadow:0 0 0 0 rgba(24,214,192,.6)}70%,100%{box-shadow:0 0 0 7px rgba(24,214,192,0)}}
 @media (prefers-reduced-motion:reduce){html body .roster.online .dot{animation:none;box-shadow:0 0 0 3px rgba(24,214,192,.22)!important}}
 html body .roster .rsub{color:#B5BFDF;margin:0;font-size:13px;line-height:1.5}
@@ -263,8 +264,8 @@ html body .av .core svg{width:20px;height:20px}
 html body .av .orb{position:absolute;inset:0;border-radius:50%;opacity:0;background:conic-gradient(from 0deg,transparent 0 52%,var(--c2) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));transition:opacity .2s}
 html body :is(.unit.armed,.sb.on) .av .core{color:#fff;background:radial-gradient(circle at 32% 28%,var(--c2) 0,var(--c) 48%,#0C1433 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 26px -4px var(--c)}
 html body :is(.unit.armed,.sb.on) .av .orb{opacity:1}
-html body .roster.online .unit.armed .av .orb,html body .sb.on .av .orb{animation:sfOrbit 14s linear infinite}
-html body .roster.online .unit.armed.working .av .orb{animation-duration:3s}
+@media (prefers-reduced-motion:no-preference){html body .roster.online .unit.armed .av .orb,html body .sb.on .av .orb{animation:sfOrbit 14s linear infinite!important}}
+@media (prefers-reduced-motion:no-preference){html body .roster.online .unit.armed.working .av .orb{animation-duration:3s!important}}
 @keyframes sfOrbit{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){html body .av .orb{animation:none!important}}
 html body .unit .ut{display:flex;flex-direction:column;min-width:0}
@@ -295,7 +296,7 @@ html body .unit.armed .ust{color:#A9B9FF}
 html body .unit.armed .led{background:#7F95FF}
 html body .roster.online .unit.armed .ust{color:#6EEADA}
 html body .roster.online .unit.armed .led{background:#18D6C0;box-shadow:0 0 0 3px rgba(24,214,192,.2)}
-html body .roster.online .unit.working .led{animation:sfPulse 1.6s ease-out infinite}
+@media (prefers-reduced-motion:no-preference){html body .roster.online .unit.working .led{animation:sfPulse 1.6s ease-out infinite!important}}
 @media (prefers-reduced-motion:reduce){html body .roster.online .unit.working .led{animation:none}}
 /* ---------- Super Bot command panel ---------- */
 html body .sb{background-color:var(--void)!important;background-image:var(--ai-glow)!important;background-size:auto!important;border:1px solid var(--void)!important;border-radius:var(--r-lg)!important;color:var(--void-text);padding:16px!important;position:relative;overflow:hidden}
