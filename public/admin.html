@@ -547,8 +547,9 @@ function query(){var p=new URLSearchParams();if(fLate)p.set("overdue","1");if(fS
 
 function paintStatic(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
- document.querySelectorAll("[data-t]").forEach(function(n){n.textContent=t(n.getAttribute("data-t"))});
- document.querySelectorAll("[data-ph]").forEach(function(n){n.placeholder=t(n.getAttribute("data-ph"))});
+ // A label keeps its English from the page itself, so a key missing from one language never empties it.
+ document.querySelectorAll("[data-t]").forEach(function(n){if(n.__en==null)n.__en=n.textContent;var v=t(n.getAttribute("data-t"));n.textContent=v==null?n.__en:v});
+ document.querySelectorAll("[data-ph]").forEach(function(n){if(n.__enp==null)n.__enp=n.placeholder;var v=t(n.getAttribute("data-ph"));n.placeholder=v==null?n.__enp:v});
  $("lang").textContent=t("lang");
  var pm={};projects.forEach(function(x){pm[x.id]=x.name});opts($("fProject"),t("allProjects"),pm,$("fProject").value);opts($("bProject"),t("allProjects"),pm,$("bProject").value);
  var om={none:t("nobody")};users.forEach(function(u){if(u.active)om[u.id]=u.display_name});opts($("fOwner"),t("allOwners"),om,$("fOwner").value);opts($("bOwner"),t("allOwners"),om,$("bOwner").value);
