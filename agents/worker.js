@@ -9,8 +9,9 @@ const { Meter } = require('./llm');
 
 const BASE = (process.env.SPOTFIX_URL || 'http://localhost:3000').replace(/\/+$/, '') + '/__review/agentapi';
 const TOKEN = process.env.AGENT_TOKEN || '';
-// Agents are named spotfix_agent_1, spotfix_agent_2 and so on. Set WORKER_NAME on a second worker to spotfix_agent_2.
-const NAME = (process.env.WORKER_NAME || 'spotfix_agent_1').slice(0, 60);
+// The agents themselves are spotfix_agent_1 to spotfix_agent_7 (see the roster). This is the machine that runs them:
+// spotfix_runner_1, and spotfix_runner_2 for a second one (set WORKER_NAME).
+const NAME = (process.env.WORKER_NAME || 'spotfix_runner_1').slice(0, 60);
 const POLL = Math.max(2, +process.env.POLL_SECONDS || 5) * 1000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString(), ...a);

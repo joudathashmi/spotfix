@@ -28,7 +28,7 @@ main{max-width:1320px;margin:0 auto;padding:18px}
 @media (max-width:640px){.grid{grid-template-columns:1fr}}
 .l,label.l{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 6px}
 .grp{border:1px solid var(--line);border-radius:7px;background:#F7F9FD;padding:14px 16px 16px;margin-top:12px}
-.grp .gh{margin:0 0 12px;font-size:14px;font-weight:700;color:var(--ink);font-stretch:112%}
+.grp .gh{margin:0 0 12px;font-size:14px;font-weight:700;color:var(--ink);font-stretch:100%}
 .grp .grid{gap:14px}
 .launch .sb{margin-top:12px}
 .launch .lead{max-width:68ch}
@@ -38,7 +38,7 @@ main{max-width:1320px;margin:0 auto;padding:18px}
 #vps,#brs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #vps .opt,#brs .opt{width:100%}
 .grp .l+.opts{margin-bottom:0}.grp .opts+.l,.grp div+.l{margin-top:14px}
-@media (min-width:1181px){.hero>.roster{align-self:start;position:sticky;top:72px}}
+@media (min-width:1181px){.hero>.roster{align-self:start;position:sticky;top:calc(var(--sfh,64px) + 12px)}}
 .opt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;font-weight:600;background:#fff;user-select:none}
 .opt input{margin:0;accent-color:var(--accent)}.opt:has(input:checked){border-color:var(--accent);background:#eef2ff}
 .opt small{color:var(--muted);font-weight:500}
@@ -302,7 +302,7 @@ main{max-width:1320px;margin:0 auto;padding:18px}
           <label class="opt"><input type="checkbox" value="perf" checked>Speed</label></div></div>
         <div class="full"><label class="opt" id="aiOpt"><input type="checkbox" id="ai">Vision And Language AI <small id="aiHint">reviews screenshots and text like a person would</small></label></div>
       </div></div>
-      <div class="sb" id="sbBox"><div class="sbhead"><span class="sblogo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><rect x="6" y="9" width="20" height="16" stroke-width="2.2"/><path d="M16 4v5M11 15h.01M21 15h.01M11 20h10" stroke-width="2.6" stroke-linecap="square"/></svg></span><div><b class="sbt">Super Bot</b><span class="sbd">Runs on your own AI key. Checks figures against official sources, proposes content, tests as each business role and re-checks every finding before it counts.</span></div><label class="sbsw"><input type="checkbox" id="sbOn"><span>Use Super Bot</span></label></div>
+      <div class="sb" id="sbBox"><div class="sbhead"><span class="av sbav" aria-hidden="true" style="--c:#19C2AE;--c2:#A3EFE5;--c4:#0E3640"><i class="orb"></i><span class="core"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><rect x="6" y="9" width="20" height="16" stroke-width="2.2"/><path d="M16 4v5M11 15h.01M21 15h.01M11 20h10" stroke-width="2.6" stroke-linecap="square"/></svg></span></span><div><b class="sbt">Super Bot</b><span class="uid">spotfix_superbot</span><span class="sbd">Runs on your own AI key. Checks figures against official sources, proposes content, tests as each business role and re-checks every finding before it counts.</span></div><label class="sbsw"><input type="checkbox" id="sbOn"><span>Use Super Bot</span></label></div>
           <div id="sbOpts" hidden>
             <div class="row"><label class="l" for="sbKey">AI Key</label><select id="sbKey"></select><button class="btn s" type="button" id="sbKeys">Manage AI Keys</button><span class="cap" id="sbCap"></span></div>
             <div class="row" style="align-items:flex-start"><span class="l" style="min-width:70px">Roles</span><div class="pchips" id="sbPersonas"></div><button class="btn s" type="button" id="sbPMgr">Manage Personas</button></div>
@@ -507,10 +507,23 @@ var GLYPH={
   a11y:'<circle cx="16" cy="7.5" r="2.4" stroke-width="2.2"/><path d="M7 12l9 2 9-2M16 14v6l-4 7M16 20l4 7" stroke-width="2.4" stroke-linecap="square"/>',
   perf:'<path d="M18 4L8 18h7l-2 10 11-15h-7z" stroke-width="2.2" stroke-linejoin="miter"/>'};
 var UNITS=[["nav","Menu Agent","Walks every menu and dropdown, on desktop and phone",["menus","dropdowns","phone menu"]],["visual","Visual Agent","Hunts overlaps, cut-off text and layout breaks at every size",["overlap","clipping","responsive"]],["content","Language Agent","Reads both languages for spelling, missing translation and RTL",["Arabic","spelling","RTL"]],["links","Link Agent","Follows every link and file and catches what does not open",["broken links","errors","files"]],["seo","Discovery Agent","Checks what search engines and AI assistants can read",["sitemap","llms.txt","schema"]],["a11y","Access Agent","Tests WCAG 2.2 AA with a keyboard and a screen-reader view",["WCAG 2.2","keyboard","contrast"]],["perf","Speed Agent","Times every page on real devices: content, shifts and weight",["Core Web Vitals","weight","images"]]];
+var HUE={nav:["#4C6FFF","#B4C2FF","#1B2766"],visual:["#9B6BFF","#D4C2FF","#291C5E"],content:["#19C2AE","#A3EFE5","#0E3640"],links:["#2BA8F0","#ADDDFB","#0E2D4F"],seo:["#F2A93B","#FBDCA6","#382A10"],a11y:["#3CCB7F","#AEEDCB","#0F3522"],perf:["#FF6B81","#FFC0CA","#3D1626"]};
+function lastScore(k){var rs=state.runs||[];for(var i=0;i<rs.length;i++){var r=rs[i],m=r.summary||{};if(r.status==="done"&&m.scores&&typeof m.scores[k]==="number")return {score:Math.round(m.scores[k]),id:r.id}}return null}
+function workingRun(k){var rs=state.runs||[];for(var i=0;i<rs.length;i++){var r=rs[i];if(r.status==="running"){var L=(r.summary&&r.summary.lenses)||(r.config&&r.config.lenses)||[];if(!L.length||L.indexOf(k)>=0)return r}}return null}
 function paintUnits(){var box=$("units");if(!box)return;var on={},n=0;Array.prototype.forEach.call($("lenses").querySelectorAll("input"),function(i){on[i.value]=i.checked;if(i.checked)n++});
-  box.innerHTML=UNITS.map(function(u){var a=!!on[u[0]];return '<button type="button" class="unit'+(a?' armed':'')+'" data-u="'+u[0]+'" aria-pressed="'+a+'"><span class="uh"><span class="emb"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true">'+GLYPH[u[0]]+'</svg></span><span class="ut"><span class="un">'+u[1]+'</span><span class="uk"><i class="led"></i>'+(a?'Armed':'Standby')+'</span></span><span class="tog" aria-hidden="true"></span></span><span class="um">'+u[2]+'</span><span class="us">'+u[3].map(function(x){return '<em>'+x+'</em>'}).join("")+'</span></button>'}).join("");
-  var t=UNITS.length;$("armedN").textContent=n===t?"All "+t+" agents armed":n+" of "+t+" agents armed";$("armAll").disabled=n===t;
-  Array.prototype.forEach.call(box.querySelectorAll(".unit"),function(b){b.onclick=function(){var i=$("lenses").querySelector('input[value="'+b.getAttribute("data-u")+'"]');i.checked=!i.checked;paintUnits()}})}
+  var html=UNITS.map(function(u,ix){var k=u[0],a=!!on[k],h=HUE[k]||HUE.nav,w=a&&state.online?workingRun(k):null,rec=lastScore(k);
+    var st=!a?"Standby":w?"Working on run #"+w.id:state.online?"Ready":"Armed";
+    var sc=rec?rec.score:null,scol=sc==null?"":sc>=90?"#2DD4BF":sc>=60?"#F2A93B":"#FF6B6B";
+    return '<button type="button" class="unit'+(a?' armed':'')+(w?' working':'')+'" data-u="'+k+'" aria-pressed="'+a+'" aria-label="'+u[1]+', spotfix_agent_'+(ix+1)+', '+st+'" style="--c:'+h[0]+';--c2:'+h[1]+';--c4:'+h[2]+'">'
+      +'<span class="uh"><span class="av" aria-hidden="true"><i class="orb"></i><span class="core"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor">'+GLYPH[k]+'</svg></span></span>'
+      +'<span class="ut"><span class="un">'+u[1]+'</span><span class="uid">spotfix_agent_'+(ix+1)+'</span><span class="ust"><i class="led"></i>'+st+'</span></span>'
+      +'<span class="tog" aria-hidden="true"></span></span>'
+      +'<span class="um">'+u[2]+'</span>'
+      +'<span class="us">'+u[3].map(function(x){return '<em>'+x+'</em>'}).join("")+'</span>'
+      +'<span class="urec">'+(rec?'<span class="rl">Last score</span><span class="sbar"><i style="width:'+Math.max(3,sc)+'%;background:'+scol+'"></i></span><b>'+sc+'</b><span class="rn">Run #'+rec.id+'</span>':'<span class="rl">No sweeps yet</span>')+'</span>'
+      +'</button>'}).join("");
+  if(box._html!==html){box.innerHTML=html;box._html=html;Array.prototype.forEach.call(box.querySelectorAll(".unit"),function(b){b.onclick=function(){var i=$("lenses").querySelector('input[value="'+b.getAttribute("data-u")+'"]');i.checked=!i.checked;paintUnits()}})}
+  var t=UNITS.length;$("armedN").textContent=n===t?"All "+t+" agents armed":n+" of "+t+" agents armed";$("armAll").disabled=n===t}
 $("armAll").onclick=function(){Array.prototype.forEach.call($("lenses").querySelectorAll("input"),function(i){i.checked=true});paintUnits()};
 paintUnits();
 
@@ -519,11 +532,11 @@ function load(){
   return api("").then(function(j){
     state.runs=j.runs;var first=!state.sites.length;state.sites=j.sites;
     if(first){$("site").innerHTML=j.sites.map(function(s){var h=s.origin;try{h=new URL(s.origin).host}catch(e){}var same=String(s.name||"").toLowerCase().replace(/^www\./,"")===h.toLowerCase().replace(/^www\./,"");return '<option value="'+s.id+'" title="'+esc(s.origin)+'">'+esc(same?s.name:s.name+" ("+h+")")+'</option>'}).join("");$("site").onchange()}
-    var w=j.worker;$("wdot").className="dot"+(w.online?" on":"");var ro=document.querySelector(".roster");if(ro)ro.classList.toggle("online",!!w.online);
-    $("wtext").textContent=!w.configured?"Agents are not set up on this server yet (AGENT_TOKEN).":w.online?(w.name||"Agent")+" online":(w.name||"Agent")+" offline"+(w.lastSeen?", last seen "+ago(w.lastSeen):"")+". Queued runs start when it reconnects.";
+    var w=j.worker;state.online=!!w.online;$("wdot").className="dot"+(w.online?" on":"");var ro=document.querySelector(".roster");if(ro)ro.classList.toggle("online",!!w.online);
+    $("wtext").textContent=!w.configured?"Agents are not set up on this server yet (AGENT_TOKEN).":w.online?UNITS.length+" agents online":"Agents offline"+(w.lastSeen?", last seen "+ago(w.lastSeen):"")+". Queued runs start when they reconnect.";
     $("ai").disabled=!j.aiReady;$("aiOpt").style.opacity=j.aiReady?1:.55;$("aiHint").textContent=j.aiReady?"reviews screenshots and text like a person would":"set up an AI service in Admin Panel > Settings to use this";
     state.keys=j.keys||[];sbFillKeys();if(!state.personas)sbLoadPersonas();
-    paintRuns();paintSched(j.schedules);
+    paintRuns();paintSched(j.schedules);paintUnits();
     var busy=j.runs.some(function(r){return r.status==="running"||r.status==="queued"});clearTimeout(timer);timer=setTimeout(load,busy?3000:20000);
   }).catch(function(e){$("runs").innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
 }

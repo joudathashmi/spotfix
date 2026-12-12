@@ -25,6 +25,9 @@ label .opt{font-weight:500;color:#5b6475}
 input.bad{border-color:#b42318!important}
 .ck{display:flex!important;gap:8px;align-items:flex-start;font-weight:500!important;color:#0b1220!important;margin:0!important}.ck input{width:auto!important;margin-top:3px;flex:none}
 [hidden]{display:none!important}
+
+body{display:block!important;place-items:initial!important;padding:0!important;overflow:auto!important}
+body>form{margin:28px auto 40px!important}
 </style>
 <link rel="stylesheet" href="/__review/shell.css">
 <style>
@@ -51,6 +54,7 @@ input.bad{border-color:#b42318!important}
 <link rel="stylesheet" href="/__review/theme.css">
 </head>
 <body>
+<header><h1>My Details</h1></header>
 <form id="f" novalidate>
   <h1 id="h">Your Details</h1>
   <p id="hi">Loading...</p>
@@ -113,5 +117,6 @@ $("f").addEventListener("submit",function(e){e.preventDefault();var m=$("msg");m
  .then(function(){location.href="/__review/home"}).catch(function(err){$("go").disabled=false;m.textContent=err.message&&err.message!=="Failed to fetch"?err.message:"Could not reach the server. Try again."})});
 })();
 </script>
+<script src="/__review/shell.js"></script>
 </body>
 </html>

@@ -155,3 +155,146 @@
   }
   document.addEventListener("DOMContentLoaded", bell); bell();
 })();
+// One header on every signed-in page: the same menu in the same order, the page you are on, and breadcrumbs.
+// The page's own header items stay in the page (out of sight) so its scripts keep working; page actions that are
+// not navigation (for example the run picker on a report) move into the breadcrumb bar.
+(function () {
+  var P = "/__review";
+  var NAV = [
+    ["home", "/home", "Home", "الرئيسية", /^\/__review\/home$/, 0],
+    ["work", "/work", "My Work", "عملي", /^\/__review\/work$/, 0],
+    ["tasks", "/tasks", "My Tasks", "مهامي", /^\/__review\/tasks$/, 0],
+    ["files", "/files", "Files", "الملفات", /^\/__review\/files$/, 0],
+    ["workshops", "/workshops", "Workshops", "ورش العمل", /^\/__review\/(workshops|ws)$/, 0],
+    ["agents", "/agents", "AI Agents", "الوكلاء الآليون", /^\/__review\/(agents|report\/.*)$/, 1],
+    ["admin", "/admin", "Admin Panel", "لوحة الإدارة", /^\/__review\/admin$/, 1]
+  ];
+  var OTHER = { profile: ["My Details", "بياناتي"], platform: ["Organizations", "الجهات"], guide: ["How Spotfix Works", "كيف تعمل المنصة"], retest: ["Check What Was Fixed", "التحقق مما أُصلح"], docs: ["User Manual", "دليل المستخدم"] };
+  var ICON = {
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.7M12 17.2h.01"/></svg>',
+    open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    sep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg>'
+  };
+  var me = null, known = false, hd, row, nav, right, bar, ol, acts, orig, acct, am, mb, openA, helpA, signA;
+  function ar() { return (document.documentElement.lang || "").slice(0, 2) === "ar"; }
+  function L(en, a) { return ar() ? a : en; }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function navLabel(k) { for (var i = 0; i < NAV.length; i++) if (NAV[i][0] === k) return L(NAV[i][2], NAV[i][3]); return ""; }
+  function isAdmin() { return !!(me && me.user && me.user.role === "admin"); }
+  function rehome(n) { // items other scripts add to the header later
+    if (!n || n.nodeType !== 1 || n === row || n === bar || n === orig) return;
+    if (n.querySelector && n.querySelector("#spotfixBell")) { right.insertBefore(n, acct); n.classList.add("sfbell"); return; }
+    orig.appendChild(n);
+  }
+  function build() {
+    hd = document.querySelector("body>header"); if (!hd || hd.classList.contains("sfh")) return;
+    hd.classList.add("sfh");
+    orig = el("div", "sforig"); orig.hidden = true;
+    Array.prototype.slice.call(hd.childNodes).forEach(function (n) { orig.appendChild(n); });
+    row = el("div", "sfrow");
+    var brand = el("a", "sfbrand"); brand.href = P + "/home"; brand.innerHTML = '<img src="/__review/logo.svg" alt=""><span>Spotfix</span>';
+    mb = el("button", "sfmb"); mb.type = "button"; mb.setAttribute("aria-expanded", "false"); mb.innerHTML = ICON.menu + "<span></span>";
+    nav = el("nav", "sfnav"); nav.id = "sfnav"; mb.setAttribute("aria-controls", "sfnav");
+    right = el("div", "sfright");
+    openA = el("a", "sfopen"); openA.href = "/"; openA.target = "_blank"; openA.rel = "noopener"; openA.innerHTML = ICON.open + "<span></span>";
+    helpA = el("a", "sfhelp"); helpA.href = P + "/guide"; helpA.innerHTML = ICON.help;
+    signA = el("a", "sfsign"); signA.href = P + "/login";
+    acct = el("div", "sfacct"); acct.hidden = true;
+    var ab = el("button", "sfab"); ab.type = "button"; ab.setAttribute("aria-haspopup", "menu"); ab.setAttribute("aria-expanded", "false"); ab.innerHTML = '<span class="sfav"></span><span class="sfan"></span>' + ICON.chev;
+    am = el("div", "sfam"); am.hidden = true; am.setAttribute("role", "menu");
+    acct.appendChild(ab); acct.appendChild(am);
+    var lang = orig.querySelector("#lang");
+    right.appendChild(openA); right.appendChild(helpA);
+    var bellWrap = orig.querySelector("#spotfixBell"); if (bellWrap && bellWrap.parentNode) { right.appendChild(bellWrap.parentNode); bellWrap.parentNode.classList.add("sfbell"); }
+    if (lang) { lang.classList.add("sflang"); right.appendChild(lang); lang.addEventListener("click", function () { setTimeout(paint, 40); }); }
+    right.appendChild(signA); right.appendChild(acct);
+    row.appendChild(brand); row.appendChild(mb); row.appendChild(nav); row.appendChild(right);
+    bar = el("div", "sfcrumbs"); ol = el("ol"); acts = el("div", "sfacts");
+    var navc = el("nav"); navc.setAttribute("aria-label", "Breadcrumb"); navc.appendChild(ol);
+    var h1 = orig.querySelector("h1"); if (h1) { h1.classList.add("sfsr"); bar.appendChild(h1); }
+    bar.appendChild(navc); bar.appendChild(acts);
+    // page actions that are not links to other pages
+    Array.prototype.slice.call(orig.children).forEach(function (c) {
+      if (c === h1 || c.id === "who" || c.classList.contains("who") || c.id === "out" || c.id === "spotfixOut" || c.id === "back" || c.id === "site") return;
+      if (c.tagName === "A" && c.getAttribute("href")) return;
+      if (c.tagName === "SPAN" && !c.children.length) return;
+      acts.appendChild(c);
+    });
+    hd.appendChild(row); hd.appendChild(bar); hd.appendChild(orig);
+    new MutationObserver(function (ms) { ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, rehome); }); }).observe(hd, { childList: true });
+    // menus open and close
+    mb.onclick = function () { var o = !hd.classList.contains("sfmenu"); hd.classList.toggle("sfmenu", o); mb.setAttribute("aria-expanded", String(o)); };
+    ab.onclick = function (e) { e.stopPropagation(); am.hidden = !am.hidden; ab.setAttribute("aria-expanded", String(!am.hidden)); };
+    document.addEventListener("click", function (e) { if (!acct.contains(e.target)) { am.hidden = true; ab.setAttribute("aria-expanded", "false"); } if (!row.contains(e.target)) { hd.classList.remove("sfmenu"); mb.setAttribute("aria-expanded", "false"); } setTimeout(crumbs, 80); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { am.hidden = true; ab.setAttribute("aria-expanded", "false"); hd.classList.remove("sfmenu"); mb.setAttribute("aria-expanded", "false"); } });
+    window.addEventListener("hashchange", crumbs);
+    var sideTabs = document.getElementById("side"); if (sideTabs) new MutationObserver(crumbs).observe(sideTabs, { attributes: true, subtree: true, attributeFilter: ["aria-selected"] });
+    ["site", "title", "back", "top"].forEach(function (id) { var n = document.getElementById(id); if (n) new MutationObserver(function () { setTimeout(crumbs, 30); }).observe(n, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] }); });
+    function size() { document.documentElement.style.setProperty("--sfh", hd.offsetHeight + "px"); }
+    window.addEventListener("resize", size); setTimeout(size, 0); setTimeout(size, 600);
+    paint();
+    fetch(P + "/api/me").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { me = j; known = true; paint(); size(); }).catch(function () { known = true; paint(); });
+  }
+  function paint() {
+    if (!hd) return;
+    var path = location.pathname.replace(/\/+$/, "");
+    nav.textContent = "";
+    if (me) NAV.forEach(function (n) {
+      if (n[5] && !isAdmin()) return;
+      var a = el("a", "", L(n[2], n[3])); a.href = P + n[1]; if (n[4].test(path)) a.setAttribute("aria-current", "page"); nav.appendChild(a);
+    });
+    nav.setAttribute("aria-label", L("Main", "القائمة الرئيسية"));
+    mb.querySelector("span").textContent = L("Menu", "القائمة"); mb.hidden = !me;
+    openA.hidden = !me; openA.querySelector("span").textContent = L("Open Site", "فتح الموقع"); openA.title = L("Open the website under test with the Spotfix toolbar", "فتح الموقع الخاضع للاختبار مع شريط Spotfix");
+    helpA.title = L("Help: how Spotfix works", "المساعدة: كيف تعمل المنصة"); helpA.setAttribute("aria-label", helpA.title);
+    signA.hidden = !known || !!me; signA.textContent = L("Sign In", "تسجيل الدخول");
+    acct.hidden = !me;
+    if (me && me.user) {
+      var nm = me.user.display_name || me.user.username || "", ini = nm.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase() || "?";
+      acct.querySelector(".sfav").textContent = ini; acct.querySelector(".sfan").textContent = nm;
+      acct.querySelector(".sfab").setAttribute("aria-label", L("Account: ", "الحساب: ") + nm);
+      var role = { admin: L("Administrator", "مدير"), developer: L("Developer", "مطوّر"), tester: L("Tester", "مختبر") }[me.user.role] || me.user.role || "";
+      am.textContent = "";
+      var mh = el("div", "sfmh"); mh.appendChild(el("b", "", nm)); mh.appendChild(el("span", "", role + (me.org && me.org.name ? " · " + me.org.name : ""))); am.appendChild(mh);
+      var items = [[L("My Details", "بياناتي"), P + "/profile"], [L("How Spotfix Works", "كيف تعمل المنصة"), P + "/guide"]];
+      if (me.platform) items.push([L("Organizations", "الجهات"), P + "/platform"]);
+      items.forEach(function (it) { var a = el("a", "", it[0]); a.href = it[1]; a.setAttribute("role", "menuitem"); am.appendChild(a); });
+      var out = el("button", "sfout", L("Sign Out", "تسجيل الخروج")); out.type = "button"; out.setAttribute("role", "menuitem");
+      out.onclick = function () { fetch(P + "/api/logout", { method: "POST" }).then(function () { location.href = P + "/login"; }); };
+      am.appendChild(out);
+    }
+    crumbs();
+  }
+  function crumbs() {
+    if (!ol) return;
+    var path = location.pathname.replace(/\/+$/, ""), seg = path.split("/")[2] || "home", list = [];
+    var first = me ? { t: L("Home", "الرئيسية"), href: P + "/home", home: 1 } : { t: L("Sign In", "تسجيل الدخول"), href: P + "/login" };
+    if (seg === "home") list.push({ t: first.t, home: 1 });
+    else {
+      list.push(first);
+      if (seg === "ws") { list.push({ t: navLabel("workshops"), href: P + "/workshops" }); var wn = document.querySelector("#top h2, #top h1, #top .ttl"); list.push({ t: wn && wn.textContent.trim() ? wn.textContent.trim() : L("Workshop", "ورشة العمل") }); }
+      else if (seg === "report") { list.push({ t: navLabel("agents"), href: P + "/agents" }); var id = (path.match(/\/run\/(\d+)/) || [])[1], site = document.getElementById("site"); if (site && site.textContent.trim() && !/Loading|…/.test(site.textContent)) list.push({ t: site.textContent.trim() }); list.push({ t: L("Run", "الجولة") + " #" + (id || "") }); }
+      else if (seg === "agents") { var m = location.hash.match(/run=(\d+)/); if (m) { list.push({ t: navLabel("agents"), href: P + "/agents" }); list.push({ t: L("Run", "الجولة") + " #" + m[1] }); } else list.push({ t: navLabel("agents") }); }
+      else if (seg === "admin") { var tab = document.querySelector('#side [role=tab][aria-selected=true]'); list.push({ t: navLabel("admin"), href: tab ? P + "/admin" : null }); if (tab) list.push({ t: tab.textContent.trim() }); }
+      else if (seg === "files") { var back = document.getElementById("back"), ttl = document.getElementById("title"); if (back && !back.hidden && ttl && ttl.textContent.trim()) { list.push({ t: navLabel("files"), click: back }); list.push({ t: ttl.textContent.trim() }); } else list.push({ t: navLabel("files") }); }
+      else if (navLabel(seg)) list.push({ t: navLabel(seg) });
+      else if (OTHER[seg]) list.push({ t: L(OTHER[seg][0], OTHER[seg][1]) });
+    }
+    var key = JSON.stringify(list.map(function (c) { return [c.t, c.href || "", !!c.click]; })) + ar();
+    if (ol.getAttribute("data-k") === key) return; ol.setAttribute("data-k", key);
+    ol.textContent = "";
+    list.forEach(function (c, i) {
+      var li = el("li"), last = i === list.length - 1;
+      if (i) li.insertAdjacentHTML("beforeend", ICON.sep);
+      if (last) { var s = el("span", "sfcur", c.t); s.setAttribute("aria-current", "page"); if (c.home) s.insertAdjacentHTML("afterbegin", ICON.home); li.appendChild(s); }
+      else if (c.click) { var b = el("button", "sfcl", c.t); b.type = "button"; b.onclick = function () { c.click.click(); }; li.appendChild(b); }
+      else if (c.href) { var a = el("a", "", c.t); a.href = c.href; if (c.home) a.insertAdjacentHTML("afterbegin", ICON.home); li.appendChild(a); }
+      else li.appendChild(el("span", "sfmid", c.t));
+      ol.appendChild(li);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
+})();
