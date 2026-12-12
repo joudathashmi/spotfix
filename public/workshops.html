@@ -62,7 +62,7 @@ var L={en:{draft:"Draft",live:"Live",closed:"Ended",pages:"{n} pages",tables:"{n
  ph_brief:"Brief",ph_review:"Review And Data",ph_design:"Co-Design",ph_vote:"Present And Vote",ph_signoff:"Sign Off",ph_summary:"Results",
  basics:"Basics",name:"Name",site:"Website",votes:"Votes per person, per page",save:"Save",saved:"Saved",
  pagesH:"Pages, In Order",ptitle:"Title",path:"Path, for example /sectors",purpose:"What the page is for and the one action it must drive",add:"Add",up:"↑",down:"↓",del:"Remove",
- tablesH:"Tables",tname:"Table name",persona:"Investor persona",
+ tablesH:"Tables",tname:"Table name",persona:"Persona",
  peopleH:"People",noPeople:"Nobody is seated yet. People can also seat themselves from the participant link.",search:"Search people",seat:"Seat Selected",noTable:"No table",
  r_participant:"Participant",r_leader:"Leader",r_owner:"Data Owner",
  figsH:"Figures To Check",figsHelp:"One per line: Label | Value | Source. You can paste straight from a spreadsheet.",figPage:"Page",addFigs:"Add Figures",noFigs:"No figures for this page yet.",
@@ -75,7 +75,7 @@ var L={en:{draft:"Draft",live:"Live",closed:"Ended",pages:"{n} pages",tables:"{n
  ph_brief:"التعريف",ph_review:"المراجعة والبيانات",ph_design:"التصميم المشترك",ph_vote:"العرض والتصويت",ph_signoff:"الاعتماد",ph_summary:"النتائج",
  basics:"الأساسيات",name:"الاسم",site:"الموقع",votes:"الأصوات لكل شخص في كل صفحة",save:"حفظ",saved:"تم الحفظ",
  pagesH:"الصفحات بالترتيب",ptitle:"العنوان",path:"المسار، مثل /sectors",purpose:"الغرض من الصفحة والإجراء الأهم فيها",add:"إضافة",up:"↑",down:"↓",del:"حذف",
- tablesH:"الطاولات",tname:"اسم الطاولة",persona:"شخصية المستثمر",
+ tablesH:"الطاولات",tname:"اسم الطاولة",persona:"الشخصية",
  peopleH:"المشاركون",noPeople:"لم يُحدد أحد بعد. يمكن للمشاركين اختيار طاولاتهم من رابط المشاركين.",search:"بحث",seat:"تحديد المختارين",noTable:"بلا طاولة",
  r_participant:"مشارك",r_leader:"قائد",r_owner:"مالك البيانات",
  figsH:"الأرقام المطلوب التحقق منها",figsHelp:"سطر لكل رقم: الوصف | القيمة | المصدر. يمكن اللصق من جدول مباشرة.",figPage:"الصفحة",addFigs:"إضافة الأرقام",noFigs:"لا أرقام لهذه الصفحة بعد.",
@@ -158,7 +158,7 @@ function paintDetail(){var d=$("detail"),w=D.workshop;d.textContent="";
 
 function paintNew(){cur=null;paintList();var d=$("detail");d.textContent="";var c=el("div",{cls:"card"},[el("h2",{text:t("newH")})]),m=msgEl();
  var nm=el("input",{type:"text",value:"Website Testing Day",dir:"auto",style:"width:100%"}),site=el("select",{style:"width:100%"}),vt=el("input",{type:"number",value:3,min:1,max:10,style:"width:80px"});
- var pa=el("textarea",{value:"Landing Page | /\nSector Microsite | /\nMarketplace | /\nSectors and Regions | /\nAtlas | /",dir:"auto"}),ta=el("textarea",{value:"Table A | European manufacturing CFO\nTable B | Chinese technology founder\nTable C | GCC family office\nTable D | US regional HQ lead\nTable E | Existing investor expanding",dir:"auto"});
+ var pa=el("textarea",{value:lang==="ar"?"الرئيسية | /\nالمنتجات | /products\nالأسعار | /pricing\nتواصل معنا | /contact":"Home | /\nProducts | /products\nPricing | /pricing\nContact | /contact",dir:"auto"}),ta=el("textarea",{value:lang==="ar"?"الطاولة 1 | زائر لأول مرة\nالطاولة 2 | عميل عائد\nالطاولة 3 | مستخدم على الهاتف":"Table 1 | First-time visitor\nTable 2 | Returning customer\nTable 3 | Phone user",dir:"auto"});
 
  fetch("/__review/api/sites").then(function(r){return r.json()}).then(function(j){(j.sites||[]).forEach(function(s){site.appendChild(el("option",{value:s.id,text:s.name+" ("+s.origin.replace(/^https?:\/\//,"")+")",selected:s.id===j.current}))})});
  var split=function(v){return v.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean).map(function(l){var p=l.split("|");return [p[0].trim(),(p.slice(1).join("|")||"").trim()]})};

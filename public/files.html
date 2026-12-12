@@ -110,7 +110,7 @@ ar:{title:"الملفات",back:"كل الملفات",site:"فتح الموقع"
  area:"المنطقة المحددة",cell:"الخلية",line:"السطر",now:"القيمة الحالية",newV:"القيمة الصحيحة",comment:"التعليق",commentPh:"اشرح المشكلة أو اذكر مصدر الرقم الصحيح.",type:"النوع",sev:"الأهمية",save:"حفظ",cancel:"إلغاء",saving:"جارٍ الحفظ...",saved:"تم الحفظ برقم ",
  needComment:"اكتب تعليقاً قبل الحفظ.",needChange:"اكتب القيمة الصحيحة أو اكتب تعليقاً.",mine:"تعليقاتي وتصحيحاتي",everyone:"كل التعليقات والتصحيحات",noNotes:"لا يوجد شيء مسجل على هذا الملف بعد.",more:"عرض صفوف أكثر",showing:"المعروض {a} من {b} صفاً.",by:"بواسطة ",
  types:{content:"محتوى",data:"بيانات",design:"تصميم",functional:"وظيفي",translation:"ترجمة",other:"أخرى"},sevs:{low:"منخفضة",medium:"متوسطة",high:"عالية",critical:"حرجة"},
- st:{new:"جديدة",confirmed:"مؤكدة",needs_clarification:"تحتاج توضيحاً",rejected:"مرفوضة",duplicate:"مكررة",sent_to_dev:"أرسلت للمطورين",fixed:"تم الإصلاح",retest_passed:"نجح إعادة الاختبار"},lang:"English"}};
+ st:{new:"جديدة",confirmed:"مؤكدة",needs_clarification:"تحتاج توضيحاً",rejected:"مرفوضة",duplicate:"مكررة",sent_to_dev:"أرسلت للمطورين",fixed:"تم الإصلاح",retest_passed:"نجحت إعادة الاختبار"},lang:"English"}};
 var lang="en";try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
 function t(k){return L[lang][k]}
 var me=null,files=[],cur=null,notes=[],sheet=0,shown=300,sel=null,pdfDoc=null,pdfFor=null,pdfPage=1,vidEl=null;
@@ -269,7 +269,7 @@ function paintPdf(then){var st=$("stage");st.textContent="";var bar=el("div",{cl
   bar.appendChild(el("button",{text:"‹ "+t("prev"),disabled:pdfPage<=1,onclick:function(){go(pdfPage-1)}}));bar.appendChild(pick);bar.appendChild(el("button",{text:t("next")+" ›",disabled:pdfPage>=n,onclick:function(){go(pdfPage+1)}}));
   bar.appendChild(el("span",{cls:"hint",text:" "+tf("pageOf",{a:pdfPage,b:n}),style:"align-self:center"}));
   return doc.getPage(pdfPage).then(function(page){var w0=page.getViewport({scale:1}).width,box=Math.max(320,st.clientWidth-40),scale=Math.min(2.5,box/w0),dpr=Math.min(2,window.devicePixelRatio||1);
-   var vp=page.getViewport({scale:scale*dpr}),cv=el("canvas",{});cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);cv.style.cssText="width:"+Math.floor(vp.width/dpr)+"px;height:"+Math.floor(vp.height/dpr)+"px;display:block;border:1px solid var(--line);background:#fff";
+   var vp=page.getViewport({scale:scale*dpr}),cv=el("canvas",{});cv.dir="ltr";cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);cv.style.cssText="width:"+Math.floor(vp.width/dpr)+"px;height:"+Math.floor(vp.height/dpr)+"px;display:block;border:1px solid var(--line);background:#fff";
    var wrap=el("div",{cls:"imgwrap"});wrap.appendChild(cv);msg.remove();st.appendChild(wrap);
    return page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise.then(function(){
     var mine=function(){var out=[];notes.forEach(function(x,i){if(((x.rect&&x.rect.page)||1)===pdfPage)out.push({n:x,i:i+1})});return out};

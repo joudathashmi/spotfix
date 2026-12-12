@@ -20,7 +20,7 @@
       signedOut: "انتهت الجلسة. سجل الدخول في تبويب جديد ثم اضغط حفظ.", lang: "English", shot: "لقطة الشاشة",
       types: { content: "محتوى", data: "بيانات", design: "تصميم", functional: "وظيفي", translation: "ترجمة", other: "أخرى" },
       sev: { low: "منخفضة", medium: "متوسطة", high: "عالية", critical: "حرجة" },
-      st: { new: "جديدة", confirmed: "مؤكدة", needs_clarification: "تحتاج توضيحاً", rejected: "مرفوضة", duplicate: "مكررة", sent_to_dev: "أرسلت للمطورين", fixed: "تم الإصلاح", retest_passed: "نجح إعادة الاختبار" } }
+      st: { new: "جديدة", confirmed: "مؤكدة", needs_clarification: "تحتاج توضيحاً", rejected: "مرفوضة", duplicate: "مكررة", sent_to_dev: "أرسلت للمطورين", fixed: "تم الإصلاح", retest_passed: "نجحت إعادة الاختبار" } }
   };
   var lang = "en"; try { lang = localStorage.getItem("__review_lang") || ((document.documentElement.lang || "").indexOf("ar") === 0 ? "ar" : "en"); } catch (e) {}
   function t(k) { return T[lang][k]; }
@@ -416,7 +416,7 @@
       var ld = el("span", { cls: "ld" }, [el("i"), el("i"), el("i")]); ui.appendChild(el("div", { cls: "hint" }, [ld, el("span", { text: t("capturing") })]));
     } else if (state === "form") {
       var msg = el("div", { cls: "msg" });
-      var now = el("div", { cls: "q", text: picked.text || "<" + picked.tag + ">" });
+      var now = el("div", { cls: "q", text: picked.text || "<" + picked.tag + ">" }); now.dir = "auto";
       var should = el("textarea", { value: draft.should, oninput: function () { draft.should = should.value; } }); should.style.minHeight = "52px";
       var comment = el("textarea", { value: draft.comment, placeholder: t("commentPh"), oninput: function () { draft.comment = comment.value; } });
       var save = el("button", { cls: "p", text: t("save") });

@@ -9,28 +9,29 @@
 <title>User Manual | Spotfix</title>
 <style>
 /* The Spotfix user manual: a reading layout in the Microsoft Learn pattern (topic tree, article, "In This Article"),
-   drawn in the Spotfix design language. English for now; an Arabic edition is not written yet. */
+   drawn in the Spotfix design language. Two editions, English and Arabic; the layout mirrors for Arabic. */
 *{box-sizing:border-box}
 body{margin:0}
 .mn{display:grid;grid-template-columns:272px minmax(0,1fr) 232px;gap:32px;max-width:1440px;margin:0 auto;padding:24px 28px 72px;align-items:start}
-.mn-side{position:sticky;top:calc(var(--sfh,102px) + 16px);max-height:calc(100vh - var(--sfh,102px) - 32px);overflow:auto;padding:2px 4px 16px 2px;scrollbar-width:thin}
+.mn-side{position:sticky;top:calc(var(--sfh,102px) + 16px);max-height:calc(100vh - var(--sfh,102px) - 32px);overflow:auto;padding:2px 0 16px;padding-inline:2px 4px;scrollbar-width:thin}
 .mn-search{position:relative;margin-bottom:14px}
-.mn-search svg{position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-html body .mn-search input{width:100%;height:40px;padding:0 40px 0 34px!important;border:1px solid var(--line-2);border-radius:var(--r);background:#fff;font-size:14px;color:var(--ink)}
-.mn-search kbd{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:600 11.5px/18px var(--font);min-width:20px;text-align:center;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;color:var(--muted);background:#F9FAFB}
+.mn-search svg{position:absolute;inset-inline-start:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+html body .mn-search input{width:100%;height:40px;padding-block:0!important;padding-inline:34px 40px!important;border:1px solid var(--line-2);border-radius:var(--r);background:#fff;font-size:14px;color:var(--ink)}
+.mn-search kbd{position:absolute;inset-inline-end:9px;top:50%;transform:translateY(-50%);font:600 11.5px/18px var(--font);min-width:20px;text-align:center;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;color:var(--muted);background:#F9FAFB}
 .mn-tree{display:grid;gap:2px}
 .mn-grp{margin-top:12px}
 .mn-grp:first-child{margin-top:0}
-.mn-gh{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;background:none;border-radius:var(--r);font:650 13.5px/1.3 var(--font);color:var(--ink);cursor:pointer;text-align:left}
+.mn-gh{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;background:none;border-radius:var(--r);font:650 13.5px/1.3 var(--font);color:var(--ink);cursor:pointer;text-align:start}
 .mn-gh:hover{background:#EEF0F3}
 .mn-gh svg{width:14px;height:14px;color:var(--muted);transition:transform .16s;flex:none}
 .mn-grp.shut .mn-gh svg{transform:rotate(-90deg)}
+.mn[dir=rtl] .mn-grp.shut .mn-gh svg{transform:rotate(90deg)}
 .mn-grp.shut ul{display:none}
-.mn-tree ul{list-style:none;margin:2px 0 0;padding:0 0 0 12px;border-left:1px solid var(--line);margin-left:16px}
+.mn-tree ul{list-style:none;margin:2px 0 0;margin-inline-start:16px;padding:0;padding-inline-start:12px;border-inline-start:1px solid var(--line)}
 .mn-tree li a{display:block;padding:6px 10px;border-radius:6px;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35;position:relative}
 .mn-tree li a:hover{background:#EEF0F3;color:var(--ink)}
 .mn-tree li a[aria-current=page]{background:var(--accent-soft);color:var(--accent-d);font-weight:600}
-.mn-tree li a[aria-current=page]::before{content:"";position:absolute;left:-13px;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--accent)}
+.mn-tree li a[aria-current=page]::before{content:"";position:absolute;inset-inline-start:-13px;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--accent)}
 .mn-res{display:grid;gap:4px}
 .mn-res p{margin:4px 2px 8px;color:var(--muted);font-size:13px}
 .mn-res a{display:block;padding:9px 10px;border-radius:var(--r);text-decoration:none;color:var(--ink);border:1px solid transparent}
@@ -44,7 +45,6 @@ html body .mn-search input{width:100%;height:40px;padding:0 40px 0 34px!importan
 html body .mn-bar button{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font:600 14px var(--font);color:var(--ink);cursor:pointer}
 .mn-bar svg{width:16px;height:16px}
 .mn-art{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:40px 48px 44px;box-shadow:var(--sh-1)}
-.mn-ar{margin:0 0 22px;padding:12px 14px;border-radius:var(--r);background:var(--accent-soft);color:var(--ink-2);font:15px/1.6 var(--font)}
 .mn-art .mn-kick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;color:var(--muted);font-size:13.5px}
 .mn-who{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:#F2F4F7;color:var(--ink-2);font-size:12.5px;font-weight:600}
 .mn-art h1{font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
@@ -56,18 +56,18 @@ html body .mn-bar button{display:inline-flex;align-items:center;gap:8px;height:3
 .mn-body h2{font-size:23px;line-height:1.3;margin:40px 0 12px;padding-top:4px;letter-spacing:-.015em}
 .mn-body h3{font-size:18px;line-height:1.35;margin:28px 0 8px}
 .mn-body p{margin:0 0 14px}
-.mn-body ul,.mn-body ol{margin:0 0 16px;padding-left:22px}
+.mn-body ul,.mn-body ol{margin:0 0 16px;padding-inline-start:22px}
 .mn-body li{margin:0 0 6px}
 .mn-body li::marker{color:var(--muted)}
 .mn-body b,.mn-body strong{color:var(--ink);font-weight:650}
 .mn-body a{color:var(--accent-d);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .mn-body kbd{display:inline-block;font:600 13px/20px var(--font);padding:0 6px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;background:#F9FAFB;color:var(--ink)}
-.mn-body code{font:13.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#F2F4F7;border-radius:4px;padding:1px 5px;color:var(--ink)}
+.mn-body code{font:13.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#F2F4F7;border-radius:4px;padding:1px 5px;color:var(--ink);direction:ltr;unicode-bidi:isolate}
 ol.mn-steps{list-style:none;counter-reset:st;padding:0;margin:0 0 20px}
-ol.mn-steps>li{counter-increment:st;position:relative;padding:2px 0 0 44px;margin:0 0 14px;min-height:30px}
-ol.mn-steps>li::before{content:counter(st);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent-d);font:700 14px/30px var(--font);text-align:center}
+ol.mn-steps>li{counter-increment:st;position:relative;padding:2px 0 0;padding-inline-start:44px;margin:0 0 14px;min-height:30px}
+ol.mn-steps>li::before{content:counter(st);position:absolute;inset-inline-start:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent-d);font:700 14px/30px var(--font);text-align:center}
 .mn-fig{margin:18px 0 26px;max-width:none}
-.mn-fig.w{margin-right:-1px}
+.mn-fig.w{margin-inline-end:-1px}
 html body .mn-zoom{display:block;width:100%;padding:0;margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#F9FAFB;cursor:zoom-in;box-shadow:var(--sh-2);line-height:0}
 .mn-fig.nat .mn-zoom{width:auto;max-width:100%;display:inline-block}
 .mn-fig img{width:100%;height:auto;display:block}
@@ -76,8 +76,8 @@ html body .mn-zoom{display:block;width:100%;padding:0;margin:0;border:1px solid 
 .mn-pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0 26px;max-width:640px}
 .mn-pair .mn-fig{margin:0}
 .mn-key{list-style:none;padding:0;margin:-8px 0 22px;display:grid;gap:8px}
-.mn-key li{position:relative;padding-left:36px;margin:0;line-height:1.55}
-.mn-key li::before{content:attr(data-n);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:#FF4F1A;color:#fff;font:700 12.5px/24px var(--font);text-align:center}
+.mn-key li{position:relative;padding-inline-start:36px;margin:0;line-height:1.55}
+.mn-key li::before{content:attr(data-n);position:absolute;inset-inline-start:0;top:1px;width:24px;height:24px;border-radius:50%;background:#FF4F1A;color:#fff;font:700 12.5px/24px var(--font);text-align:center}
 .mn-note{display:grid;grid-template-columns:20px 1fr;gap:4px 12px;margin:18px 0 22px;padding:14px 16px;border-radius:10px;border:1px solid;font-size:15px;line-height:1.6}
 .mn-note svg{width:20px;height:20px;margin-top:2px}
 .mn-note b.k{display:block;font-weight:700;margin-bottom:2px}
@@ -87,7 +87,7 @@ html body .mn-zoom{display:block;width:100%;padding:0;margin:0;border:1px solid 
 .mn-note.important{background:var(--amber-soft);border-color:#FEDF89;color:#5A2A06}.mn-note.important svg,.mn-note.important b.k{color:var(--amber)}
 .mn-note.caution{background:var(--red-soft);border-color:#FECDCA;color:#6B1B14}.mn-note.caution svg,.mn-note.caution b.k{color:var(--red)}
 .mn-tbl{width:100%;margin:6px 0 22px;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
-html body .mn-tbl th{text-align:left;padding:10px 14px;font-size:13px!important}
+html body .mn-tbl th{text-align:start;padding:10px 14px;font-size:13px!important}
 html body .mn-tbl td{padding:11px 14px;vertical-align:top;line-height:1.55}
 html body .mn-tbl tr:last-child td{border-bottom:0!important}
 .mn-tbl td:first-child{white-space:nowrap;color:var(--ink);font-weight:600}
@@ -108,26 +108,31 @@ html body .mn-tbl tr:last-child td{border-bottom:0!important}
 .mn-pager a:hover{border-color:var(--accent)}
 .mn-pager a small{display:block;color:var(--muted);font-size:13px;margin-bottom:2px}
 .mn-pager a b{font-size:15px}
-.mn-pager a.nx{text-align:right;grid-column:2}
+.mn-pager a.nx{text-align:end;grid-column:2}
 .mn-toc{position:sticky;top:calc(var(--sfh,102px) + 16px);max-height:calc(100vh - var(--sfh,102px) - 32px);overflow:auto;padding-top:6px}
 .mn-toc h2{font-size:13.5px;margin:0 0 10px;color:var(--ink)}
-.mn-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line)}
-.mn-toc a{display:block;padding:5px 0 5px 14px;margin-left:-1px;border-left:2px solid transparent;color:var(--muted);text-decoration:none;font-size:13.5px;line-height:1.4}
+.mn-toc ol{list-style:none;margin:0;padding:0;border-inline-start:1px solid var(--line)}
+.mn-toc a{display:block;padding-block:5px;padding-inline:14px 0;margin-inline-start:-1px;border-inline-start:2px solid transparent;color:var(--muted);text-decoration:none;font-size:13.5px;line-height:1.4}
 .mn-toc a:hover{color:var(--ink)}
-.mn-toc a.on{color:var(--accent-d);border-left-color:var(--accent);font-weight:600}
+.mn-toc a.on{color:var(--accent-d);border-inline-start-color:var(--accent);font-weight:600}
 .mn-intoc{display:none;margin:0 0 24px;border:1px solid var(--line);border-radius:10px;background:#FCFCFD}
 .mn-intoc summary{padding:11px 14px;font-weight:650;color:var(--ink);cursor:pointer}
-.mn-intoc ol{margin:0;padding:0 14px 12px 34px}
+.mn-intoc ol{margin:0;padding:0 0 12px;padding-inline:34px 14px}
 .mn-intoc li{margin:4px 0}
 .mn-lb{position:fixed;inset:0;z-index:100;background:rgba(7,10,19,.86);display:grid;place-items:center;padding:56px 24px 24px}
 .mn-lb[hidden]{display:none!important}
 .mn-lb img{max-width:100%;max-height:calc(100vh - 110px);border-radius:10px;box-shadow:0 30px 80px rgba(0,0,0,.5);background:#fff}
 .mn-lb p{color:#E6EBFF;font:15px/1.5 var(--font);margin:12px 0 0;text-align:center;max-width:90ch}
-html body .mn-lb button{position:fixed;top:14px;right:16px;height:38px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:600 14px var(--font);cursor:pointer}
+html body .mn-lb button{position:fixed;top:14px;inset-inline-end:16px;height:38px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:600 14px var(--font);cursor:pointer}
 .mn-scrim{display:none}
+.mn:lang(ar) .mn-art h1,.mn:lang(ar) .mn-body h2,.mn:lang(ar) .mn-body h3{letter-spacing:0}
+.mn:lang(ar) .mn-body{line-height:1.85}
+.mn:lang(ar) .mn-art .mn-sum{line-height:1.75}
+.mn:lang(ar) .mn-note{line-height:1.75}
 @media (max-width:1180px){.mn{grid-template-columns:256px minmax(0,1fr);gap:24px}.mn-toc{display:none}.mn-intoc{display:block}}
 @media (max-width:900px){.mn{grid-template-columns:minmax(0,1fr);padding:16px 14px 56px}.mn-bar{display:flex}
-  .mn-side{position:fixed;z-index:60;top:0;bottom:0;left:0;width:min(340px,88vw);max-height:none;background:var(--bg);padding:18px 16px;box-shadow:var(--sh-3);transform:translateX(-102%);transition:transform .2s;visibility:hidden}
+  .mn-side{position:fixed;z-index:60;top:0;bottom:0;inset-inline-start:0;width:min(340px,88vw);max-height:none;background:var(--bg);padding:18px 16px;box-shadow:var(--sh-3);transform:translateX(-102%);transition:transform .2s;visibility:hidden}
+  .mn[dir=rtl]:not(.open) .mn-side{transform:translateX(102%)}
   .mn.open .mn-side{transform:none;visibility:visible}.mn.open .mn-scrim{display:block;position:fixed;inset:0;z-index:55;background:rgba(16,24,40,.4)}
   .mn-art{padding:26px 20px 30px}.mn-art h1{font-size:28px}.mn-art .mn-sum{font-size:17px}}
 @media (max-width:560px){.mn-pair{grid-template-columns:1fr}.mn-pager{grid-template-columns:1fr}.mn-pager a.nx{grid-column:1}.mn-tbl td:first-child{white-space:normal}}
@@ -150,39 +155,40 @@ html body .mn-lb button{position:fixed;top:14px;right:16px;height:38px;padding:0
     <div class="mn-tree" id="tree"></div>
   </nav>
   <div class="mn-scrim" id="scrim"></div>
-  <main class="mn-main" id="main" lang="en" dir="ltr">
-    <div class="mn-bar"><button type="button" id="openSide" aria-controls="mnSide" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Contents And Search</button></div>
+  <main class="mn-main" id="main">
+    <div class="mn-bar"><button type="button" id="openSide" aria-controls="mnSide" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span id="barT">Contents And Search</span></button></div>
     <article class="mn-art" id="art" aria-live="off"></article>
     <nav class="mn-pager" id="pager" aria-label="Previous and next article"></nav>
   </main>
-  <aside class="mn-toc" aria-labelledby="tocH" lang="en" dir="ltr"><h2 id="tocH">In This Article</h2><ol id="toc"></ol></aside>
+  <aside class="mn-toc" aria-labelledby="tocH"><h2 id="tocH">In This Article</h2><ol id="toc"></ol></aside>
 </div>
 <div class="mn-lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Screenshot"><button type="button" id="lbClose">Close</button><div><img id="lbImg" alt=""><p id="lbCap"></p></div></div>
 <script>
 (function () {
 "use strict";
 var M = "/__review/media/";
-var UPDATED = "12 December 2026";
+var CUR = "en"; // the edition the building blocks below are writing
 var SZ = {};
-SZ = {"man-activity":[1600,1000],"man-admin-tasks":[1600,1000],"man-agents":[1600,1356],"man-alerts":[850,700],"man-board":[1600,1000],"man-coverage":[1600,1000],"man-dash":[1600,1000],"man-devwork":[1600,1000],"man-draw":[1600,1000],"man-file-image":[1600,1000],"man-file-pdf":[1600,1000],"man-file-table":[1600,1000],"man-file-video":[1600,1000],"man-files":[1600,711],"man-form":[1600,1000],"man-header-menu":[1600,367],"man-header-tools":[1000,500],"man-home":[1600,1111],"man-issues":[1600,1000],"man-join":[710,1166],"man-messaging":[1600,1000],"man-mywork":[1600,1000],"man-orgs":[1600,844],"man-people":[1600,1000],"man-phone-bar":[780,1688],"man-phone-form":[780,1688],"man-phone-menu":[780,1688],"man-pick":[1600,844],"man-pins":[1600,1000],"man-profile":[1600,1000],"man-report":[1600,1000],"man-retest":[1600,1000],"man-room":[1600,1000],"man-rules":[1600,1000],"man-run":[1600,1222],"man-saved":[304,115],"man-settings":[1600,1333],"man-signin":[1600,1000],"man-sites":[1600,1000],"man-superbot":[818,1335],"man-taskdata":[1600,1000],"man-tasks":[1600,1000],"man-toolbar":[1308,170],"man-tour":[1104,288],"man-workshops":[1600,1000],"man-ws":[1600,1000]};
+SZ = {"man-activity":[1600,1000],"man-activity-ar":[1600,1000],"man-admin-tasks":[1600,1000],"man-admin-tasks-ar":[1600,1000],"man-agents":[1600,1356],"man-alerts":[850,700],"man-alerts-ar":[850,700],"man-board":[1600,1000],"man-board-ar":[1600,1000],"man-coverage":[1600,1000],"man-coverage-ar":[1600,1000],"man-dash":[1600,1000],"man-dash-ar":[1600,1000],"man-devwork":[1600,1000],"man-devwork-ar":[1600,1000],"man-draw":[1600,1000],"man-draw-ar":[1600,1000],"man-file-image":[1600,1000],"man-file-image-ar":[1600,1000],"man-file-pdf":[1600,1000],"man-file-pdf-ar":[1600,1000],"man-file-table":[1600,1000],"man-file-table-ar":[1600,1000],"man-file-video":[1600,1000],"man-file-video-ar":[1600,1000],"man-files":[1600,711],"man-files-ar":[1600,711],"man-form":[1600,1000],"man-form-ar":[1600,1000],"man-header-menu":[1600,367],"man-header-menu-ar":[1600,367],"man-header-tools":[1000,500],"man-header-tools-ar":[1000,500],"man-home":[1600,1111],"man-home-ar":[1600,1111],"man-issues":[1600,1000],"man-issues-ar":[1600,1000],"man-join":[710,1166],"man-join-ar":[710,1116],"man-messaging":[1600,1000],"man-messaging-ar":[1600,1000],"man-mywork":[1600,1000],"man-mywork-ar":[1600,1000],"man-orgs":[1600,844],"man-people":[1600,1000],"man-people-ar":[1600,1000],"man-phone-bar":[780,1688],"man-phone-bar-ar":[780,1688],"man-phone-form":[780,1688],"man-phone-form-ar":[780,1688],"man-phone-menu":[780,1688],"man-phone-menu-ar":[780,1688],"man-pick":[1600,844],"man-pick-ar":[1600,844],"man-pins":[1600,1000],"man-pins-ar":[1600,1000],"man-profile":[1600,1000],"man-profile-ar":[1600,1000],"man-report":[1600,1000],"man-retest":[1600,1000],"man-retest-ar":[1600,1000],"man-room":[1600,1000],"man-room-ar":[1600,1000],"man-rules":[1600,1000],"man-run":[1600,1222],"man-saved":[304,115],"man-saved-ar":[334,115],"man-settings":[1600,1333],"man-settings-ar":[1600,1333],"man-signin":[1600,1000],"man-signin-ar":[1600,1000],"man-sites":[1600,1000],"man-sites-ar":[1600,1000],"man-superbot":[818,1335],"man-taskdata":[1600,1000],"man-taskdata-ar":[1600,1000],"man-tasks":[1600,1000],"man-tasks-ar":[1600,1000],"man-toolbar":[1308,170],"man-toolbar-ar":[1383,170],"man-tour":[1104,288],"man-tour-ar":[1168,288],"man-workshops":[1600,1000],"man-workshops-ar":[1600,1000],"man-ws":[1600,1000],"man-ws-ar":[1600,1000]};
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 // ----- building blocks for articles -----
-function F(name, caption, opt) { opt = opt || {}; var s = SZ[name] || [1600, 1000];
-  return '<figure class="mn-fig' + (opt.nat ? " nat" : "") + '"><button type="button" class="mn-zoom" data-src="' + M + name + '.jpg" data-cap="' + esc(caption) + '" aria-label="Enlarge: ' + esc(opt.alt || caption) + '">'
+function F(name, caption, opt) { opt = opt || {}; if (CUR === "ar" && SZ[name + "-ar"]) name += "-ar"; var s = SZ[name] || [1600, 1000];
+  return '<figure class="mn-fig' + (opt.nat ? " nat" : "") + '"><button type="button" class="mn-zoom" data-src="' + M + name + '.jpg" data-cap="' + esc(caption) + '" aria-label="' + (CUR === "ar" ? "تكبير: " : "Enlarge: ") + esc(opt.alt || caption) + '">'
     + '<img src="' + M + name + '.jpg" alt="' + esc(opt.alt || caption) + '" width="' + s[0] + '" height="' + s[1] + '" loading="lazy" decoding="async"' + (opt.nat ? ' style="width:' + Math.round(s[0] / (opt.nat === true ? 2 : opt.nat)) + 'px"' : "") + '></button>'
     + '<figcaption>' + caption + '</figcaption></figure>'; }
 function KEY(items) { return '<ol class="mn-key">' + items.map(function (t, i) { return '<li data-n="' + (i + 1) + '">' + t + '</li>'; }).join("") + '</ol>'; }
 var ICON = { note: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>', important: '<path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/>', caution: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>' };
-var NAME = { note: "Note", tip: "Tip", important: "Important", caution: "Caution" };
-function N(kind, html) { return '<div class="mn-note ' + kind + '" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[kind] + '</svg><div><b class="k">' + NAME[kind] + '</b><p>' + html + '</p></div></div>'; }
+var NAME = { en: { note: "Note", tip: "Tip", important: "Important", caution: "Caution" }, ar: { note: "ملاحظة", tip: "تلميح", important: "مهم", caution: "تحذير" } };
+function N(kind, html) { return '<div class="mn-note ' + kind + '" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[kind] + '</svg><div><b class="k">' + NAME[CUR][kind] + '</b><p>' + html + '</p></div></div>'; }
 function S(items) { return '<ol class="mn-steps">' + items.map(function (t) { return '<li>' + t + '</li>'; }).join("") + '</ol>'; }
 function T(head, rows) { return '<table class="mn-tbl"><thead><tr>' + head.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join("") + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join("") + '</tr>'; }).join("") + '</tbody></table>'; }
 function A(slug, text) { return '<a href="#' + slug + '">' + text + '</a>'; }
 function K(k) { return '<kbd>' + k + '</kbd>'; }
-function FLOW(items) { return '<ol class="mn-flow" aria-label="The usual path of an issue">' + items.map(function (t, i) { return (i ? '<li class="ar" aria-hidden="true">→</li>' : "") + '<li>' + t + '</li>'; }).join("") + '</ol>'; }
+function FLOW(items) { var ar = CUR === "ar"; return '<ol class="mn-flow" aria-label="' + (ar ? "المسار المعتاد للملاحظة" : "The usual path of an issue") + '">' + items.map(function (t, i) { return (i ? '<li class="ar" aria-hidden="true">' + (ar ? "←" : "→") + '</li>' : "") + '<li>' + t + '</li>'; }).join("") + '</ol>'; }
 function PAIR(a, b) { return '<div class="mn-pair">' + a + b + '</div>'; }
+function I(s) { return '<bdi>' + s + '</bdi>'; } // keeps a Latin phrase with brackets readable inside Arabic
 
-var ARTS = [
+var ARTS_EN = [
 // ===================== GET STARTED =====================
 { slug: "overview", keys: "introduction start roles", group: "Get Started", title: "What Is Spotfix", who: ["Everyone"], min: 4,
   short: "One place to test websites and files, report problems with a screenshot, and follow each one until it is fixed.",
@@ -644,13 +650,508 @@ ${T(["Severity", "Meaning"], [["Critical", "Blocks a main task, or harms trust."
   next: ["overview", "report-an-issue"] },
 ];
 
+// ===================== ARABIC EDITION =====================
+CUR = "ar";
+var ARTS_AR = [
+// ===================== البدء =====================
+{ slug: "overview", keys: "مقدمة بداية أدوار تعريف introduction start roles", group: "البدء", title: "تعرّف على Spotfix", who: ["الجميع"], min: 4,
+  short: "مكان واحد لاختبار المواقع والملفات، وتسجيل المشكلات مع لقطة شاشة، ومتابعة كل منها حتى تُصلح.",
+  sum: "Spotfix مكان واحد لاختبار المواقع والملفات، تسجّل فيه ما هو خاطئ مع لقطة شاشة، وتتابع كل ملاحظة حتى تُصلح ويُتحقق من إصلاحها.",
+  body: `<figure class="mn-video"><video controls preload="none" playsinline poster="/__review/media/spotfix-walkthrough.jpg" width="1920" height="1080" aria-label="فيديو جولة في Spotfix مدته 74 ثانية، والنصوص مكتوبة داخله"><source src="/__review/media/spotfix-walkthrough.mp4" type="video/mp4"></video><figcaption>جولة مصورة مدتها 74 ثانية: تسجيل ملاحظة، ثم مراجعتها وإصلاحها والتحقق من الإصلاح، ثم الوكلاء الآليون وسوبر بوت ومراجعة الملفات. النصوص المكتوبة داخل الفيديو بالإنجليزية، ولا يوجد صوت.</figcaption></figure>
+<p>تفتح Spotfix الموقع الذي تختبره وفوقه شريط صغير. تشير إلى أي شيء خاطئ فيصبح ملاحظة، معها لقطة شاشة وعنوان الصفحة والتفاصيل التقنية التي يحتاجها المطوّر. يعمل المختبرون والمطورون والمديرون من القائمة نفسها، من أول بلاغ حتى التحقق الأخير.</p>
+<h2>ابدأ من هنا</h2>
+<div class="mn-cards">
+<a href="#sign-in"><b>الانضمام وتسجيل الدخول</b><span>افتح دعوتك، واملأ بياناتك، واختر كلمة مرور.</span></a>
+<a href="#report-an-issue"><b>تسجيل ملاحظة</b><span>أشر إلى مشكلة في موقع، واشرحها، ثم احفظ.</span></a>
+<a href="#review-files"><b>مراجعة ملف</b><span>علّق على الصور وملفات PDF والفيديو، أو صحّح جدول بيانات.</span></a>
+<a href="#agents"><b>دع الوكلاء الآليين يختبرون</b><span>سبعة وكلاء يختبرون كل حجم شاشة وباللغتين من تلقاء أنفسهم.</span></a>
+<a href="#triage"><b>استخدام لوحة الإدارة</b><span>راجع كل ملاحظة، وأسندها، وتابعها حتى النهاية.</span></a>
+<a href="#faq"><b>أسئلة وحلول</b><span>إجابات سريعة عندما لا يعمل شيء كما تتوقع.</span></a>
+</div>
+<h2>الصفحة الرئيسية</h2>
+<p>بعد تسجيل الدخول تعرض <b>الرئيسية</b> أرقامك وأهم ما يمكنك فعله.</p>
+${F("man-home", "الرئيسية كما يراها المدير. يرى المختبرون الصفحة نفسها دون بطاقات المدير.")}
+${KEY(["القائمة الرئيسية، وهي نفسها في كل صفحة.", "أرقامك: الملاحظات المفتوحة، والجديدة بانتظار المراجعة، والأشخاص الذين لديهم صلاحية، والملفات قيد المراجعة.", "<b>ابدأ الاختبار</b> يفتح الموقع وفوقه شريط الاختبار.", "<b>تغيير الموقع</b> لاختيار موقع آخر للاختبار.", "<b>مراجعة ملف</b> يفتح الملفات.", "<b>لوحة الإدارة</b>، للمديرين.", "<b>الوكلاء الآليون</b>، للمديرين."])}
+<h2>من يفعل ماذا</h2>
+${T(["الدور", "ما يفعله في Spotfix"], [
+ ["مختبر", "يسجّل الملاحظات على المواقع والملفات، ويتابعها في عملي، وينجز المهام، ويتحقق من الإصلاحات."],
+ ["مطوّر", "يستلم الملاحظات، وينقلها إلى قيد العمل ثم إلى تم الإصلاح مع لقطة للإصلاح، ويطرح سؤالاً عندما يكون شيء غير واضح."],
+ ["مدير", "يراجع كل ملاحظة، ويسند العمل، ويعطي المهام، ويشغّل الوكلاء الآليين وسوبر بوت، ويدير الأشخاص والمواقع والإعدادات."],
+ ["مالك المنصة", "ينشئ الجهات. كل جهة مساحة مستقلة لها أشخاصها ومواقعها وملاحظاتها."]])}
+<h2>كيف تتنقل الملاحظة</h2>
+<p>تسلك أغلب الملاحظات هذا المسار. ويُسجَّل كل تغيير مع اسم الشخص والوقت.</p>
+${FLOW(["جديدة", "مؤكدة", "أرسلت للمطورين", "قيد العمل", "تم الإصلاح", "نجحت إعادة الاختبار"])}
+<p>ويمكن للمدير أيضاً أن يجعل حالة الملاحظة <b>تحتاج توضيحاً</b> أو <b>مرفوضة</b> أو <b>مكررة</b>. القائمة الكاملة في ${A("statuses", "حالات الملاحظات وأنواعها وأولوياتها")}.</p>
+${N("tip", "تفضّل ملخصاً مصوراً في صفحة واحدة؟ افتح <a href=\"/__review/guide\">كيف تعمل المنصة</a>.")}`,
+  next: ["sign-in", "find-your-way", "report-an-issue"] },
 
-var GROUPS = []; ARTS.forEach(function (a) { if (GROUPS.indexOf(a.group) < 0) GROUPS.push(a.group); });
-var BY = {}; ARTS.forEach(function (a, i) { a.i = i; BY[a.slug] = a; a.text = a.body.replace(/<figcaption>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(); });
+{ slug: "sign-in", keys: "كلمة المرور دخول دعوة انضمام استعادة حساب password login invite join reset account", group: "البدء", title: "الانضمام وتسجيل الدخول", who: ["الجميع"], min: 3,
+  short: "اقبل الدعوة، واختر كلمة المرور، وسجّل الدخول، واستعد كلمة مرور منسية.",
+  sum: "الدخول إلى Spotfix بالدعوة فقط. يرسل لك المدير رابط دعوة شخصياً أو رابط انضمام مشتركاً.",
+  body: `<h2>الانضمام برابط</h2>
+${S(["افتح الرابط الذي أرسله لك المدير.", "املأ بياناتك: الاسم الكامل، والبريد الإلكتروني، والوزارة أو الجهة، والإدارة، والمسمى الوظيفي. يصبح بريدك الإلكتروني اسم المستخدم.", "حدد هل تريد مكالمة دعم إذا واجهت صعوبة، وأضف رقم جوالك إن أردتها.", "اختر تنبيهاتك. البريد الإلكتروني مفعّل افتراضياً، ويمكنك أيضاً استلام المهم منها على واتساب.", "اكتب كلمة مرور من 10 أحرف أو أكثر مرتين، ثم اضغط <b>إنشاء حسابي</b>."])}
+${F("man-join", "الانضمام برابط مشترك.", { nat: 1.6 })}
+${KEY(["بياناتك.", "كلمة المرور، مكتوبة مرتين.", "<b>إنشاء حسابي</b> يسجّل دخولك ويفتح الرئيسية."])}
+${N("note", "يحدد المدير البيانات المطلوبة، ولا يمكن ترك الحقول المطلوبة فارغة.")}
+<h2>تسجيل الدخول</h2>
+${S(["افتح عنوان Spotfix الذي أعطاك إياه المدير.", "اكتب اسم المستخدم (بريدك الإلكتروني) وكلمة المرور.", "اضغط <b>تسجيل الدخول</b>."])}
+${F("man-signin", "صفحة تسجيل الدخول.")}
+${KEY(["اسم المستخدم.", "كلمة المرور.", "<b>تسجيل الدخول</b>.", "<b>نسيت كلمة المرور؟</b> لبدء الاستعادة."])}
+${N("important", "بعد محاولات كثيرة بكلمة مرور خاطئة يتوقف تسجيل الدخول خمس دقائق. انتظر ثم حاول مرة أخرى.")}
+<h2>استعادة كلمة مرور منسية</h2>
+${S(["في صفحة تسجيل الدخول اضغط <b>نسيت كلمة المرور؟</b>", "اكتب اسم المستخدم أو البريد الإلكتروني، ثم اضغط <b>أرسل لي رابط إعادة التعيين</b>.", "افتح الرابط في البريد واختر كلمة مرور جديدة من 10 أحرف أو أكثر."])}
+${N("tip", "لم يصلك البريد؟ اطلب من المدير رابط دعوة جديداً، ويمكنه إرساله من لوحة الإدارة، قسم الأشخاص.")}
+<h2>تحديث بياناتك</h2>
+<p>افتح قائمة حسابك أعلى اليسار واختر <b>بياناتي</b>. يمكنك تغيير بياناتك ورقم جوالك وطريقة استلام التنبيهات، ثم اضغط <b>حفظ ومتابعة</b>.</p>
+${F("man-profile", "بياناتي.")}`,
+  next: ["find-your-way", "report-an-issue"] },
+
+{ slug: "find-your-way", keys: "قائمة الشريط العلوي تنقل مسار تنبيهات إشعارات لغة عربي لوحة المفاتيح menu header navigation breadcrumbs alerts notifications language arabic keyboard", group: "البدء", title: "التنقل في Spotfix", who: ["الجميع"], min: 3,
+  short: "الشريط العلوي، وقائمة مساحة العمل، ومسار التنقل، والتنبيهات، واللغة، وقائمة الهاتف.",
+  sum: "لكل صفحة الشريط العلوي نفسه ومسار تنقل، فتعرف دائماً أين أنت وكيف تعود.",
+  body: `<h2>القائمة الرئيسية</h2>
+${F("man-header-menu", "الشريط العلوي وقائمة مساحة العمل مفتوحة.")}
+${KEY(["<b>Spotfix</b> يعيدك إلى الرئيسية من أي مكان.", "القائمة الرئيسية.", "<b>مساحة العمل</b> تجمع عملك الخاص.", "مسار التنقل. اضغط أي جزء منه للعودة إليه."])}
+${T(["عنصر القائمة", "ما يفتحه"], [
+ ["الرئيسية", "أرقامك وأهم ما يمكنك فعله."],
+ ["مساحة العمل", "<b>عملي</b> (الملاحظات والتحديثات)، و<b>مهامي</b>، و<b>التحقق مما أُصلح</b>. يُظهر الرقم المهام المطلوبة منك والإصلاحات التي تنتظر تحققك."],
+ ["الملفات", "الصور وملفات PDF والفيديو وملفات البيانات قيد المراجعة."],
+ ["ورش العمل", "ورش الاختبار التي تديرها أو تشارك فيها."],
+ ["الوكلاء الآليون", "الاختبار الذاتي وسوبر بوت. للمديرين فقط."]])}
+${N("note", "في الشاشات الأصغر تنتقل العناصر التي لا تتسع إلى <b>المزيد</b>، وتبقى الصفحة التي أنت فيها ظاهرة دائماً.")}
+<h2>الأدوات على اليسار</h2>
+${F("man-header-tools", "الأدوات على اليسار، وقائمة الحساب مفتوحة.", { nat: 1.25 })}
+${KEY(["<b>فتح الموقع</b> يفتح الموقع الذي تختبره في تبويب جديد مع شريط الاختبار.", "<b>الإدارة</b> تفتح لوحة الإدارة. للمديرين فقط.", "<b>المساعدة</b> تفتح هذا الدليل.", "<b>التنبيهات</b>. يُظهر الرقم الأحمر عدد التنبيهات غير المقروءة.", "اللغة. تبدّل Spotfix بين العربية والإنجليزية.", "حسابك: <b>بياناتي</b>، و<b>لوحة الإدارة</b>، و<b>الجهات</b> (لمالكي المنصة)، و<b>دليل المستخدم</b>، و<b>تسجيل الخروج</b>."])}
+<h2>التنبيهات</h2>
+<p>تخبرك التنبيهات عندما يحتاجك شيء: مهمة، أو سؤال، أو تعليق، أو إشارة إليك، أو تغيير حالة، أو إصلاح عليك التحقق منه. اضغط التنبيه لفتح ما يخصه، أو اضغط <b>تعليم الكل كمقروء</b>.</p>
+${F("man-alerts", "قائمة التنبيهات.", { nat: 1.25 })}
+<p>ويمكنك أيضاً استلام التنبيهات بالبريد الإلكتروني أو واتساب. اختر ذلك من <b>بياناتي</b>.</p>
+${N("note", "نص التنبيهات نفسه يُكتب بالإنجليزية حالياً، حتى عندما تكون الواجهة بالعربية.")}
+<h2>على الهاتف</h2>
+<p>على الهاتف، زر قائمة واحد أعلى اليمين يفتح كل شيء: القائمة، ومساحة عملك مع أرقامها، و<b>فتح الموقع</b>، و<b>المساعدة والدليل</b>، واللغة.</p>
+${F("man-phone-menu", "قائمة الهاتف.", { nat: 2.6 })}
+<h2>لوحة المفاتيح</h2>
+${T(["المفتاح", "ما يفعله"], [
+ [K("Tab"), "ينتقل بين الروابط والأزرار. أول ضغطة في أي صفحة تعرض <b>انتقل إلى المحتوى</b>."],
+ [K("Enter") + " أو " + K("Space"), "يفتح القائمة."],
+ [K("↓") + " " + K("↑") + " " + K("Home") + " " + K("End"), "للتنقل داخل القائمة المفتوحة."],
+ [K("Esc"), "يغلق القائمة ويعيدك حيث كنت."],
+ [K("/"), "في هذا الدليل، ينقلك إلى البحث."]])}`,
+  next: ["report-an-issue", "my-work"] },
+
+// ===================== اختبار موقع =====================
+{ slug: "report-an-issue", keys: "تسجيل ملاحظة خطأ مشكلة بلاغ لقطة شاشة bug defect log report screenshot alt+r", group: "اختبار موقع", title: "تسجيل ملاحظة على موقع", who: ["المختبرون", "المطورون", "المديرون"], min: 5,
+  short: "افتح الموقع، واضغط تسجيل ملاحظة، وانقر على الخطأ، واشرحه، ثم احفظ.",
+  sum: "افتح الموقع من Spotfix، واضغط تسجيل ملاحظة، وانقر على الجزء الخاطئ، واشرحه، ثم احفظ. تُرفق لقطة الشاشة والتفاصيل التقنية تلقائياً.",
+  body: `<h2>افتح الموقع</h2>
+${S(["في الرئيسية اضغط <b>ابدأ الاختبار</b>. ويمكنك أيضاً استخدام <b>فتح الموقع</b> في الشريط العلوي.", "يفتح الموقع وفوقه شريط الاختبار. استخدم الموقع كالمعتاد، فالقوائم والصفحات والنماذج كلها تعمل.", "في المرة الأولى تشرح جولة قصيرة الشريط. اضغط <b>التالي</b>، أو <b>تخطي</b>."])}
+${F("man-tour", "الجولة الأولى.")}
+${N("note", "لاختبار موقع آخر، اضغط <b>تغيير الموقع</b> في الرئيسية أولاً.")}
+<h2>أشر إلى المشكلة</h2>
+${S(["اضغط <b>تسجيل ملاحظة</b> في الشريط، أو اضغط " + K("Alt") + " + " + K("R") + ".", "حرّك المؤشر فوق الصفحة. يُحاط الجزء الذي تحت المؤشر بإطار ويظهر اسمه.", "انقر على النص أو الرقم أو الصورة أو الزر الخاطئ تحديداً. اضغط " + K("Esc") + " للإلغاء."])}
+${F("man-pick", "اختيار الجزء الخاطئ من الصفحة.")}
+<h2>اشرحها واحفظ</h2>
+${F("man-form", "لوحة الملاحظة الجديدة.")}
+${KEY(["<b>العنصر المحدد</b>: ما نقرت عليه. إن لم يكن الجزء الصحيح فاضغط <b>اختيار من جديد</b>.", "<b>النوع</b> و<b>الأهمية</b>.", "<b>النص الصحيح</b>: النص أو القيمة الصحيحة إن كنت تعرفها. اختياري.", "<b>التعليق</b>: ما الخطأ، وما الذي كنت تتوقعه.", "<b>ارسم على اللقطة</b>: أضف سهماً أو مربعاً، أو موّه شيئاً خاصاً.", "<b>حفظ الملاحظة</b>."])}
+<p>عند حفظ الملاحظة يظهر رقمها. استخدمه عندما تتحدث عنها.</p>
+${F("man-saved", "رقم الملاحظة بعد الحفظ.", { nat: 1.25 })}
+<h2>اختر النوع والأهمية</h2>
+${T(["النوع", "متى تستخدمه"], [
+ ["محتوى", "الصياغة والإملاء، والنص الناقص أو غير الواضح."],
+ ["بيانات", "الأرقام والأسعار والتواريخ والقيم الخاطئة."],
+ ["تصميم", "التخطيط والألوان والمسافات، والتداخل، والنص المقطوع، والصفحات الأعرض من الشاشة."],
+ ["وظيفي", "الأزرار والروابط والنماذج والقوائم التي لا تعمل."],
+ ["ترجمة", "النسخة العربية أو الإنجليزية خاطئة أو ناقصة."],
+ ["أخرى", "أي شيء آخر."]])}
+${T(["الأهمية", "متى تستخدمها", "مهلة الإصلاح الافتراضية"], [
+ ["حرجة", "لا يستطيع الناس إكمال مهمة رئيسية، أو الخطأ يضر بالثقة.", "يوم واحد"],
+ ["عالية", "مشكلة جدية في صفحة مهمة.", "3 أيام"],
+ ["متوسطة", "مشكلة واضحة لا تمنع أحداً.", "7 أيام"],
+ ["منخفضة", "تحسين صغير.", "14 يوماً"]])}
+${N("note", "يمكن للمديرين تغيير عدد الأيام من لوحة الإدارة، قسم الإعدادات.")}
+<h2>ارسم على اللقطة</h2>
+<p>اضغط <b>ارسم على اللقطة</b> لتشير إلى المكان بالضبط. اختر <b>سهم</b> أو <b>مربع</b> أو <b>تمويه</b>، وارسم على الصورة، ثم اضغط <b>استخدم هذه الصورة</b>. ويزيل <b>تراجع</b> آخر علامة.</p>
+${F("man-draw", "رسم سهم على اللقطة.")}
+${N("tip", "موّه أي شيء خاص، مثل الأسماء وأرقام الهواتف وأرقام الحسابات، قبل الحفظ.")}
+<h2>ما يُرفق تلقائياً</h2>
+<ul><li>لقطة لما رأيته، والجزء الذي اخترته محاط بمربع أحمر.</li><li>رابط الصفحة وعنوانها والجزء الذي نقرت عليه.</li><li>حجم شاشتك ومتصفحك.</li><li>إعادة عرض قصيرة لآخر لحظاتك في الصفحة، ليرى المطوّر ما أدى إلى المشكلة. حقول كلمات المرور مخفية في الإعادة.</li><li>أي أخطاء ظهرت في خلفية الصفحة، مثل الطلبات التي فشلت.</li></ul>
+<h2>اللقطات المطابقة</h2>
+<p>إذا بدت اللقطة مختلفة عن شاشتك، مثلاً مع الفيديو أو الحركة أو الخطوط الخاصة، ففعّل اللقطات المطابقة على الكمبيوتر:</p>
+${S(["اضغط <b>القائمة</b> في الشريط، ثم <b>تفعيل اللقطات المطابقة</b>.", "يطلب المتصفح مشاركة تبويب. اختر <b>هذا التبويب</b>.", "تطابق اللقطات شاشتك تماماً حتى تعيد تحميل الصفحة."])}
+${N("important", "إذا فشل الحفظ يبقى نصك محفوظاً. تحقق من الاتصال واضغط <b>حفظ الملاحظة</b> مرة أخرى. وإذا انتهت جلستك فسجّل الدخول في تبويب جديد ثم احفظ.")}`,
+  next: ["toolbar", "phone", "my-work"] },
+
+{ slug: "toolbar", keys: "شريط علامات تحريك إخفاء pins move hide toolbar", group: "اختبار موقع", title: "استخدام شريط الاختبار", who: ["المختبرون", "المطورون", "المديرون"], min: 3,
+  short: "كل أزرار الشريط، والملاحظات المسجلة على الصفحة، وتحريك الشريط أو إخفاؤه.",
+  sum: "يظهر الشريط فوق الموقع الذي تختبره، ولا يغيّر الموقع نفسه أبداً.",
+  body: `<h2>الأزرار</h2>
+${F("man-toolbar", "شريط الاختبار.")}
+${KEY(["<b>تسجيل ملاحظة</b>، أو " + K("Alt") + " + " + K("R") + ".", "<b>الملاحظات</b>: ما سُجّل من قبل. يعدّ الرقم الملاحظات على هذه الصفحة.", "<b>القائمة</b>: الدليل، واللقطات المطابقة، وتسجيل الخروج.", "<b>الملفات</b>: الصور وملفات البيانات قيد المراجعة.", "اللغة: تبدّل الشريط بين العربية والإنجليزية.", "الجولة السريعة.", "إخفاء الشريط."])}
+<p>على اليمين يعيدك شعار Spotfix إلى المنصة، ويُظهر الاسم بجانبه الموقع الذي تختبره. ويظهر زر <b>التنبيهات</b> عندما تكون لديك تنبيهات غير مقروءة، ويرى المديرون أيضاً <b>لوحة الإدارة</b>.</p>
+<h2>اطلع على ما سُجّل من قبل</h2>
+<p>اضغط <b>الملاحظات</b> قبل أن تسجّل، حتى لا تسجّل الشيء نفسه مرتين. تُفتح لوحة فيها الملاحظات على <b>هذه الصفحة</b> أو على <b>الموقع كله</b>، وتحدد علامات مرقمة مكان كل ملاحظة في الصفحة. اضغط علامة أو صفاً لترى التفاصيل.</p>
+${F("man-pins", "العلامات على الصفحة ولوحة الملاحظات.")}
+<p>يمكن للمطورين والمديرين إسناد الملاحظات وحلها من هذه اللوحة دون مغادرة الصفحة.</p>
+<h2>تحريك الشريط أو إخفاؤه</h2>
+<ul><li>اسحب المقبض المنقط على اليمين لتحريك الشريط إلى أي مكان، وانقر عليه مرتين لإعادته إلى مكانه.</li><li>اضغط السهم على اليسار لإخفاء الشريط. يبقى في الأعلى زر صغير لـ Spotfix، اضغطه لإعادة الشريط.</li></ul>
+${N("note", "زر اللغة يغيّر الشريط فقط. لاختبار الموقع بلغة أخرى استخدم زر اللغة في الموقع نفسه.")}`,
+  next: ["report-an-issue", "phone"] },
+
+{ slug: "phone", keys: "هاتف جوال جهاز لوحي mobile tablet phone", group: "اختبار موقع", title: "الاختبار على الهاتف", who: ["المختبرون", "المطورون", "المديرون"], min: 2,
+  short: "سجّل الملاحظات من الهاتف أو الجهاز اللوحي كما تفعل على الكمبيوتر.",
+  sum: "تعمل Spotfix على الهواتف والأجهزة اللوحية. سجّل الدخول من متصفح الهاتف، وافتح الموقع من الرئيسية، وسجّل الملاحظات بالطريقة نفسها.",
+  body: `<h2>التسجيل من الهاتف</h2>
+${S(["سجّل الدخول من متصفح هاتفك واضغط <b>ابدأ الاختبار</b>.", "اضغط <b>تسجيل</b> في الشريط، ثم المس الجزء الخاطئ من الصفحة.", "اختر النوع والأهمية، واكتب تعليقك، ثم اضغط <b>حفظ الملاحظة</b>."])}
+${PAIR(F("man-phone-bar", "الشريط على الهاتف. تتحول التسميات إلى أيقونات، وتظهر الأرقام فوق أيقوناتها."), F("man-phone-form", "نموذج الملاحظة. تُظهر اللقطة ما رأيته بتخطيط الهاتف."))}
+<h2>معلومات مفيدة</h2>
+<ul><li>على الشاشة الضيقة يُختصر زر <b>تسجيل ملاحظة</b> إلى <b>تسجيل</b>، ويمكن تمرير الشريط جانبياً إذا احتاج مساحة أكبر.</li><li>عندما تكون الصفحة أعرض من الشاشة وتستطيع تمريرها جانبياً، فهذه غالباً ملاحظة تصميم تستحق التسجيل. وتُظهر اللقطة الجزء الذي كنت تنظر إليه بالضبط.</li><li>اللقطات المطابقة متاحة على الكمبيوتر فقط. على الهاتف تلتقط Spotfix الصورة نيابة عنك.</li></ul>
+${N("tip", "اختبر الصفحات الرئيسية على الهاتف وعلى الكمبيوتر، فكثير من مشكلات التخطيط لا تظهر إلا على أحدهما.")}`,
+  next: ["my-work", "report-an-issue"] },
+
+{ slug: "my-work", keys: "عملي مطور مسندة تعليقات إشارة developer assigned comments mention", group: "اختبار موقع", title: "متابعة ملاحظاتك في عملي", who: ["المختبرون", "المطورون"], min: 4,
+  short: "تحديثاتك، والملاحظات التي سجلتها، وللمطورين الملاحظات المطلوب العمل عليها.",
+  sum: "تعرض صفحة عملي تحديثاتك وكل ملاحظة تخصك: ما سجلته أنت، وما على المطورين العمل عليه.",
+  body: `<h2>اعثر على ملاحظاتك</h2>
+<p>افتح <b>مساحة العمل</b> ثم <b>عملي</b>.</p>
+${F("man-mywork", "عملي كما يراها المختبر.")}
+${KEY(["<b>التحديثات</b>: ما تغيّر منذ آخر مرة. يمسحها <b>تعليم الكل كمقروء</b>.", "القوائم: <b>مسندة إليّ</b> و<b>سجّلتها أنا</b>. ويرى المطورون أيضاً <b>جاهزة للاستلام</b>.", "الملاحظات مع رقم كل منها وأهميتها وحالتها وتاريخ استحقاقها.", "الملاحظة المحددة: لقطتها وصفحتها وسجلها وتعليقاتها."])}
+<h2>أجب عن سؤال</h2>
+<p>عندما تكون حالة الملاحظة <b>تحتاج توضيحاً</b> فهناك من طرح عليك سؤالاً. افتح الملاحظة وأجب في التعليقات.</p>
+${N("tip", "اكتب @ ثم اسم مستخدم الشخص لتشير إليه، مثل <code>@sara@lumentravel.example</code>، فيصله تنبيه.")}
+<h2>للمطورين</h2>
+${F("man-devwork", "عملي كما يراها المطوّر.")}
+${S(["افتح <b>جاهزة للاستلام</b> لترى الملاحظات التي ليس لها مسؤول بعد. عندما تبدأ العمل على إحداها تصبح لك.", "اضغط <b>بدء العمل</b> لتصبح حالة الملاحظة <b>قيد العمل</b> أثناء عملك عليها.", "عند الانتهاء اضغط <b>تعليم كمُصلحة</b> وأرفق لقطة للإصلاح، فتصبح الحالة <b>تم الإصلاح</b>، ثم يتحقق منها من سجّلها.", "إذا كان شيء غير واضح فاضغط <b>طرح سؤال</b> واكتب سؤالك، فتصبح الحالة <b>تحتاج توضيحاً</b>."])}
+<p>ويمكنك أيضاً تمرير ملاحظة مسندة إليك إلى زميل. ويستطيع المديرون إعطاء أي ملاحظة لأي شخص ونقلها إلى أي حالة.</p>`,
+  next: ["retest", "my-tasks"] },
+
+{ slug: "retest", keys: "إعادة الاختبار تحقق إصلاح نجحت معطلة retest recheck verify passed broken", group: "اختبار موقع", title: "التحقق مما أُصلح", who: ["المختبرون"], min: 2,
+  short: "أكّد الإصلاح، أو أعده مع ملاحظة.",
+  sum: "عندما يجعل المطوّر حالة ملاحظتك تم الإصلاح، تنتظر تحققك. إما أن تؤكد الإصلاح أو تعيده.",
+  body: `<h2>تحقق من إصلاح</h2>
+<p>افتح <b>مساحة العمل</b> ثم <b>التحقق مما أُصلح</b>. وتُظهر الرئيسية وقائمة مساحة العمل عدد الإصلاحات التي تنتظرك.</p>
+${F("man-retest", "التحقق مما أُصلح.")}
+${KEY(["<b>عند الإبلاغ</b>: لقطتك الأصلية.", "<b>بعد الإصلاح</b>: لقطة المطوّر للإصلاح.", "خياراتك: <b>فتح الصفحة</b> أو <b>نجحت، تم الإصلاح</b> أو <b>ما زالت معطلة</b>."])}
+${S(["اضغط <b>فتح الصفحة</b> وتحقق من الإصلاح في الموقع الحقيقي.", "إذا أُصلحت فاضغط <b>نجحت، تم الإصلاح</b>، فتُغلق الملاحظة بحالة <b>نجحت إعادة الاختبار</b>.", "إذا لم تُصلح فاضغط <b>ما زالت معطلة</b> واذكر ما الذي ما زال خاطئاً، فتعود الملاحظة إلى المطوّر."])}
+${N("note", "عند اختيار <b>ما زالت معطلة</b> يجب أن تكتب ما الخطأ، ليعرف المطوّر ما يصلحه.")}`,
+  next: ["my-work", "statuses"] },
+
+{ slug: "my-tasks", keys: "مهمة مهام استحقاق بيانات task tasks due data", group: "اختبار موقع", title: "إنجاز مهامك", who: ["المختبرون", "المطورون"], min: 3,
+  short: "مهام اختبار وطلبات بيانات لها تاريخ استحقاق.",
+  sum: "يعطي المديرون نوعين من المهام: اختبار، تتحقق فيه من شيء وتذكر هل يعمل، وتقديم بيانات، تجيب فيه عن نموذج قصير.",
+  body: `<h2>أنجز مهمة اختبار</h2>
+<p>افتح <b>مساحة العمل</b> ثم <b>مهامي</b>.</p>
+${F("man-tasks", "مهمة اختبار.")}
+${KEY(["مهامك مع تواريخ استحقاقها.", "<b>فتح الصفحة للاختبار</b> يفتح الصفحة المطلوبة مع الشريط.", "إجابتك: <b>تعمل كما يجب</b> أو <b>بها مشاكل</b>، مع ملاحظاتك.", "<b>إرسال</b>."])}
+${S(["اقرأ التعليمات واضغط <b>فتح الصفحة للاختبار</b>.", "اختبر الصفحة، وسجّل كل مشكلة بزر <b>تسجيل ملاحظة</b> لتُحفظ مع لقطة شاشة.", "ارجع إلى المهمة، واختر النتيجة، وأضف ملاحظاتك، ثم اضغط <b>إرسال</b>."])}
+<h2>تقديم بيانات</h2>
+<p>مهمة تقديم البيانات نموذج قصير. قد تكون الأسئلة اختيارات، أو نعم أو لا، أو أرقاماً بوحدة، أو تواريخ، أو نصاً. والأسئلة المعلّمة بـ * مطلوبة.</p>
+${F("man-taskdata", "مهمة تقديم بيانات. تظهر الأسئلة باللغة التي كتبها بها المدير.")}
+${N("note", "يصلك تنبيه عندما تُسند إليك مهمة، وتذكيرات قبل تاريخ الاستحقاق وبعده.")}`,
+  next: ["my-work", "report-an-issue"] },
+
+// ===================== مراجعة الملفات =====================
+{ slug: "review-files", keys: "رفع صورة فيديو تعليق ملف upload image pdf video comment file", group: "مراجعة الملفات", title: "مراجعة الصور وملفات PDF والفيديو", who: ["المختبرون", "المطورون", "المديرون"], min: 4,
+  short: "ارفع ملفاً وعلّق على موضع أو صفحة أو لحظة محددة.",
+  sum: "استخدم الملفات لكل ما ليس صفحة ويب: التصاميم، ولقطات الشاشة، والكتيبات، والتقارير، والفيديو.",
+  body: `<h2>رفع ملف</h2>
+${F("man-files", "الملفات كما يراها المدير.")}
+${KEY(["اضغط <b>رفع ملف</b>، أو أفلت الملف هنا.", "كل الملفات، مع نوع كل ملف ومن رفعه ومتى وعدد تعليقاته.", "الإجراءات. يستطيع المدير مشاركة الملف مع كل المختبرين أو إيقاف مشاركته، وتنزيل الأصل."])}
+${T(["النوع", "الصيغ", "أكبر حجم"], [
+ ["صورة", "PNG وJPG وGIF وWebP", "15 ميغابايت"],
+ ["PDF", "PDF", "40 ميغابايت"],
+ ["فيديو", "MP4 وMOV وWebM", "100 ميغابايت"],
+ ["بيانات", "Excel وCSV والملفات النصية", "15 ميغابايت"]])}
+${N("note", "يظهر الملف الذي ترفعه لك وللمديرين، ويستطيع المدير مشاركته مع كل المختبرين. يرى المختبرون تعليقاتهم، ويرى المديرون تعليقات الجميع.")}
+<h2>التعليق على صورة</h2>
+${S(["افتح الملف من القائمة.", "اسحب مربعاً حول الجزء الذي تريد التعليق عليه، أو انقر على نقطة.", "اكتب تعليقك، واختر النوع والأهمية، ثم احفظ."])}
+${F("man-file-image", "تعليقات مثبتة على تصميم.")}
+<h2>التعليق على PDF</h2>
+<p>انتقل إلى الصفحة بزرّي <b>السابقة</b> و<b>التالية</b> أو اخترها من القائمة، ثم اسحب مربعاً أو انقر على نقطة. يُحفظ رقم الصفحة مع كل تعليق.</p>
+${F("man-file-pdf", "مراجعة كتيّب بصيغة PDF.")}
+<h2>التعليق على فيديو</h2>
+${S(["شغّل الفيديو.", "عندما ترى خطأ اضغط <b>علّق على هذه اللحظة</b>، فيتوقف الفيديو.", "اسحب مربعاً على الإطار إن أردت، واكتب تعليقك، ثم احفظ. يُحفظ الوقت مع التعليق."])}
+${F("man-file-video", "تعليق على لحظة في فيديو، معلّمة على الشريط الزمني.")}
+<p>تصبح التعليقات على الملفات ملاحظات مثل أي ملاحظة أخرى، وتظهر في <b>عملي</b> وفي لوحة الإدارة.</p>`,
+  next: ["correct-data", "my-work"] },
+
+{ slug: "correct-data", keys: "اكسل جدول خلية تصحيح قيمة excel csv spreadsheet cell correction", group: "مراجعة الملفات", title: "تصحيح ملفات Excel وCSV والنصوص", who: ["المختبرون", "المديرون"], min: 2,
+  short: "صحّح القيم خلية خلية، ونزّل نسخة مصححة.",
+  sum: "في ملفات البيانات تصحّح القيم نفسها. يُتتبع كل تصحيح، ويستطيع المدير تنزيل نسخة مصححة.",
+  body: `<h2>تصحيح قيمة</h2>
+${S(["افتح الملف من <b>الملفات</b>.", "انقر على الخلية الخاطئة. وفي الملف النصي انقر على السطر.", "اكتب القيمة الصحيحة، وأضف تعليقاً إن كان مفيداً، ثم احفظ."])}
+${F("man-file-table", "قائمة أسعار فيها تصحيحان.")}
+<p>تُميَّز الخلايا المصححة بلون، وتعرض القائمة الجانبية كل تصحيح مع القيمة القديمة والجديدة ومن صححها ومتى.</p>
+<h2>تنزيل النسخة المصححة</h2>
+<p>في <b>الملفات</b> يضغط المدير <b>النسخة المصححة</b> لتنزيل الملف بعد تطبيق كل التصحيحات، عدا التصحيحات المرفوضة أو المدمجة كمكررة. ويُنزّل <b>الأصل</b> الملف كما رُفع.</p>
+${N("tip", "اكتب تعليقاً قصيراً مع كل تصحيح، مثل مصدر القيمة الصحيحة. يقبل المراجعون التصحيحات أسرع عندما يكون المصدر واضحاً.")}`,
+  next: ["review-files", "triage"] },
+
+// ===================== ورش العمل =====================
+{ slug: "workshops", keys: "ورشة ميسر طاولات قاعة تصويت أرقام workshop facilitator tables room vote figures", group: "ورش العمل", title: "إدارة ورشة اختبار", who: ["المديرون", "المختبرون"], min: 5,
+  short: "جلسة ليوم واحد على طاولات: مراجعة الصفحات، والتحقق من الأرقام، وتصميم الحلول، والتصويت، والاعتماد.",
+  sum: "تتيح ورش العمل إدارة جلسة اختبار ليوم واحد يجلس فيها المشاركون على طاولات. يأخذ الميسّر القاعة عبر الصفحات، وتُجمع كل ملاحظة وكل تحقق وكل صوت في Spotfix.",
+  body: `<h2>إعداد ورشة</h2>
+<p>يفتح المدير <b>ورش العمل</b> ويضغط <b>ورشة جديدة</b>، ثم يحدد:</p>
+<ul><li>الاسم والموقع.</li><li>الصفحات بالترتيب، مع عنوان كل صفحة ومسارها والغرض منها.</li><li>الطاولات، ولكل طاولة شخصية، مثل مسافر لأول مرة.</li><li>عدد الأصوات لكل شخص في كل صفحة.</li></ul>
+<p>أجلس الأشخاص على الطاولات كمشاركين أو قادة طاولات، وأضف ملاك البيانات الذين يعتمدون الأرقام.</p>
+${F("man-workshops", "إدارة ورشة.")}
+<p>من هذه اللوحة يحدد الميسّر الحالة (<b>مسودة</b> أو <b>جارية</b> أو <b>منتهية</b>)، وينتقل بين الصفحات والمراحل، ويفتح شاشة القاعة، وينزّل النتائج بصيغة Excel. شارك <b>رابط المشاركين</b> مع القاعة.</p>
+<h2>المراحل</h2>
+${T(["المرحلة", "ما يحدث فيها"], [
+ ["التعريف", "يعرّف الميسّر بالصفحة والغرض منها."],
+ ["المراجعة والبيانات", "يسجّل الجميع الملاحظات على الصفحة الحية، ويتحققون من كل رقم مدرج: صحيح أو خطأ أو بلا مصدر."],
+ ["التصميم المشترك", "يعدّ قائد كل طاولة بطاقة واحدة وحلاً تصممه الطاولة معاً."],
+ ["العرض والتصويت", "تعرض الطاولات حلولها، ويصوّت الجميع لحلول الطاولات الأخرى."],
+ ["الاعتماد", "يعتمد ملاك البيانات كل رقم أو يصححونه أو يحددونه للمتابعة."],
+ ["النتائج", "ملخص اليوم، جاهز للتنزيل."]])}
+<h2>المشاركة</h2>
+<p>يفتح المشاركون رابط المشاركين وينضمون إلى طاولاتهم. وتتبع التبويبات المراحل: <b>تسجيل الملاحظات</b>، و<b>التحقق من الأرقام</b>، و<b>كل الملاحظات</b>، و<b>التصويت</b>، و<b>الاعتماد</b>.</p>
+${F("man-ws", "ما يراه المشارك في الصفحة الحالية.")}
+<h2>شاشة القاعة</h2>
+<p>اعرض شاشة القاعة على جهاز العرض. تُظهر مباشرة الصفحة والمرحلة الحاليتين، ومؤقتاً، والملاحظات، والتحقق من الأرقام، وتقدم كل طاولة.</p>
+${F("man-room", "شاشة القاعة.")}
+${N("tip", "أدرج أرقام كل صفحة قبل يوم الورشة. في مرحلة المراجعة والبيانات يتحقق منها المشاركون مقابل الصفحة، ويعتمدها ملاك البيانات في النهاية.")}`,
+  next: ["report-an-issue", "triage"] },
+
+// ===================== الوكلاء الآليون وسوبر بوت =====================
+{ slug: "agents", keys: "وكلاء جولة اختبار آلي ذاتي agents sweep automated autonomous", group: "الوكلاء الآليون وسوبر بوت", title: "إطلاق جولة الوكلاء", who: ["المديرون"], min: 5,
+  short: "سبعة وكلاء يختبرون الموقع على كل حجم شاشة وباللغتين، ثم يسجلون ما يجدونه.",
+  sum: "سبعة وكلاء ذكاء اصطناعي يختبرون الموقع وحدهم في متصفح حقيقي، على كل حجم شاشة وبالعربية والإنجليزية، ويعيدون كل مشكلة مع لقطة شاشة مميّزة.",
+  body: `${N("note", "صفحة <b>الوكلاء الآليون</b> متاحة بالإنجليزية حالياً، لذلك تظهر أسماء الأزرار في هذه المقالة كما تراها على الشاشة.")}
+<h2>لوحة الإطلاق</h2>
+<p>افتح <b>الوكلاء الآليون</b> من القائمة الرئيسية.</p>
+${F("man-agents", "لوحة إطلاق الجولة وقائمة الوكلاء.")}
+${KEY(["<b>Website</b>: موقع محفوظ، أو اكتب أي عنوان.", "<b>Pages To Explore</b>: عدد الصفحات التي تُستكشف.", "<b>Screens</b>: الكمبيوتر المكتبي، والمحمول، والشاشة الكبيرة، والجهاز اللوحي، والهواتف.", "<b>Browsers</b>: كروم وإيدج، وفايرفوكس، ومحرك سفاري.", "<b>Vision And Language AI</b>: مراجعة إضافية بخدمة ذكاء اصطناعي، تُعدّ من لوحة الإدارة، قسم الإعدادات.", "<b>Super Bot</b>. راجع " + A("super-bot", "استخدام سوبر بوت") + ".", "<b>File To The Issue Board</b>: راجع النتائج أولاً، أو سجّل النتائج الحرجة والعالية والمتوسطة تلقائياً.", "<b>Repeat</b>: مرة واحدة، أو مرتين يومياً، أو كل يوم، أو كل أسبوع.", "<b>Launch Agents</b>: إطلاق الوكلاء.", "قائمة الوكلاء."])}
+<h2>تعرّف على الوكلاء</h2>
+<p>اضغط بطاقة الوكيل لتجهيزه للجولة التالية، أو اضغط <b>Arm All Agents</b> لتجهيزهم جميعاً. وتُظهر كل بطاقة آخر درجة حصل عليها الوكيل.</p>
+${T(["الوكيل", "ما يفحصه"], [
+ ["Menu Agent", "وكيل القوائم: يمر على كل قائمة وقائمة منسدلة، على الكمبيوتر والهاتف."],
+ ["Visual Agent", "الوكيل البصري: يبحث عن التداخل والنص المقطوع وأعطال التخطيط في كل حجم."],
+ ["Language Agent", "وكيل اللغة: يقرأ اللغتين بحثاً عن الأخطاء الإملائية والترجمة الناقصة وأخطاء تخطيط الكتابة من اليمين إلى اليسار."],
+ ["Link Agent", "وكيل الروابط: يتتبع كل رابط وملف ويرصد ما لا يُفتح."],
+ ["Discovery Agent", "وكيل الاكتشاف: يتحقق مما تستطيع محركات البحث ومساعدات الذكاء الاصطناعي قراءته، مثل خريطة الموقع وملف llms.txt والبيانات المنظمة."],
+ ["Access Agent", "وكيل إمكانية الوصول: يختبر معيار WCAG 2.2 AA بلوحة المفاتيح وبعرض قارئ الشاشة، بما في ذلك تباين الألوان."],
+ ["Speed Agent", "وكيل السرعة: يقيس زمن كل صفحة على أجهزة حقيقية، من التحميل وتحرّك التخطيط إلى حجم الصفحة."]])}
+<h2>أطلق جولة</h2>
+${S(["اختر الموقع، أو اكتب عنوانه.", "اختر عدد الصفحات التي تُستكشف، والشاشات، والمتصفحات.", "اختر ما يحدث بعد الجولة، وهل تتكرر.", "اضغط <b>Launch Agents</b>. تظهر الجولة تحت <b>Runs</b> مع تقدمها مباشرة، ويمكنك إلغاؤها أثناء عملها."])}
+${N("note", "يقرأ الوكلاء الموقع وينقرون فيه كأي زائر. وعندما يختبرون نموذجاً يُمنع كل طلب يرسل بيانات، فلا يصل شيء إلى الموقع. الاستثناء الوحيد أدوار سوبر بوت التي تنفذ مهام، وهذه تحتاج بيئة اختبار.")}
+${N("important", "اختبر فقط المواقع التي تملكها أو لديك إذن باختبارها.")}`,
+  next: ["runs", "super-bot"] },
+
+{ slug: "runs", keys: "نتائج تقرير درجة سلامة جولة findings report score health run", group: "الوكلاء الآليون وسوبر بوت", title: "قراءة الجولة وتقريرها", who: ["المديرون"], min: 4,
+  short: "درجات السلامة، والنتائج مع لقطات الشاشة، والمراجعة البشرية، وتقارير للمشاركة.",
+  sum: "تعطيك كل جولة حكماً، ودرجة سلامة لكل مجال، وقائمة نتائج مع لقطات الشاشة. وأنت من يعتمد ما يصل إلى المطورين.",
+  body: `${N("note", "صفحة الجولة وتقاريرها متاحة بالإنجليزية حالياً، لذلك تظهر أسماء الأزرار في هذه المقالة كما تراها على الشاشة.")}
+<h2>صفحة الجولة</h2>
+<p>افتح <b>الوكلاء الآليون</b> واختر جولة تحت <b>Runs</b>.</p>
+${F("man-run", "جولة مكتملة.")}
+<ul><li><b>الحكم</b> يقول هل الموقع جاهز للإطلاق، ولماذا.</li><li><b>السلامة العامة</b> ودرجة لكل مجال: القوائم، والمظهر، والعربية والمحتوى، والروابط، والبحث والذكاء الاصطناعي، وإمكانية الوصول، والسرعة، والأمان والخصوصية، وسير العمل، ودقة المحتوى.</li><li><b>الجديد، وما زال موجوداً، وما أُصلح</b>: تُقارن كل جولة بآخر جولة على العنوان نفسه.</li><li><b>التنزيلات</b>: التقرير كاملاً أو جزء منه، بصيغة PowerPoint أو Word أو Excel، أو كمصنف Excel لتدقيق الجودة.</li></ul>
+<h2>مراجعة النتائج</h2>
+<p>تذكر كل نتيجة ما الخطأ، وأين (الصفحة وحجم الشاشة واللغة)، ولماذا يهم، مع لقطة شاشة مميّزة. والمشكلات المتكررة في صفحات كثيرة تُحسب نتيجة واحدة.</p>
+${S(["اقرأ كل نتيجة واعتمدها أو ارفضها. ويعتمد <b>Approve All Confirmed</b> كل نتيجة منتظرة أكدتها إعادة الفحص.", "سجّل النتائج المعتمدة في لوحة الملاحظات، أو اضغط <b>File</b> على نتيجة واحدة. تصبح النتائج المسجلة ملاحظات مع لقطاتها.", "تجاهل النتائج التي لا تنطبق. يمكنك إعادة فتحها لاحقاً."])}
+${N("tip", "تقرير <b>Approved Only</b> بصيغة Word أو Excel يحتوي فقط على النتائج التي اعتمدتها. شاركه مع المطورين.")}
+<h2>تقرير HTML</h2>
+<p>اضغط <b>Open HTML Report</b> لتقرأ تقريراً واضحاً عن الموقع كله: بنيته، والحكم، والمشكلات حسب المجال، والصفحات ذات المشكلات الأخطر، والمشكلات التي تؤثر في الموقع كله.</p>
+${F("man-report", "تقرير HTML لجولة.")}`,
+  next: ["super-bot", "triage"] },
+
+{ slug: "super-bot", keys: "ذكاء اصطناعي مفتاح شخصيات أدوار زكاة ضريبة ai key claude openai gemini personas roles zatca", group: "الوكلاء الآليون وسوبر بوت", title: "استخدام سوبر بوت", who: ["المديرون"], min: 5,
+  short: "مراجع بالذكاء الاصطناعي يعمل بمفتاحك الخاص: الأرقام، والمحتوى، وأدوار العمل، ورأي ثانٍ.",
+  sum: "يضيف سوبر بوت إلى الجولة مراجعاً بالذكاء الاصطناعي يعمل بمفتاحك الخاص. يتحقق من الأرقام مقابل المصادر الرسمية، ويقترح المحتوى، ويختبر الموقع بأدوار العمل، ويعيد فحص كل نتيجة قبل احتسابها.",
+  body: `${N("note", "خيارات سوبر بوت في صفحة الوكلاء الآليين متاحة بالإنجليزية حالياً، لذلك تظهر أسماء الأزرار كما تراها على الشاشة.")}
+<h2>تفعيله</h2>
+<p>في <b>الوكلاء الآليون</b> فعّل <b>Use Super Bot</b> في لوحة الإطلاق.</p>
+${F("man-superbot", "خيارات سوبر بوت.", { nat: 1.2 })}
+<h2>إضافة مفتاحك</h2>
+${S(["اضغط <b>Manage AI Keys</b>.", "تحت <b>Add A Key</b> سمِّ المفتاح واختر المزوّد: " + I("Claude (Anthropic)") + "، أو " + I("OpenAI") + "، أو " + I("Gemini (Google)") + "، أو أي نموذج متوافق مع OpenAI، مثل نموذج مستضاف في المملكة.", "اكتب اسم النموذج والصق المفتاح، ثم احفظ.", "اضغط <b>Test</b>. تُظهر Spotfix هل يعمل المفتاح، وهل يستطيع قراءة الصور والبحث في الويب. يكلّف الاختبار نحو سنت واحد."])}
+${N("important", "أضف المفاتيح من <b>Manage AI Keys</b> فقط. لا تلصق مفتاحاً في محادثة أو بريد أو ملاحظة أبداً. تُحفظ المفاتيح مشفرة، ولا يظهر منها إلا آخر أربعة أحرف، ولا تُكتب في السجلات أبداً.")}
+<h2>اختيار الأدوار</h2>
+<p>يستطيع سوبر بوت الاختبار بأدوار عمل. بعض الأدوار تراجع الصفحات، وبعضها ينفذ مهام مثل إنشاء فاتورة، وهذه تحتاج بيئة اختبار.</p>
+${T(["الدور", "ما يفعله"], [
+ ["Accountant", "المحاسب. ينفذ مهام."], ["CFO", "المدير المالي. يراجع وينفذ مهام."], ["Tax And ZATCA Specialist", "أخصائي الضريبة والزكاة. ينفذ مهام."], ["CEO", "الرئيس التنفيذي. يراجع وينفذ مهام."], ["CTO", "مدير التقنية. يراجع."], ["Chief Data Officer", "مدير البيانات. يراجع."],
+ ["Cybersecurity", "الأمن السيبراني. يراجع، ويجري فحوص أمان سلبية فقط: الترويسات، والتشفير، وملفات تعريف الارتباط، والملفات المكشوفة، وتسرب المعلومات. لا يهاجم أبداً."], ["Designer", "المصمم. يراجع."], ["Developer", "المطوّر. يراجع."]])}
+<p>اضغط <b>Manage Personas</b> لإضافة دور خاص بك بأسئلته.</p>
+<h2>اختيار ما يفحصه</h2>
+<ul><li><b>Check figures on the web</b>: التحقق من الأرقام على الويب، والمصادر الرسمية أولاً.</li><li><b>Propose missing content</b>: اقتراح المحتوى الناقص.</li><li><b>Suggest better wording</b>: اقتراح صياغة أفضل.</li><li><b>AI judgement</b>: حكم الذكاء الاصطناعي على الصور والروابط واكتمال المحتوى.</li><li><b>Re-check every finding</b>: إعادة فحص كل نتيجة قبل احتسابها.</li></ul>
+<p>وتحت <b>More Super Bot Options</b> يمكنك إضافة مصادر رسمية أخرى وإطار المحتوى الخاص بك.</p>
+<h2>التحكم في التكلفة</h2>
+<p>حدد <b>Spending Limit</b> بالدولار الأمريكي، والقيمة الافتراضية 5. يتوقف سوبر بوت عن استدعاء الذكاء الاصطناعي عند بلوغ الحد. ويُبقي <b>Pages For AI</b> و<b>Figures To Check</b> الجولة صغيرة أيضاً.</p>
+<h2>الأدوار المنفذة تحتاج بيئة اختبار</h2>
+<p>عندما تختار دوراً ينفذ مهام، تطلب Spotfix بيئة اختبار: عنوانها، وصفحة تسجيل الدخول فيها، وحساب اختبار لكل دور.</p>
+${N("caution", "تنشئ هذه الأدوار بيانات اختبار حقيقية، مثل الفواتير والقيود والمدفوعات. استخدم نظام اختبار أو نظاماً تجريبياً فقط، ولا تستخدم بيئة الإنتاج أبداً. ضع علامة التأكيد فقط إذا كان مسموحاً لك بإنشاء بيانات اختبار هناك. تُحفظ كلمات المرور مشفرة، وتُكتب آلياً، ولا تُعرض على الذكاء الاصطناعي أبداً.")}`,
+  next: ["runs", "settings"] },
+
+// ===================== لوحة الإدارة =====================
+{ slug: "triage", keys: "إدارة لوحة متابعة فرز دمج مكرر تصدير وورد اكسل admin dashboard board merge duplicate export word excel", group: "لوحة الإدارة", title: "مراجعة الملاحظات وفرزها", who: ["المديرون"], min: 5,
+  short: "لوحة المتابعة، وقائمة الملاحظات، ودمج المكررات، واللوحة، والتصدير.",
+  sum: "لوحة الإدارة هي المكان الذي تُراجع فيه كل ملاحظة وتُسند وتُتابع حتى النهاية. افتحها بزر الإدارة في الشريط العلوي.",
+  body: `<h2>لوحة المتابعة</h2>
+${F("man-dash", "لوحة المتابعة.")}
+<ul><li>الأرقام في الأعلى: الملاحظات الجديدة للمراجعة، والإصلاحات المتبقية، والملاحظات التي تنتظر إعادة الاختبار، وما أُصلح وتم التحقق منه، والمتأخرة. اضغط رقماً لترى ملاحظاته.</li><li>يُظهر شريط التقدم نسبة ما أُصلح وتم التحقق منه من كل ما سُجّل.</li><li><b>تحتاج انتباهاً: حرجة وعالية</b> تعرض الملاحظات الحرجة والعالية المفتوحة.</li><li><b>العمل المفتوح حسب المسؤول</b> يُظهر ما ينتظر الإصلاح عند كل شخص، وكم منه متأخر.</li><li><b>إعادة اختبار ما أُصلح</b> يفتح التحقق مما أُصلح، حيث يمكنك التحقق من الإصلاحات بنفسك.</li></ul>
+<h2>العمل على الملاحظات</h2>
+${F("man-issues", "قائمة الملاحظات وإحداها مفتوحة.")}
+${S(["اضغط <b>الملاحظات</b>، واستخدم شرائح الحالات في الأعلى والمرشحات والبحث لتجد ما تحتاجه.", "اختر ملاحظة. ترى لقطتها، والصفحة، ومن سجّلها، والتفاصيل التقنية، وإعادة عرض الجلسة.", "حدد الحالة والنوع والأهمية والأولوية والمسؤول وتاريخ الاستحقاق، وأضف ملاحظة للفريق.", "اضغط <b>فتح هذه الصفحة</b> لترى المشكلة في الموقع."])}
+${N("tip", "إذا ربطت خدمة ذكاء اصطناعي في الإعدادات، يقترح <b>البحث عن اقتراحات</b> النوع والأهمية والمسؤول وصياغة أوضح. لا يتغير شيء حتى تطبّق الاقتراح.")}
+<h2>دمج المكررات</h2>
+<p>حدد الملاحظات التي تصف المشكلة نفسها واضغط <b>دمج المحدد</b>. اختر الملاحظة التي تبقى، فتصبح حالة الملاحظات الأخرى <b>مكررة</b> وتشير إلى الملاحظة التي أبقيتها.</p>
+<h2>استخدام اللوحة</h2>
+<p>تعرض <b>اللوحة</b> الملاحظات نفسها كبطاقات في أعمدة حسب الحالة. اسحب البطاقة إلى عمود آخر لتغيير حالتها، وانقر عليها لفتحها.</p>
+${F("man-board", "اللوحة.")}
+<h2>التصدير</h2>
+<p>من قائمة الملاحظات يصدّر <b>تقرير Word</b> و<b>قائمة Excel</b> الملاحظات المطابقة للمرشحات. ويضيف <b>مع لقطات الشاشة</b> اللقطات إلى تقرير Word.</p>`,
+  next: ["tasks-rules", "coverage", "statuses"] },
+
+{ slug: "tasks-rules", keys: "مهام قواعد أتمتة تذكير rules automation tasks", group: "لوحة الإدارة", title: "إعطاء المهام والأتمتة بالقواعد", who: ["المديرون"], min: 4,
+  short: "اطلب من الأشخاص اختبار شيء أو تقديم بيانات بحلول تاريخ، ودع القواعد تؤدي العمل الروتيني.",
+  sum: "تطلب المهام من الأشخاص اختبار شيء أو تقديم بيانات بحلول تاريخ محدد. وتؤدي القواعد العمل الروتيني نيابة عنك، مثل إسناد الملاحظات الحرجة أو متابعة الإصلاحات المتأخرة.",
+  body: `<h2>إعطاء مهمة</h2>
+${F("man-admin-tasks", "إعطاء مهمة، وقائمة المهام.")}
+${S(["افتح <b>المهام</b> في لوحة الإدارة.", "اكتب عنوان المهمة واختر <b>اختبار شيء</b> أو <b>جمع بيانات</b>.", "حدد تاريخ الاستحقاق واكتب التعليمات. ويمكنك اختيار الموقع والصفحة.", "اختر لمن هذه المهمة: الجميع، أو أشخاص تختارهم، أو جهة، أو إدارة، أو مشروع.", "في جمع البيانات أضف الأسئلة: اختيار، أو نعم أو لا، أو رقم بوحدة، أو تاريخ، أو نص قصير أو طويل.", "اضغط <b>إنشاء المهمة</b>."])}
+<p>تُظهر القائمة تقدم كل مهمة وعدد المتأخرين. افتح المهمة لترى من أنجزها، أو ذكّر الباقين، أو صدّر الإجابات إلى Excel.</p>
+<h2>الأتمتة بالقواعد</h2>
+${N("note", "تبويب <b>القواعد</b> متاح بالإنجليزية حالياً، لذلك تظهر أسماء الأزرار فيه كما تراها على الشاشة.")}
+${F("man-rules", "القواعد، وما فعلته مؤخراً.")}
+<p>تراقب القاعدة حدثاً ثم تنفذ إجراء. وتعمل القواعد بالترتيب الظاهر.</p>
+${T(["الجزء", "الخيارات"], [
+ ["When", "متى: تسجيل ملاحظة، أو تغيّر حالة ملاحظة، أو تأخر ملاحظة عدداً من الأيام."],
+ ["Only if", "بشرط: الموقع أو المشروع، أو الأهمية، أو كلمات في الملاحظة، أو عدم وجود مسؤول بعد."],
+ ["Then", "عندها: إسنادها إلى شخص، أو تحديد الأولوية، أو تحديد الحالة، أو تحديد أيام الإصلاح، أو تنبيه أشخاص (المديرين أو المسؤول أو من سجّلها أو أشخاص بأسمائهم)، أو إضافة تعليق."]])}
+${S(["اضغط <b>New Rule</b>.", "اختر متى تعمل القاعدة، والشروط، والإجراءات. تُظهر المعاينة عدد الملاحظات المفتوحة المطابقة.", "احفظ. يمكنك تشغيل القاعدة أو إيقافها، أو نقلها لأعلى أو لأسفل، في أي وقت."])}
+${N("note", "تعمل قواعد التأخير وحدها، ويشغّلها <b>Check Overdue Now</b> فوراً. ويعرض <b>What Rules Did Recently</b> كل إجراء نفذته القواعد. ويمكنك إنشاء 50 قاعدة كحد أقصى.")}`,
+  next: ["coverage", "triage"] },
+
+{ slug: "coverage", keys: "تغطية نشاط سجل تدقيق activity log audit coverage", group: "لوحة الإدارة", title: "متابعة التغطية والنشاط", who: ["المديرون"], min: 2,
+  short: "الصفحات التي فتحها كل مختبر، وسجل بمن فعل ماذا.",
+  sum: "تُظهر التغطية الصفحات التي فتحها كل مختبر وما سجّله. ويحفظ سجل النشاط من فعل ماذا ومتى.",
+  body: `<h2>التغطية</h2>
+${F("man-coverage", "التغطية حسب المختبر وحسب الصفحة.")}
+<ul><li><b>التغطية حسب المختبر</b>: الصفحات المفتوحة، والزيارات، والملاحظات، وآخر نشاط لكل شخص. اختر مختبراً لترى صفحاته.</li><li><b>التغطية حسب الصفحة</b>: عدد المختبرين الذين فتحوا كل صفحة، والزيارات، والملاحظات، وآخر زيارة. الصفحات التي يظهر فيها <b>لا يوجد</b> لم تُختبر بعد.</li></ul>
+${N("note", "تحتاج التغطية إلى تسجيل الصفحات، وهو مفعّل افتراضياً. يمكنك تغييره من <b>الأشخاص</b>، في خيار <b>تسجيل الصفحات التي يفتحها المختبرون</b>.")}
+<h2>سجل النشاط</h2>
+${F("man-activity", "سجل النشاط، وفيه أحداث الملاحظات.")}
+<p>يُسجَّل كل تسجيل دخول، وكل تغيير على ملاحظة، وكل تنزيل، وكل تغيير في الإعدادات، وكل ملف، مع الشخص والوقت وعنوان الشبكة. رشّح حسب الشخص أو النوع أو التاريخ أو الكلمات، واضغط <b>تنزيل Excel</b> للاحتفاظ بنسخة.</p>`,
+  next: ["people", "triage"] },
+
+{ slug: "people", keys: "أشخاص مستخدمون دعوة أدوار رابط الانضمام مشاريع مواقع users invite roles join link projects websites", group: "لوحة الإدارة", title: "إدارة الأشخاص والمواقع والمشاريع", who: ["المديرون"], min: 4,
+  short: "ادعُ الأشخاص، وحدد أدوارهم، وأدر رابط الانضمام، ونظّم المواقع في مشاريع.",
+  sum: "ادعُ الأشخاص وحدد أدوارهم، واختر البيانات التي يقدمونها عند الانضمام، ونظّم المواقع في مشاريع.",
+  body: `<h2>الأشخاص</h2>
+${F("man-people", "الأشخاص.")}
+${S(["تحت <b>إضافة شخص</b> اكتب اسم المستخدم والاسم الكامل، واختر الدور: مختبر أو مطوّر أو مدير.", "حدد كلمة مرور، أو اتركها فارغة لإنشاء رابط دعوة. وأضف بريداً إلكترونياً لإرسال الرابط بالبريد.", "اضغط <b>إضافة مستخدم</b>."])}
+<ul><li><b>إدارة</b> يغيّر دور الشخص، أو يرسل دعوة جديدة، أو يعطّل الحساب.</li><li><b>نسخ كل روابط الدعوة المعلقة</b> ينسخ روابط كل من لم ينضم بعد.</li><li><b>دورة الاختبار الحالية</b> تضيف اسم دورة إلى الملاحظات الجديدة، مثل اسم إصدار.</li><li><b>بيانات التسجيل ورابط الانضمام</b> يحدد البيانات المطلوبة، وينشئ رابط انضمام مشتركاً ترسله إلى مجموعة كاملة.</li></ul>
+${N("caution", "يستطيع أي شخص لديه رابط الانضمام المشترك إنشاء حساب ما دام الرابط مفتوحاً. أغلقه عندما ينضم المختبرون.")}
+<h2>المواقع والمشاريع</h2>
+${F("man-sites", "المواقع والمشاريع.")}
+<p>يجمع المشروع مواقع والأشخاص الذين يعملون عليها. المشروع المفتوح متاح للجميع، ومشروع الأعضاء لا يراه إلا من تختارهم.</p>
+<p>أضف موقعاً بعنوانه واسمه، واختر مشروعه. وتحت <b>نطاقات أخرى يستخدمها</b> اذكر العناوين الأخرى التي يحمّلها الموقع، مثل واجهة برمجية، لتعمل داخل الشريط أيضاً.</p>`,
+  next: ["settings", "organizations"] },
+
+{ slug: "settings", keys: "بريد واتساب ذكاء اصطناعي اقتراحات مهلة أيام إعدادات email whatsapp ai suggestions deadline days settings", group: "لوحة الإدارة", title: "إعداد التنبيهات واقتراحات الذكاء الاصطناعي والمهل", who: ["المديرون"], min: 3,
+  short: "تنبيهات البريد وواتساب، والملخص الأسبوعي، والمساعد الذكي، وأيام الإصلاح.",
+  sum: "أرسل التنبيهات بالبريد الإلكتروني وواتساب، وفعّل اقتراحات الذكاء الاصطناعي للملاحظات الجديدة، وحدد الأيام المسموحة لإصلاح كل مستوى أهمية.",
+  body: `<h2>البريد وواتساب</h2>
+${F("man-messaging", "البريد وواتساب.")}
+<p>يرى الجميع التنبيهات داخل Spotfix دائماً. ولإرسالها أيضاً بالبريد أو واتساب:</p>
+<ul><li><b>البريد الإلكتروني</b>: خادم البريد، والمنفذ، واسم المستخدم وكلمة المرور، والعنوان الذي يُرسل منه، واسم المرسل. اضغط <b>إرسال بريد تجريبي</b> للتحقق.</li><li><b>واتساب</b>: بيانات واتساب للأعمال من Meta، وهي معرّف رقم الهاتف، واسم القالب ولغته، وإصدار الواجهة، ورمز الوصول. اضغط <b>إرسال واتساب تجريبي</b> للتحقق.</li><li><b>سجل الإرسال</b> يعرض كل رسالة أُرسلت ونتيجتها.</li><li><b>الملخص الأسبوعي بالبريد</b> يرسل موجزاً قصيراً كل أسبوع.</li></ul>
+<p>ويستطيع كل شخص إيقاف تنبيهات البريد أو واتساب من <b>بياناتي</b>.</p>
+<h2>اقتراحات الذكاء الاصطناعي</h2>
+${F("man-settings", "الإعدادات.")}
+<p>تُقترح المكررات دائماً، ولا يغادر الخادم شيء لهذا الغرض. وإذا ربطت خدمة ذكاء اصطناعي، تحصل كل ملاحظة جديدة أيضاً على نوع وأهمية ومسؤول مقترحين وصياغة أوضح. ولا تغيّر الاقتراحات الملاحظة أبداً حتى يطبقها أحد.</p>
+${N("note", "ما يُرسل إلى خدمة الذكاء الاصطناعي: نص الملاحظة، وعنوان الصفحة، والملاحظات السابقة المشابهة، وإدارة كل مطوّر وعدد ملاحظاته المفتوحة. لا تُرسل الأسماء ولا عناوين البريد ولا أرقام الهواتف، ولا تُرسل اللقطة إلا إذا اخترت ذلك.")}
+<h2>الأيام المسموحة للإصلاح</h2>
+<p>تحصل كل ملاحظة جديدة على تاريخ استحقاق حسب أهميتها: يوم واحد للحرجة، و3 أيام للعالية، و7 للمتوسطة، و14 للمنخفضة، ما لم تغيّرها هنا. والملاحظة التي لا تُصلح بحلول تاريخ استحقاقها تُعلَّم متأخرة.</p>`,
+  next: ["super-bot", "tasks-rules"] },
+
+{ slug: "organizations", keys: "جهات جهة مؤسسة مستأجر organization tenant", group: "لوحة الإدارة", title: "إدارة الجهات", who: ["مالكو المنصة"], min: 2,
+  short: "أنشئ مساحات مستقلة لفرق أو عملاء آخرين.",
+  sum: "كل جهة مساحة مستقلة تماماً لها أشخاصها ومديروها ومواقعها وملاحظاتها وملفاتها وإعداداتها. وينشئها مالكو المنصة.",
+  body: `${N("note", "صفحة <b>الجهات</b> متاحة بالإنجليزية حالياً، لذلك تظهر أسماء الأزرار فيها كما تراها على الشاشة.")}
+<h2>عرض جهاتك</h2>
+<p>افتح قائمة حسابك واختر <b>الجهات</b>.</p>
+${F("man-orgs", "الجهات.")}
+<p>ترى لكل جهة حالتها ومديريها وأشخاصها ومواقعها وملاحظاتها وآخر نشاط فيها. وترى الأعداد فقط، ولا ترى المحتوى أبداً.</p>
+<h2>إضافة جهة</h2>
+${S(["اكتب اسم الجهة، وأول موقع لها إن أردت.", "اكتب اسم المستخدم والاسم الكامل لأول مدير. وأضف بريداً إلكترونياً لإرسال الرابط إليه.", "اضغط <b>Create Organization</b>.", "أرسل رابط الإعداد الصالح لمرة واحدة إلى المدير. يختار كلمة مرور، ثم يضيف أشخاصه ومواقعه."])}`,
+  next: ["people", "overview"] },
+
+// ===================== مرجع =====================
+{ slug: "statuses", keys: "حالة حالات أهمية أولوية أنواع status severity priority types", group: "مرجع", title: "حالات الملاحظات وأنواعها وأولوياتها", who: ["الجميع"], min: 3,
+  short: "معنى كل حالة، وكل مستوى أهمية، وكل أولوية.",
+  sum: "لكل ملاحظة رقم مثل ISS-0012، وحالة، ونوع، وأهمية، وأولوية.",
+  body: `<h2>الحالات</h2>
+${T(["الحالة", "المعنى"], [
+ ["جديدة", "سُجّلت وتنتظر أن يراجعها مدير."],
+ ["مؤكدة", "رُوجعت وقُبلت كمشكلة حقيقية."],
+ ["تحتاج توضيحاً", "طرح أحدهم سؤالاً، ويجيب من سجّلها في التعليقات."],
+ ["مرفوضة", "ليست مشكلة، أو خارج النطاق. والسبب في السجل."],
+ ["مكررة", "مطابقة لملاحظة أخرى، ودُمجت فيها."],
+ ["أرسلت للمطورين", "سُلّمت للمطورين لإصلاحها."],
+ ["قيد العمل", "يعمل عليها مطوّر."],
+ ["تم الإصلاح", "أصلحها المطوّر، وتنتظر تحقق من سجّلها."],
+ ["نجحت إعادة الاختبار", "تحقق من سجّلها من الإصلاح، وأُغلقت الملاحظة."]])}
+<p>إذا اختار من سجّلها <b>ما زالت معطلة</b>، تعود الملاحظة المُصلحة إلى <b>مؤكدة</b>.</p>
+<h2>الأهمية</h2>
+${T(["الأهمية", "المعنى"], [["حرجة", "تمنع مهمة رئيسية، أو تضر بالثقة."], ["عالية", "مشكلة جدية في صفحة مهمة."], ["متوسطة", "مشكلة واضحة لا تمنع أحداً."], ["منخفضة", "تحسين صغير."]])}
+<h2>الأولوية</h2>
+<p>يحدد المديرون والقواعد الأولوية لترتيب العمل: <b>عاجلة</b> أو <b>عالية</b> أو <b>عادية</b> أو <b>منخفضة</b>.</p>
+<h2>الأنواع</h2>
+<p><b>محتوى</b>، و<b>بيانات</b>، و<b>تصميم</b>، و<b>وظيفي</b>، و<b>ترجمة</b>، و<b>أخرى</b>. راجع ${A("report-an-issue/choose-the-type-and-severity", "اختر النوع والأهمية")}.</p>`,
+  next: ["report-an-issue", "triage"] },
+
+{ slug: "faq", keys: "مساعدة مشكلة حل أسئلة help problem troubleshooting faq", group: "مرجع", title: "أسئلة وحلول", who: ["الجميع"], min: 3,
+  short: "إجابات سريعة عندما لا يعمل شيء كما تتوقع.",
+  sum: "إجابات سريعة عن أكثر الأسئلة شيوعاً.",
+  body: `<h2>لا أرى الشريط على الموقع</h2>
+<p>افتح الموقع من Spotfix بزر <b>ابدأ الاختبار</b> أو <b>فتح الموقع</b>، لا بكتابة عنوان الموقع نفسه. وإذا أخفيت الشريط فاضغط زر Spotfix الصغير أعلى الصفحة.</p>
+<h2>تبدو اللقطة مختلفة عن شاشتي</h2>
+<p>فعّل اللقطات المطابقة على الكمبيوتر: <b>القائمة</b> ثم <b>تفعيل اللقطات المطابقة</b>، وشارك هذا التبويب. راجع ${A("report-an-issue/exact-screenshots", "اللقطات المطابقة")}.</p>
+<h2>لا أجد ملاحظة سجلتها</h2>
+<p>افتح <b>عملي</b> واختر <b>سجّلتها أنا</b>. وإذا دمجها مدير كمكررة، فتابع الملاحظة التي دُمجت فيها.</p>
+<h2>فشل حفظ الملاحظة</h2>
+<p>نصك محفوظ. تحقق من الاتصال واضغط <b>حفظ الملاحظة</b> مرة أخرى. وإذا انتهت جلستك فسجّل الدخول في تبويب جديد ثم احفظ.</p>
+<h2>لا يُرفع ملفي</h2>
+<p>تحقق من نوعه وحجمه. الصور وملفات البيانات حتى 15 ميغابايت، وملفات PDF حتى 40 ميغابايت، والفيديو حتى 100 ميغابايت. راجع ${A("review-files", "مراجعة الصور وملفات PDF والفيديو")}.</p>
+<h2>لا تصلني تنبيهات البريد أو واتساب</h2>
+<p>تحقق من اختياراتك في <b>بياناتي</b>. وإذا كانت مفعّلة فاطلب من المدير التحقق من <b>البريد وواتساب</b> في لوحة الإدارة ومن سجل الإرسال.</p>
+<h2>نسيت كلمة المرور</h2>
+<p>اضغط <b>نسيت كلمة المرور؟</b> في صفحة تسجيل الدخول. راجع ${A("sign-in/reset-a-forgotten-password", "استعادة كلمة مرور منسية")}.</p>
+<h2>كيف أختبر النسخة العربية من موقعي؟</h2>
+<p>استخدم زر اللغة في الموقع نفسه، ثم اختبر كالمعتاد. ويمكن تحويل الشريط إلى العربية بزر اللغة فيه. ويختبر الوكلاء الآليون اللغتين وحدهم.</p>`,
+  next: ["overview", "report-an-issue"] },
+];
+CUR = "en";
+
+var UI = {
+  en: { title: "User Manual", search: "Search the manual", contents: "Manual contents", bar: "Contents And Search", inArt: "In This Article", next: "Next Steps", prev: "Previous", nxt: "Next", pager: "Previous and next article", close: "Close", shot: "Screenshot", doc: " | Spotfix Manual",
+    none: "No article matches. Try another word, such as screenshot, retest or password.",
+    count: function (n) { return n + (n === 1 ? " article matches" : " articles match"); },
+    meta: function (a) { return a.min + " minute read. Updated 12 December 2026."; } },
+  ar: { title: "دليل المستخدم", search: "ابحث في الدليل", contents: "محتويات الدليل", bar: "المحتويات والبحث", inArt: "في هذه المقالة", next: "الخطوات التالية", prev: "السابق", nxt: "التالي", pager: "المقالة السابقة والتالية", close: "إغلاق", shot: "لقطة شاشة", doc: " | دليل Spotfix",
+    none: "لا توجد مقالة مطابقة. جرّب كلمة أخرى، مثل لقطة أو إعادة اختبار أو كلمة المرور.",
+    count: function (n) { return n === 1 ? "مقالة واحدة مطابقة" : n === 2 ? "مقالتان مطابقتان" : n <= 10 ? n + " مقالات مطابقة" : n + " مقالة مطابقة"; },
+    meta: function (a) { var n = a.min; return "وقت القراءة: " + (n === 1 ? "دقيقة واحدة" : n === 2 ? "دقيقتان" : n <= 10 ? n + " دقائق" : n + " دقيقة") + ". آخر تحديث: 12 ديسمبر 2026."; } }
+};
+var slugify = function (s) { return s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
+// Search ignores Arabic short vowels and the usual spelling variants (أ إ آ ا, ى ي, ة ه).
+function norm(s) { return String(s).toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه"); }
+function rx(w) { return w.split("").map(function (c) { return { "ا": "[اأإآ]", "ي": "[يى]", "ه": "[هة]" }[c] || c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("[\\u064B-\\u0652\\u0640]*"); }
+// Section ids come from the English headings, so a link to a section works in both editions.
+function h2ids(body) { var out = [], re = /<h2([^>]*)>([\s\S]*?)<\/h2>/g, m; while ((m = re.exec(body))) { var id = /\bid="([^"]+)"/.exec(m[1]); out.push(id ? id[1] : slugify(m[2])); } return out; }
+function prep(list) {
+  var set = { arts: list, by: {}, groups: [] };
+  list.forEach(function (a, i) { a.i = i; set.by[a.slug] = a; if (set.groups.indexOf(a.group) < 0) set.groups.push(a.group);
+    a.text = a.body.replace(/<\/?(?:b|strong|a|kbd|code|bdi|span|small|i|em)\b[^>]*>/g, "").replace(/<figcaption>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+    a.ntext = norm(a.text); a.nkey = norm(a.title + " " + (a.keys || "")); });
+  return set;
+}
+var SETS = { en: prep(ARTS_EN), ar: prep(ARTS_AR) };
+ARTS_EN.forEach(function (a) { a.ids = h2ids(a.body); });
+var ARTS, BY, GROUPS, U;
+function useSet(l) { var set = SETS[l] || SETS.en; ARTS = set.arts; BY = set.by; GROUPS = set.groups; U = UI[l] || UI.en; }
+useSet("en");
 var $ = function (id) { return document.getElementById(id); };
 var cur = null, shut = {};
 try { shut = JSON.parse(localStorage.getItem("__docs_shut") || "{}"); } catch (e) {}
-var slugify = function (s) { return s.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
 
 function tree() {
   var h = "";
@@ -669,18 +1170,17 @@ function tree() {
 function render(a) {
   cur = a;
   var who = a.who.map(function (w) { return '<span class="mn-who">' + esc(w) + '</span>'; }).join("");
-  var lang = (document.documentElement.lang || "").slice(0, 2);
-  $("art").innerHTML = (lang === "ar" ? '<p class="mn-ar" dir="rtl" lang="ar">هذا الدليل متاح باللغة الإنجليزية حالياً. واجهة المنصة نفسها متاحة بالعربية.</p>' : "")
-    + '<div class="mn-kick">' + esc(a.group) + who + '</div><h1>' + esc(a.title) + '</h1><p class="mn-sum">' + a.sum + '</p>'
-    + '<p class="mn-meta">' + a.min + ' minute read. Updated ' + UPDATED + '.</p>'
-    + '<details class="mn-intoc"><summary>In This Article</summary><ol id="toc2"></ol></details>'
-    + '<div class="mn-body">' + a.body + (a.next && a.next.length ? '<section class="mn-next"><h2 id="next-steps">Next Steps</h2><div class="mn-cards">' + a.next.map(function (s) { var b = BY[s]; return b ? '<a href="#' + b.slug + '"><b>' + esc(b.title) + '</b><span>' + b.short + '</span></a>' : ""; }).join("") + '</div></section>' : "") + '</div>';
+  $("art").innerHTML = '<div class="mn-kick">' + esc(a.group) + who + '</div><h1>' + esc(a.title) + '</h1><p class="mn-sum">' + a.sum + '</p>'
+    + '<p class="mn-meta">' + U.meta(a) + '</p>'
+    + '<details class="mn-intoc"><summary>' + U.inArt + '</summary><ol id="toc2"></ol></details>'
+    + '<div class="mn-body">' + a.body + (a.next && a.next.length ? '<section class="mn-next"><h2 id="next-steps">' + U.next + '</h2><div class="mn-cards">' + a.next.map(function (s) { var b = BY[s]; return b ? '<a href="#' + b.slug + '"><b>' + esc(b.title) + '</b><span>' + b.short + '</span></a>' : ""; }).join("") + '</div></section>' : "") + '</div>';
+  var en = SETS.en.by[a.slug], ids = (en && en.ids) || [], k = 0;
   var hs = $("art").querySelectorAll(".mn-body h2"), toc = "";
-  Array.prototype.forEach.call(hs, function (h) { if (!h.id) h.id = slugify(h.textContent); toc += '<li><a href="#' + a.slug + '/' + h.id + '" data-id="' + h.id + '">' + esc(h.textContent) + '</a></li>'; });
+  Array.prototype.forEach.call(hs, function (h) { if (!h.id) h.id = ids[k] || slugify(h.textContent) || "section-" + (k + 1); k++; toc += '<li><a href="#' + a.slug + '/' + h.id + '" data-id="' + h.id + '">' + esc(h.textContent) + '</a></li>'; });
   $("toc").innerHTML = toc; var t2 = $("toc2"); if (t2) t2.innerHTML = toc;
   var prev = ARTS[a.i - 1], next = ARTS[a.i + 1];
-  $("pager").innerHTML = (prev ? '<a href="#' + prev.slug + '"><small>Previous</small><b>' + esc(prev.title) + '</b></a>' : "") + (next ? '<a class="nx" href="#' + next.slug + '"><small>Next</small><b>' + esc(next.title) + '</b></a>' : "");
-  document.title = a.title + " | Spotfix Manual";
+  $("pager").innerHTML = (prev ? '<a href="#' + prev.slug + '"><small>' + U.prev + '</small><b>' + esc(prev.title) + '</b></a>' : "") + (next ? '<a class="nx" href="#' + next.slug + '"><small>' + U.nxt + '</small><b>' + esc(next.title) + '</b></a>' : "");
+  document.title = a.title + U.doc;
   tree(); spy();
   Array.prototype.forEach.call($("art").querySelectorAll(".mn-zoom"), function (b) { b.onclick = function () { zoom(b); }; });
 }
@@ -702,27 +1202,28 @@ function route() {
 }
 
 // ----- search: titles count most, then the words of each article -----
+function words(q) { return norm(q).split(/\s+/).filter(function (w) { return w.length > 1; }); }
 function search(q) {
-  var words = q.toLowerCase().split(/\s+/).filter(function (w) { return w.length > 1; });
-  if (!words.length) return [];
+  var ws = words(q);
+  if (!ws.length) return [];
   return ARTS.map(function (a) {
-    var t = (a.title + " " + (a.keys || "")).toLowerCase(), x = a.text.toLowerCase(), s = 0;
-    for (var i = 0; i < words.length; i++) { var w = words[i], inT = t.indexOf(w) >= 0, n = x.split(w).length - 1; if (!inT && !n) return null; s += (inT ? 20 : 0) + Math.min(n, 8); }
+    var s = 0;
+    for (var i = 0; i < ws.length; i++) { var w = ws[i], inT = a.nkey.indexOf(w) >= 0, n = a.ntext.split(w).length - 1; if (!inT && !n) return null; s += (inT ? 20 : 0) + Math.min(n, 8); }
     return { a: a, s: s };
   }).filter(Boolean).sort(function (p, q2) { return q2.s - p.s; }).slice(0, 12);
 }
 function snippet(a, q) {
-  var words = q.toLowerCase().split(/\s+/).filter(function (w) { return w.length > 1; }), x = a.text, lx = x.toLowerCase(), at = -1;
-  for (var i = 0; i < words.length && at < 0; i++) at = lx.indexOf(words[i]);
+  var ws = words(q), x = a.text, at = -1;
+  for (var i = 0; i < ws.length && at < 0; i++) at = x.search(new RegExp(rx(ws[i]), "i"));
   var s = Math.max(0, at - 60), part = (s ? "… " : "") + x.slice(s, s + 170) + (s + 170 < x.length ? " …" : "");
-  var out = esc(part); words.forEach(function (w) { out = out.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi"), "<mark>$1</mark>"); });
+  var out = esc(part); ws.forEach(function (w) { out = out.replace(new RegExp("(" + rx(w) + ")", "gi"), "<mark>$1</mark>"); });
   return out;
 }
 function showResults() {
   var q = $("q").value.trim();
   if (q.length < 2) { $("res").hidden = true; $("tree").hidden = false; return; }
   var r = search(q);
-  $("res").innerHTML = '<p>' + (r.length ? r.length + (r.length === 1 ? " article matches" : " articles match") : "No article matches. Try another word, such as screenshot, retest or password.") + '</p>'
+  $("res").innerHTML = '<p>' + (r.length ? U.count(r.length) : U.none) + '</p>'
     + r.map(function (m) { return '<a href="#' + m.a.slug + '"><b>' + esc(m.a.title) + '</b><small>' + esc(m.a.group) + '</small><span>' + snippet(m.a, q) + '</span></a>'; }).join("");
   $("res").hidden = false; $("tree").hidden = true;
 }
@@ -752,9 +1253,21 @@ function closeZoom() { $("lb").hidden = true; $("lbImg").src = ""; if (zoomFrom)
 $("lbClose").onclick = closeZoom;
 $("lb").onclick = function (e) { if (e.target === $("lb")) closeZoom(); };
 
-// ----- language: the header and toolbar follow it; the articles are in English for now -----
+// ----- language: the whole manual, its layout and its search follow the Spotfix language -----
 var lang = "en"; try { lang = localStorage.getItem("__review_lang") || "en"; } catch (e) {}
-function paintLang() { document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; $("lang").textContent = lang === "ar" ? "English" : "عربي"; $("pageTitle").textContent = lang === "ar" ? "دليل المستخدم" : "User Manual"; $("mn").dir = "ltr"; $("q").placeholder = "Search the manual"; if (cur) { var keep = cur; cur = null; render(keep); } }
+function paintLang() {
+  var ar = lang === "ar", d = ar ? "rtl" : "ltr";
+  useSet(ar ? "ar" : "en");
+  document.documentElement.lang = ar ? "ar" : "en"; document.documentElement.dir = d;
+  $("mn").setAttribute("lang", ar ? "ar" : "en"); $("mn").dir = d; $("lb").dir = d;
+  $("lang").textContent = ar ? "English" : "عربي";
+  $("pageTitle").textContent = U.title;
+  $("q").placeholder = U.search; $("q").setAttribute("aria-label", U.search);
+  $("mnSide").setAttribute("aria-label", U.contents); $("barT").textContent = U.bar; $("tocH").textContent = U.inArt;
+  $("pager").setAttribute("aria-label", U.pager); $("lbClose").textContent = U.close; $("lb").setAttribute("aria-label", U.shot);
+  if ($("q").value.trim().length > 1) showResults();
+  if (cur) { var keep = cur.slug; cur = null; render(BY[keep] || ARTS[0]); }
+}
 $("lang").onclick = function () { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("__review_lang", lang); } catch (e) {} paintLang(); };
 paintLang();
 window.addEventListener("hashchange", route);

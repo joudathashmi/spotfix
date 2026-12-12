@@ -54,67 +54,92 @@ input.bad{border-color:#b42318!important}
 <link rel="stylesheet" href="/__review/theme.css">
 </head>
 <body>
-<header><h1>My Details</h1></header>
+<header><h1 data-t>My Details</h1><button class="btn" id="lang" type="button">عربي</button></header>
 <form id="f" novalidate>
   <h1 id="h">Your Details</h1>
   <p id="hi">Loading...</p>
   <div id="fields" hidden>
     <div class="two">
-      <div><label for="display_name">Full Name</label><input id="display_name" autocomplete="name"></div>
-      <div><label for="email">Email Address</label><input id="email" type="email" autocomplete="email" dir="ltr"></div>
+      <div><label for="display_name"><span data-t>Full Name</span></label><input id="display_name" autocomplete="name"></div>
+      <div><label for="email"><span data-t>Email Address</span></label><input id="email" type="email" autocomplete="email" dir="ltr"></div>
     </div>
-    <div style="margin-top:12px"><label for="organization">Ministry Or Organization</label><input id="organization" autocomplete="organization"></div>
+    <div style="margin-top:12px"><label for="organization"><span data-t>Ministry Or Organization</span></label><input id="organization" autocomplete="organization"></div>
     <div class="two" style="margin-top:12px">
-      <div><label for="department">Department</label><input id="department"></div>
-      <div><label for="designation">Designation</label><input id="designation" autocomplete="organization-title"></div>
+      <div><label for="department"><span data-t>Department</span></label><input id="department"></div>
+      <div><label for="designation"><span data-t>Designation</span></label><input id="designation" autocomplete="organization-title"></div>
     </div>
-    <div class="sec">Support</div>
-    <div style="margin-top:12px"><label>Do You Want A Support Call If You Get Stuck?</label>
-      <div class="yn"><label><input type="radio" name="sup" value="1"> Yes</label><label><input type="radio" name="sup" value="0" checked> No</label></div></div>
-    <div style="margin-top:12px"><label for="phone">Phone Number <span class="opt" id="phOpt">(optional)</span></label><input id="phone" type="tel" autocomplete="tel" dir="ltr" placeholder="+966 5x xxx xxxx"></div>
-    <div class="sec" id="alSec">Alerts</div>
+    <div class="sec" data-t>Support</div>
+    <div style="margin-top:12px"><label data-t>Do You Want A Support Call If You Get Stuck?</label>
+      <div class="yn"><label><input type="radio" name="sup" value="1"> <span data-t>Yes</span></label><label><input type="radio" name="sup" value="0" checked> <span data-t>No</span></label></div></div>
+    <div style="margin-top:12px"><label for="phone"><span data-t>Phone Number</span> <span class="opt" id="phOpt">(optional)</span></label><input id="phone" type="tel" autocomplete="tel" dir="ltr" placeholder="+966 5x xxx xxxx"></div>
+    <div class="sec" id="alSec" data-t>Alerts</div>
     <div id="alBox" style="margin-top:10px;display:grid;gap:6px">
-      <label class="ck"><input type="checkbox" id="nEmail" checked> <span>Email me my alerts (assignments, mentions, questions, reminders)</span></label>
-      <label class="ck"><input type="checkbox" id="nWa"> <span>Also send the important ones to my WhatsApp (uses the phone number above)</span></label>
+      <label class="ck"><input type="checkbox" id="nEmail" checked> <span data-t>Email me my alerts (assignments, mentions, questions, reminders)</span></label>
+      <label class="ck"><input type="checkbox" id="nWa"> <span data-t>Also send the important ones to my WhatsApp (uses the phone number above)</span></label>
     </div>
     <div id="pwBox" hidden>
-      <div class="sec">Password</div>
+      <div class="sec" data-t>Password</div>
       <div class="two" style="margin-top:12px">
-        <div><label for="p">Password (10 characters or more)</label><input id="p" type="password" autocomplete="new-password"></div>
-        <div><label for="p2">Repeat Password</label><input id="p2" type="password" autocomplete="new-password"></div>
+        <div><label for="p"><span data-t>Password (10 characters or more)</span></label><input id="p" type="password" autocomplete="new-password"></div>
+        <div><label for="p2"><span data-t>Repeat Password</span></label><input id="p2" type="password" autocomplete="new-password"></div>
       </div>
     </div>
   </div>
   <button type="submit" id="go" disabled>Save And Continue</button>
   <div id="msg" role="alert"></div>
-  <a id="guide" href="/__review/login" hidden>Already have an account? Sign in</a>
+  <a id="guide" href="/__review/login" hidden data-t>Already have an account? Sign in</a>
 </form>
 <script>
 (function(){var $=function(i){return document.getElementById(i)},q=new URLSearchParams(location.search),path=location.pathname;
 var mode=/\/invite$/.test(path)?"invite":/\/join$/.test(path)?"join":"profile",tk=q.get("t")||"",key=q.get("k")||"",required=[],needPw=mode!=="profile",profileOn=true;
 var F=["display_name","email","organization","department","designation"];
+// Arabic: the page follows the same language choice as the rest of Spotfix.
+var LANG="en";try{LANG=localStorage.getItem("__review_lang")||"en"}catch(e){}
+var AR={"My Details":"بياناتي","Your Details":"بياناتك","Join Spotfix":"الانضمام إلى Spotfix","Welcome To Spotfix":"مرحباً بك في Spotfix","Loading...":"جارٍ التحميل...",
+ "Full Name":"الاسم الكامل","Email Address":"البريد الإلكتروني","Ministry Or Organization":"الوزارة أو الجهة","Department":"الإدارة","Designation":"المسمى الوظيفي",
+ "Support":"الدعم","Do You Want A Support Call If You Get Stuck?":"هل تريد مكالمة دعم إذا واجهت صعوبة؟","Yes":"نعم","No":"لا","Phone Number":"رقم الجوال",
+ "(optional)":"(اختياري)","(needed for a support call)":"(مطلوب لمكالمة الدعم)","Alerts":"التنبيهات",
+ "Email me my alerts (assignments, mentions, questions, reminders)":"أرسل تنبيهاتي إلى بريدي (الإسناد والإشارات والأسئلة والتذكيرات)",
+ "Also send the important ones to my WhatsApp (uses the phone number above)":"أرسل المهم منها أيضاً إلى واتساب (يستخدم رقم الجوال أعلاه)",
+ "Password":"كلمة المرور","Password (10 characters or more)":"كلمة المرور (10 أحرف أو أكثر)","Repeat Password":"أعد كتابة كلمة المرور",
+ "Save And Continue":"حفظ ومتابعة","Create My Account":"إنشاء حسابي","Already have an account? Sign in":"لديك حساب؟ سجّل الدخول",
+ "Tell us who you are and choose a password. Your email address becomes your user name.":"عرّفنا بنفسك واختر كلمة مرور. يصبح بريدك الإلكتروني اسم المستخدم.",
+ "Tell us who you are and choose a password.":"عرّفنا بنفسك واختر كلمة مرور.","Choose a password to finish.":"اختر كلمة مرور لإكمال التسجيل.",
+ "Before you start testing, tell us who you are. It takes a minute.":"قبل أن تبدأ الاختبار، عرّفنا بنفسك. لن يستغرق ذلك سوى دقيقة.","Update your details.":"حدّث بياناتك.",
+ "Your user name is":"اسم المستخدم الخاص بك هو","Fill in":"املأ","Enter a phone number to get alerts on WhatsApp, or untick that box.":"أدخل رقم جوال لتصلك التنبيهات على واتساب، أو ألغِ تحديد هذا الخيار.",
+ "Enter a phone number for the support call, or choose No.":"أدخل رقم جوال لمكالمة الدعم، أو اختر لا.","Use a password of at least 10 characters.":"استخدم كلمة مرور من 10 أحرف على الأقل.",
+ "The two passwords do not match.":"كلمتا المرور غير متطابقتين.","Could not reach the server. Try again.":"تعذّر الوصول إلى الخادم. حاول مرة أخرى."};
+function t(s){return LANG==="ar"&&AR[s]?AR[s]:s}
+function setT(n,en){n.setAttribute("data-t","");n.setAttribute("data-en",en);n.textContent=t(en)}
+var hi=null;function setHi(parts){hi=parts;$("hi").textContent=parts.map(function(x){return typeof x==="string"?t(x):x.raw}).join(" ")}
+function paint(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="ar"?"rtl":"ltr";document.title=t("Your Details")+" | Spotfix";
+ Array.prototype.forEach.call(document.querySelectorAll("[data-t]"),function(n){if(!n.hasAttribute("data-en"))n.setAttribute("data-en",n.textContent.trim());n.textContent=t(n.getAttribute("data-en"))});
+ Array.prototype.forEach.call(document.querySelectorAll("label .opt:not(#phOpt)"),function(n){n.textContent=" "+t("(optional)")});
+ $("lang").textContent=LANG==="ar"?"English":"عربي";sup();if(hi)setHi(hi)}
+$("lang").onclick=function(){LANG=LANG==="ar"?"en":"ar";try{localStorage.setItem("__review_lang",LANG)}catch(e){}paint()};
 function get(u){return fetch(u).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Request failed");return j})})}
-function mark(){F.forEach(function(f){var lab=document.querySelector('label[for="'+f+'"]');var req=required.indexOf(f)>=0||(mode==="join"&&(f==="email"||f==="display_name"));$(f).required=req;if(!req&&lab&&!lab.querySelector(".opt")){var s=document.createElement("span");s.className="opt";s.textContent=" (optional)";lab.appendChild(s)}})}
+function mark(){F.forEach(function(f){var lab=document.querySelector('label[for="'+f+'"]');var req=required.indexOf(f)>=0||(mode==="join"&&(f==="email"||f==="display_name"));$(f).required=req;if(!req&&lab&&!lab.querySelector(".opt")){var s=document.createElement("span");s.className="opt";s.textContent=" "+t("(optional)");lab.appendChild(s)}})}
 function fill(o){F.concat(["phone"]).forEach(function(f){if(o&&o[f])$(f).value=o[f]});if(o&&o.wants_support)document.querySelector('input[name=sup][value="1"]').checked=true;if(o&&o.notify_email===false)$("nEmail").checked=false;if(o&&o.notify_whatsapp)$("nWa").checked=true;sup()}
-function sup(){var y=document.querySelector("input[name=sup]:checked").value==="1";$("phOpt").textContent=y?"(needed for a support call)":"(optional)"}
+function sup(){var y=document.querySelector("input[name=sup]:checked").value==="1";$("phOpt").textContent=t(y?"(needed for a support call)":"(optional)")}
 document.querySelectorAll("input[name=sup]").forEach(function(r){r.onchange=sup});
-function ready(text){$("hi").textContent=text;$("fields").hidden=!profileOn&&!needPw;$("pwBox").hidden=!needPw;$("go").disabled=false;mark();var first=F.map($).filter(function(x){return !x.value})[0];if(profileOn&&first)first.focus();else if(needPw)$("p").focus()}
-function dead(m){$("hi").textContent=m;$("go").hidden=true;$("guide").hidden=false}
-if(mode==="invite"){$("h").textContent="Welcome To Spotfix";get("/__review/api/invite?t="+encodeURIComponent(tk)).then(function(j){required=j.required||[];profileOn=j.role==="tester";fill(j);
+function ready(parts){setHi(parts);$("fields").hidden=!profileOn&&!needPw;$("pwBox").hidden=!needPw;$("go").disabled=false;mark();var first=F.map($).filter(function(x){return !x.value})[0];if(profileOn&&first)first.focus();else if(needPw)$("p").focus()}
+function dead(m){setHi([{raw:m}]);$("go").hidden=true;$("guide").hidden=false}
+setT($("h"),"Your Details");setT($("go"),"Save And Continue");setHi(["Loading..."]);paint();
+if(mode==="invite"){setT($("h"),"Welcome To Spotfix");get("/__review/api/invite?t="+encodeURIComponent(tk)).then(function(j){required=j.required||[];profileOn=j.role==="tester";fill(j);
   if(!profileOn){F.concat(["phone"]).forEach(function(f){$(f).closest("div").hidden=true});document.querySelectorAll("#fields>.sec,#fields>div:not(#pwBox)").forEach(function(n){n.hidden=true});$("fields").hidden=false}
-  ready("Your user name is \u201C"+j.username+"\u201D. "+(profileOn?"Tell us who you are and choose a password.":"Choose a password to finish."))}).catch(function(e){dead(e.message)})}
-else if(mode==="join"){$("h").textContent="Join Spotfix";$("go").textContent="Create My Account";$("guide").hidden=false;get("/__review/api/join?k="+encodeURIComponent(key)).then(function(j){required=j.required||[];ready("Tell us who you are and choose a password. Your email address becomes your user name.")}).catch(function(e){dead(e.message)})}
-else{get("/__review/api/profile").then(function(j){required=j.required||[];fill(j.profile);ready(j.needed?"Before you start testing, tell us who you are. It takes a minute.":"Update your details.")}).catch(function(e){if(/Sign in/.test(e.message))location.href="/__review/login?next=/__review/profile";else dead(e.message)})}
+  ready(["Your user name is",{raw:"“"+j.username+"”."},profileOn?"Tell us who you are and choose a password.":"Choose a password to finish."])}).catch(function(e){dead(e.message)})}
+else if(mode==="join"){setT($("h"),"Join Spotfix");setT($("go"),"Create My Account");$("guide").hidden=false;get("/__review/api/join?k="+encodeURIComponent(key)).then(function(j){required=j.required||[];ready(["Tell us who you are and choose a password. Your email address becomes your user name."])}).catch(function(e){dead(e.message)})}
+else{get("/__review/api/profile").then(function(j){required=j.required||[];fill(j.profile);ready([j.needed?"Before you start testing, tell us who you are. It takes a minute.":"Update your details."])}).catch(function(e){if(/Sign in/.test(e.message))location.href="/__review/login?next=/__review/profile";else dead(e.message)})}
 $("f").addEventListener("submit",function(e){e.preventDefault();var m=$("msg");m.textContent="";document.querySelectorAll("input.bad").forEach(function(n){n.classList.remove("bad")});
  var b={wants_support:document.querySelector("input[name=sup]:checked").value==="1",phone:$("phone").value,notify_email:$("nEmail").checked,notify_whatsapp:$("nWa").checked};F.forEach(function(f){b[f]=$(f).value});
- if(profileOn){for(var i=0;i<F.length;i++){var n=$(F[i]);if(n.required&&!n.value.trim()){n.classList.add("bad");n.focus();m.textContent="Fill in: "+document.querySelector('label[for="'+F[i]+'"]').firstChild.textContent.trim()+".";return}}
-  if(b.notify_whatsapp&&!b.phone.trim()){$("phone").classList.add("bad");$("phone").focus();m.textContent="Enter a phone number to get alerts on WhatsApp, or untick that box.";return}
-  if(b.wants_support&&!b.phone.trim()){$("phone").classList.add("bad");$("phone").focus();m.textContent="Enter a phone number for the support call, or choose No.";return}}
- if(needPw){if($("p").value.length<10){$("p").classList.add("bad");$("p").focus();m.textContent="Use a password of at least 10 characters.";return}if($("p").value!==$("p2").value){$("p2").classList.add("bad");$("p2").focus();m.textContent="The two passwords do not match.";return}b.password=$("p").value}
+ if(profileOn){for(var i=0;i<F.length;i++){var n=$(F[i]);if(n.required&&!n.value.trim()){n.classList.add("bad");n.focus();m.textContent=t("Fill in")+": "+document.querySelector('label[for="'+F[i]+'"]').firstChild.textContent.trim()+".";return}}
+  if(b.notify_whatsapp&&!b.phone.trim()){$("phone").classList.add("bad");$("phone").focus();m.textContent=t("Enter a phone number to get alerts on WhatsApp, or untick that box.");return}
+  if(b.wants_support&&!b.phone.trim()){$("phone").classList.add("bad");$("phone").focus();m.textContent=t("Enter a phone number for the support call, or choose No.");return}}
+ if(needPw){if($("p").value.length<10){$("p").classList.add("bad");$("p").focus();m.textContent=t("Use a password of at least 10 characters.");return}if($("p").value!==$("p2").value){$("p2").classList.add("bad");$("p2").focus();m.textContent=t("The two passwords do not match.");return}b.password=$("p").value}
  var url=mode==="invite"?"/__review/api/invite":mode==="join"?"/__review/api/join":"/__review/api/profile";if(mode==="invite")b.token=tk;if(mode==="join")b.key=key;
  $("go").disabled=true;
  fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})
- .then(function(){location.href="/__review/home"}).catch(function(err){$("go").disabled=false;m.textContent=err.message&&err.message!=="Failed to fetch"?err.message:"Could not reach the server. Try again."})});
+ .then(function(){location.href="/__review/home"}).catch(function(err){$("go").disabled=false;m.textContent=err.message&&err.message!=="Failed to fetch"?err.message:t("Could not reach the server. Try again.")})});
 })();
 </script>
 <script src="/__review/shell.js"></script>

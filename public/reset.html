@@ -35,24 +35,38 @@ button.l,#guide{color:#1a3cff!important}#msg{color:#b42318!important}
 </head>
 <body>
 <form id="f" novalidate>
+  <button type="button" id="lang" class="lk">عربي</button>
   <h1 id="h">Reset Your Password</h1>
   <p id="hi">Enter your user name or email address. If email is set up, a link to choose a new password is sent to you.</p>
-  <div id="ask"><label for="u">User Name Or Email</label><input id="u" autocomplete="username" dir="ltr"></div>
+  <div id="ask"><label for="u" data-t>User Name Or Email</label><input id="u" autocomplete="username" dir="ltr"></div>
   <div id="set" hidden>
-    <div><label for="p">New Password (10 characters or more)</label><input id="p" type="password" autocomplete="new-password"></div>
-    <div style="margin-top:12px"><label for="p2">Repeat Password</label><input id="p2" type="password" autocomplete="new-password"></div>
+    <div><label for="p" data-t>New Password (10 characters or more)</label><input id="p" type="password" autocomplete="new-password"></div>
+    <div style="margin-top:12px"><label for="p2" data-t>Repeat Password</label><input id="p2" type="password" autocomplete="new-password"></div>
   </div>
   <button type="submit" id="go">Send Me A Reset Link</button>
   <div id="msg" role="alert"></div>
-  <a id="guide" href="/__review/login">Back to sign in</a>
+  <a id="guide" href="/__review/login" data-t>Back to sign in</a>
 </form>
+<style>.lk{align-self:flex-end;background:none!important;border:1px solid #d9deea!important;color:#0b1220!important;border-radius:999px!important;padding:5px 12px!important;font-weight:600;box-shadow:none!important;margin-bottom:-6px}</style>
 <script>
 (function(){var $=function(i){return document.getElementById(i)},tk=new URLSearchParams(location.search).get("t")||"";
+var LANG="en";try{LANG=localStorage.getItem("__review_lang")||"en"}catch(e){}
+var AR={"Reset Your Password":"إعادة تعيين كلمة المرور","Enter your user name or email address. If email is set up, a link to choose a new password is sent to you.":"أدخل اسم المستخدم أو البريد الإلكتروني. إذا كان البريد مُعداً، يصلك رابط لاختيار كلمة مرور جديدة.",
+ "User Name Or Email":"اسم المستخدم أو البريد الإلكتروني","New Password (10 characters or more)":"كلمة المرور الجديدة (10 أحرف أو أكثر)","Repeat Password":"أعد كتابة كلمة المرور",
+ "Send Me A Reset Link":"أرسل لي رابط إعادة التعيين","Save New Password":"حفظ كلمة المرور الجديدة","Back to sign in":"العودة إلى تسجيل الدخول","Choose a new password for":"اختر كلمة مرور جديدة للحساب",
+ "If that account exists and has an email address, a reset link is on its way. It works for one hour.":"إذا كان الحساب موجوداً وله بريد إلكتروني، فرابط إعادة التعيين في طريقه إليك. يعمل الرابط لمدة ساعة.",
+ "Use a password of at least 10 characters.":"استخدم كلمة مرور من 10 أحرف على الأقل.","The two passwords do not match.":"كلمتا المرور غير متطابقتين."};
+function t(x){return LANG==="ar"&&AR[x]?AR[x]:x}
+var hi=["Enter your user name or email address. If email is set up, a link to choose a new password is sent to you."],goK="Send Me A Reset Link";
+function paint(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="ar"?"rtl":"ltr";$("h").textContent=t("Reset Your Password");document.title=t("Reset Your Password")+" | Spotfix";
+ Array.prototype.forEach.call(document.querySelectorAll("[data-t]"),function(n){if(!n.hasAttribute("data-en"))n.setAttribute("data-en",n.textContent.trim());n.textContent=t(n.getAttribute("data-en"))});
+ $("hi").textContent=hi.map(function(x){return typeof x==="string"?t(x):x.raw}).join(" ");$("go").textContent=t(goK);$("lang").textContent=LANG==="ar"?"English":"عربي"}
+$("lang").onclick=function(){LANG=LANG==="ar"?"en":"ar";try{localStorage.setItem("__review_lang",LANG)}catch(e){}paint()};paint();
 function post(u,b){return fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Request failed");return j})})}
-if(tk){$("ask").hidden=true;$("go").disabled=true;fetch("/__review/api/reset?t="+encodeURIComponent(tk)).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})}).then(function(j){$("set").hidden=false;$("go").disabled=false;$("go").textContent="Save New Password";$("hi").textContent="Choose a new password for \u201C"+j.username+"\u201D.";$("p").focus()}).catch(function(e){$("hi").textContent=e.message;$("go").hidden=true})}
+if(tk){$("ask").hidden=true;$("go").disabled=true;fetch("/__review/api/reset?t="+encodeURIComponent(tk)).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})}).then(function(j){$("set").hidden=false;$("go").disabled=false;goK="Save New Password";hi=["Choose a new password for",{raw:"“"+j.username+"”."}];paint();$("p").focus()}).catch(function(e){hi=[{raw:e.message}];paint();$("go").hidden=true})}
 $("f").addEventListener("submit",function(e){e.preventDefault();var m=$("msg");m.style.color="";m.textContent="";
- if(!tk){if(!$("u").value.trim()){$("u").focus();return}$("go").disabled=true;post("/__review/api/forgot",{username:$("u").value}).then(function(){m.style.color="#17643a";m.textContent="If that account exists and has an email address, a reset link is on its way. It works for one hour.";$("go").disabled=false}).catch(function(err){$("go").disabled=false;m.textContent=err.message});return}
- if($("p").value.length<10){m.textContent="Use a password of at least 10 characters.";$("p").focus();return}if($("p").value!==$("p2").value){m.textContent="The two passwords do not match.";$("p2").focus();return}
+ if(!tk){if(!$("u").value.trim()){$("u").focus();return}$("go").disabled=true;post("/__review/api/forgot",{username:$("u").value}).then(function(){m.style.color="#17643a";m.textContent=t("If that account exists and has an email address, a reset link is on its way. It works for one hour.");$("go").disabled=false}).catch(function(err){$("go").disabled=false;m.textContent=err.message});return}
+ if($("p").value.length<10){m.textContent=t("Use a password of at least 10 characters.");$("p").focus();return}if($("p").value!==$("p2").value){m.textContent=t("The two passwords do not match.");$("p2").focus();return}
  $("go").disabled=true;post("/__review/api/reset",{token:tk,password:$("p").value}).then(function(){location.href="/__review/home"}).catch(function(err){$("go").disabled=false;m.textContent=err.message})});
 })();
 </script>

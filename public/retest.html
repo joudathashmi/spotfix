@@ -54,7 +54,7 @@ textarea{width:100%;margin-top:10px;min-height:70px;padding:10px 12px;border:1px
 <script>
 (function(){var $=function(i){return document.getElementById(i)};
 var L={en:{open:"Open The Page",openF:"Open The File",pass:"Passed, It Is Fixed",fail:"Still Broken",send:"Send Back To The Team",cancel:"Cancel",ph:"What is still wrong?",noShot:"No screenshot",by:"Logged by ",passed:"Marked as passed.",failed:"Sent back to the team.",sev:{critical:"Critical",high:"High",medium:"Medium",low:"Low"}},
-ar:{home:"الرئيسية",admin:"لوحة الإدارة",eye:"إعادة الاختبار",h:"تحقق مما أُصلح",lead:"هذه الملاحظات عُلّمت كمُصلحة. افتح الصفحة وتحقق، ثم حدد هل نجحت أم ما زالت معطلة.",noneT:"لا شيء لإعادة الاختبار",noneD:"عندما يعلّم الفريق ملاحظة كمُصلحة ستظهر هنا.",
+ar:{home:"الرئيسية",admin:"لوحة الإدارة",eye:"إعادة الاختبار",h:"التحقق مما أُصلح",lead:"هذه الملاحظات عُلّمت كمُصلحة. افتح الصفحة وتحقق، ثم حدد هل نجحت أم ما زالت معطلة.",noneT:"لا شيء لإعادة الاختبار",noneD:"عندما يعلّم الفريق ملاحظة كمُصلحة ستظهر هنا.",
  open:"فتح الصفحة",openF:"فتح الملف",pass:"نجحت، تم الإصلاح",fail:"ما زالت معطلة",send:"إعادة إلى الفريق",cancel:"إلغاء",ph:"ما الذي ما زال خاطئاً؟",noShot:"لا لقطة شاشة",by:"سجّلها ",passed:"عُلّمت كناجحة.",failed:"أُعيدت إلى الفريق.",sev:{critical:"حرجة",high:"عالية",medium:"متوسطة",low:"منخفضة"}}};
 document.querySelectorAll("[data-t]").forEach(function(n){L.en[n.getAttribute("data-t")]=n.textContent});
 var lang="en",items=[],me=null;try{lang=localStorage.getItem("__review_lang")||"en"}catch(e){}
