@@ -392,6 +392,7 @@ html body>header.sfh .sfi .t{display:inline-grid}
 html body>header.sfh .sfi .t::after{content:attr(data-l);font-weight:600;height:0;visibility:hidden;overflow:hidden;user-select:none;pointer-events:none}
 html body>header.sfh .sfi::before{content:"";position:absolute;inset:12px 2px;border-radius:8px;background:transparent;transition:background-color .15s ease;z-index:-1}
 html body>header.sfh .sfi:hover{color:var(--ink)!important}
+html body>header.sfh .sfi:hover,html body>header.sfh .sfi:active,html body>header.sfh .sfi:focus{background:none!important;border:0!important;box-shadow:none!important}
 html body>header.sfh .sfi:hover::before,html body>header.sfh .sfdd.sfopen>.sfi::before{background:#F2F4F7}
 html body>header.sfh .sfi:active::before{background:#EAECF0}
 html body>header.sfh .sfi.sfon{color:var(--ink)!important;font-weight:600!important}
