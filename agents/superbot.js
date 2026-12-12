@@ -3,6 +3,7 @@
 //   capabilities -> pages -> security -> validate -> content -> judge -> personas -> doers -> verify
 // Each stage reports its findings and a small checkpoint, so a run that is paused or restarted continues where it stopped.
 const playwright = require('playwright');
+const SK = require('./skills');
 const { Findings, VIEWPORTS, normUrl, pathOf } = require('./engine');
 const llm = require('./llm');
 const personasLib = require('./personas');
@@ -40,14 +41,15 @@ async function run(job, audit, hooks = {}) {
   const log = m => hooks.log && hooks.log('superbot: ' + m);
   const notes = [].concat(cp.data.notes || []);
   // Progress for the live view: the stage, the stages this run will go through (plan), AI spending, and stage details (roles at work).
-  let plan = null;
-  const progress = (stage, current, extra) => hooks.onProgress && hooks.onProgress(Object.assign({ phase: 'Super Bot: ' + STAGE_NAMES[stage], current: current || '', stage, stages: STAGES, plan, spent: +ai.meter.spent.toFixed(4), cap: ai.meter.cap }, extra || {}));
+  let plan = null, team = null;
+  const progress = (stage, current, extra) => hooks.onProgress && hooks.onProgress(Object.assign({ phase: 'Super Bot: ' + STAGE_NAMES[stage], current: current || '', stage, stages: STAGES, plan, team, spent: +ai.meter.spent.toFixed(4), cap: ai.meter.cap }, extra || {}));
   // Super Bot findings appear in the live feed the moment they are found, like the website agents' findings.
   const liveF = () => new Findings(cfg.ignore, g => { try { hooks.onFinding && hooks.onFinding(g); } catch {} });
   const packs = (sb.personas || []).map(id => personasLib.byId(id, sb.customPersonas)).filter(Boolean);
   // A role can review pages (questions), do tasks in the test environment, or both (the CEO does both).
   const reviewers = packs.filter(p => (p.rubric || []).length && !['none', 'tasks'].includes(p.pages) || p.kind === 'reviewer'), doers = packs.filter(p => (p.tasks || []).length);
   const want = { security: packs.some(p => ['security', 'cto', 'cdo'].includes(p.id)) || sb.security, validate: !!sb.validate, content: !!(sb.enrich || sb.suggest), judge: sb.judge !== false, personas: reviewers.length > 0, doers: doers.length > 0 };
+  team = packs.map(p => ({ id: p.id, name: p.name, review: reviewers.includes(p), tasks: (p.tasks || []).length, skills: SK.forRole(p).map(k => k.name) }));
   plan = STAGES.filter(s => s === 'capabilities' || (s === 'pages' && (want.validate || want.content || want.judge || want.personas)) || want[s] || (s === 'verify' && sb.verify !== false));
   const out = Object.assign({ stages: {}, personas: {}, validation: [], capabilities: null, verify: {} }, cp.data.out || {});
   const proposals = [];
@@ -176,8 +178,9 @@ async function run(job, audit, hooks = {}) {
           if (!r) continue; res.pages.push({ path: pk.path, lang: pk.lang, score: r.score, verdict: r.verdict });
           // The same remark from several roles, or on several pages, becomes one finding that names every role and page.
           for (const pr of r.problems) { const key = pr.title.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim().slice(0, 70);
-            const g = F.add({ rule: 'persona-review', scope: 'element', key, url: pk.url, lang: pk.lang, severity: pr.severity, source: 'persona', confidence: pr.confidence, title: pr.title, detail: pr.detail, evidence: { personas: [], questions: [], remark: pr.title } });
+            const g = F.add({ rule: 'persona-review', scope: 'element', key, url: pk.url, lang: pk.lang, severity: pr.severity, source: 'persona', confidence: pr.confidence, title: pr.title, detail: pr.detail, evidence: { personas: [], questions: [], remark: pr.title, skills: [] } });
             const ev = g.group.evidence; if (!ev.personas.includes(p.id)) { ev.personas.push(p.id); ev.questions.push(p.name + ': ' + (pr.question || pr.title)); }
+            if (pr.skill) { ev.skills = ev.skills || []; if (!ev.skills.includes(pr.skill)) ev.skills.push(pr.skill); }
             g.group.title = ev.personas.map(id => (reviewers.find(x => x.id === id) || {}).name || id).join(', ') + ': ' + ev.remark;
             if (!g.group.lens || g.group.lens === 'content') g.group.lens = { cto: 'perf', designer: 'visual', cdo: 'accuracy', security: 'security' }[ev.personas[0]] || 'content';
             if (g.isNew) g.group.shot = pk.shot; }

@@ -2,7 +2,9 @@
 // Super Bot persona packs. A persona is a role that tests the product the way that person would:
 // what they care about, which findings matter to them, the questions they judge each page by, the standards they hold it to,
 // and, for "doers", the tasks they actually perform in a test environment.
+// Each role also has skills (agents/skills.js): short expert playbooks that go into its AI instructions and show on its card.
 // Built-in packs can be copied and edited in Spotfix; custom packs use the same shape (see validatePack).
+const SK = require('./skills');
 
 const BUILT_IN = [
   {
@@ -158,6 +160,8 @@ const BUILT_IN = [
   },
 ];
 
+for (const p of BUILT_IN) p.skills = (SK.ROLE_SKILLS[p.id] || []).slice();
+
 const KINDS = ['reviewer', 'doer'];
 const LENSES = ['nav', 'visual', 'content', 'links', 'seo', 'a11y', 'perf', 'security', 'business', 'accuracy'];
 const PAGESETS = ['key', 'figures', 'all', 'none', 'tasks'];
@@ -185,7 +189,7 @@ function validatePack(p) {
     id: s(p.id, 40).replace(/[^a-z0-9-]/gi, '-').toLowerCase() || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, kind, role: s(p.role, 40) || name.toLowerCase(),
     summary: s(p.summary, 500), goals: arr(p.goals, 12), lenses: (Array.isArray(p.lenses) ? p.lenses : []).filter(l => LENSES.includes(l)), rules: arr(p.rules, 40, 60),
     standards: arr(p.standards, 12, 120), rubric: arr(p.rubric, 12, 300), pages: PAGESETS.includes(p.pages) ? p.pages : 'key', tasks,
-    report: { audience: s((p.report || {}).audience, 80) || name, question: s((p.report || {}).question, 200) || 'Is it ready?' }, note: s(p.note, 300), custom: !!p.custom, loginAs: s(p.loginAs, 40) || undefined, brief: !!p.brief,
+    report: { audience: s((p.report || {}).audience, 80) || name, question: s((p.report || {}).question, 200) || 'Is it ready?' }, note: s(p.note, 300), custom: !!p.custom, loginAs: s(p.loginAs, 40) || undefined, brief: !!p.brief, skills: SK.clean(p.skills),
   } };
 }
 
@@ -217,9 +221,9 @@ function personaSummary(run, findings) {
     ['critical', 'high', 'medium', 'low'].forEach(k => { c[k] -= risks.filter(f => f.severity === k).length; });
     const notRun = p.kind === 'doer' && !(ai.pages || []).length && (!tasks.length || ai.status === 'not run' || ai.status === 'failed' && !tasks.length);
     const verdict = notRun ? 'Not run' : c.critical || failedTasks ? 'Not ready' : c.high ? 'Ready after fixes' : 'Ready';
-    return { id: p.id, name: p.name, kind: p.kind, summary: p.summary, question: (p.report || {}).question, standards: p.standards || [], counts: c, total: mine.length, ids: mine.map(f => f.id), verdict,
+    return { id: p.id, name: p.name, kind: p.kind, summary: p.summary, question: (p.report || {}).question, standards: p.standards || [], skills: SK.card(SK.forRole(p)), counts: c, total: mine.length, ids: mine.map(f => f.id), verdict,
       why: notRun ? (ai.why || 'This role needs a test environment and a test account.') : verdict === 'Not ready' ? [c.critical ? c.critical + ' critical problem' + (c.critical > 1 ? 's' : '') : '', failedTasks ? failedTasks + ' task' + (failedTasks > 1 ? 's' : '') + ' failed or could not be finished' : ''].filter(Boolean).join(', ') + '.' : verdict === 'Ready after fixes' ? c.high + ' high problem' + (c.high > 1 ? 's' : '') + ' to fix.' : 'No critical or high problems for this role.',
-      score: ai.score != null ? ai.score : null, aiVerdict: ai.verdict || '', pages: ai.pages || [], brief: ai.brief || null, metrics: ai.metrics ? ai.metrics.list : null, businessRisks: risks.length, notRunWhy: ai.status === 'not run' ? ai.why : '', tasks: tasks.map(t => ({ id: t.id, name: t.name, standard: t.standard || '', qr: t.qr || null, status: t.status, pass: t.check ? t.check.pass : null, checks: t.check ? t.check.checks : [], note: t.note, steps: t.steps, result: t.result })), note: p.note || '' };
+      score: ai.score != null ? ai.score : null, aiVerdict: ai.verdict || '', pages: ai.pages || [], brief: ai.brief || null, metrics: ai.metrics ? ai.metrics.list : null, businessRisks: risks.length, notRunWhy: ai.status === 'not run' ? ai.why : '', tasks: tasks.map(t => ({ id: t.id, name: t.name, standard: t.standard || '', skills: t.skills || [], qr: t.qr || null, status: t.status, pass: t.check ? t.check.pass : null, checks: t.check ? t.check.checks : [], note: t.note, steps: t.steps, result: t.result })), note: p.note || '' };
   });
 }
 

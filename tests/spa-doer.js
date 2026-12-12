@@ -49,7 +49,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await ctx.close();
 
     console.log('=== Part 2: doer tasks through runDoers with the scripted AI ===');
-    const persona = { id: 'accountant', name: 'Accountant', kind: 'doer', role: 'accountant', tasks: [
+    // Skills: a library skill and the role's own skill for the invoice task; the trial balance task uses none of them.
+    const persona = { id: 'accountant', name: 'Accountant', kind: 'doer', role: 'accountant', skills: ['double-entry', { id: 'own-spa-vat', name: 'Spa Books VAT', summary: 'VAT on every line at 15%.', checks: ['Line VAT is 15% of the line amount.'], tasks: ['spa-invoice'], own: true }], tasks: [
       { id: 'spa-invoice', name: 'Create and post a sales invoice', standard: 'Saudi VAT 15%', goal: 'Create a new sales invoice for customer "{customer}" with these lines: {lines}. Save it, post it, then read its number, the subtotal, the tax and the total.', data: { customer: 'ABC Corporation', lines: [{ item: 'Spotfix Standard Service', qty: 1, price: 3000 }, { item: 'Spotfix Standard Service', qty: 1, price: 2350.5 }] }, read: ['number', 'subtotal', 'vat', 'total'], oracle: 'invoice', severity: 'critical', maxSteps: 30 },
       { id: 'spa-tb', name: 'Trial balance balances', standard: 'Double-entry bookkeeping', goal: 'Open the trial balance report and read the total of the debit column and the total of the credit column.', read: ['debit', 'credit'], oracle: 'balanced', severity: 'critical', maxSteps: 15 },
     ] };
@@ -72,6 +73,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('Live step progress in plain words', withStep.length >= 8 && withStep.some(u => /^Chose "ABC Corporation" in /.test(u.extra.step.text)), withStep.length + ' updates, e.g. "' + ((withStep.find(u => /^Chose/.test(u.extra.step.text)) || {}).extra || { step: {} }).step.text + '"');
     const card = (lastRoles.roles || [])[0] || {};
     check('Role card counts tasks done, passed and failed', card.done === 2 && card.passed === 1 && card.failed === 1 && card.status === 'done', JSON.stringify(card));
+    // The invoice task's instructions carried the role's skill for it; the trial balance task's carried none; the live card names the role's skills.
+    const calls = await fetch('http://localhost:4790/calls').then(r => r.json()).catch(() => []);
+    const invCalls = calls.filter(c => /sales invoice/i.test(c.task || '')), tbCalls = calls.filter(c => /trial balance/i.test(c.task || ''));
+    check('Skills go with the task that uses them', invCalls.length && invCalls.every(c => (c.skills || []).join() === 'Spa Books VAT') && tbCalls.length && tbCalls.every(c => !(c.skills || []).length) && JSON.stringify(card.skills) === JSON.stringify(['Double-Entry Bookkeeping', 'Spa Books VAT']) && (inv.skills || []).join() === 'Spa Books VAT',
+      'invoice: ' + JSON.stringify((invCalls[0] || {}).skills) + ', trial balance: ' + JSON.stringify((tbCalls[0] || {}).skills) + ', card: ' + JSON.stringify(card.skills));
     if (process.env.MESSY) check('Messy AI answers were read (arrays, wrapped, prose, fenced) and unreadable ones asked again', inv.status === 'done' && tb.status === 'done', 'invoice ' + inv.status + ', trial balance ' + tb.status);
     console.log('  steps of the invoice task: ' + (inv.steps || []).map(s => s.action + (s.label ? ' "' + s.label + '"' : '') + (s.value ? '=' + s.value : '') + (s.error ? ' (error: ' + s.error + ')' : '')).join(' > '));
   } finally { await b.close(); kids.forEach(k => k.kill()); }

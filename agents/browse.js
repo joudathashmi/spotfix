@@ -300,7 +300,8 @@ async function perform(page, cfg, task, opts = {}) {
   const st0 = track(page);
   const D = task.data || {};
   const goal = fill(task.goal, D) + (task.read && task.read.length ? '\nValues to read and return in result: ' + task.read.join(', ') + '.' : '') +
-    (task.hint ? '\nHow to do this in ' + (task.system || 'this system') + ': ' + fill(task.hint, D) : '') + (task.general ? '\nAbout ' + (task.system || 'this system') + ': ' + fill(task.general, D) : '');
+    (task.hint ? '\nHow to do this in ' + (task.system || 'this system') + ': ' + fill(task.hint, D) : '') + (task.general ? '\nAbout ' + (task.system || 'this system') + ': ' + fill(task.general, D) : '') +
+    (task.skills ? '\nYou work as ' + (task.role ? 'the ' + task.role : 'an expert') + '. Your skills for this task (use them to do it right and to read the values correctly):\n' + task.skills : '');
   const steps = [], maxSteps = opts.maxSteps || 25; let first = null, last = null, lastSig = '', same = 0, offset = 0, unread = 0;
   await settle(page, 10000);
   for (let i = 0; i < maxSteps; i++) {

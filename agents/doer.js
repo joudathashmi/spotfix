@@ -6,6 +6,7 @@
 // double entry, posted documents corrected only by reversal or notes, unique sequential numbering, closed periods, segregation of duties,
 // sub-ledgers that tie to the general ledger, a balance sheet that balances, and an audit trail.
 const browse = require('./browse');
+const SK = require('./skills');
 const zatca = require('./zatca');
 const llm = require('./llm');
 const profiles = require('./profiles');
@@ -154,14 +155,14 @@ async function runDoers(ctx) {
   const origin = new URL(env.baseUrl).origin, A = env.accounts || {}, base = String(env.baseUrl).replace(/\/+$/, '');
   let prof = null, setupDone = false;
   // Live view: one card per role (tasks done, passed, failed, not applicable) and the step being done now, with the screen it was done on.
-  const live = personas.map(p => ({ id: p.id, name: p.name, total: (p.tasks || []).length, done: 0, passed: 0, failed: 0, na: 0, status: 'waiting', now: '' }));
+  const live = personas.map(p => ({ id: p.id, name: p.name, total: (p.tasks || []).length, done: 0, passed: 0, failed: 0, na: 0, status: 'waiting', now: '', skills: SK.forRole(p).map(k => k.name) }));
   const card = p => live.find(x => x.id === p.id);
   const recent = []; // the last steps, so the live view misses none between two looks
   const send = (current, step) => { if (step) { recent.push(step); if (recent.length > 12) recent.shift(); } if (progress) progress(current, { roles: live, step: step || null, steps: recent }); };
   const tally = (p, tr) => { const c = card(p); if (!c || tr.setup) return; c.done++; if (tr.status === 'not applicable' || tr.status === 'not run') c.na++; else if (tr.check ? tr.check.pass : tr.status === 'done') c.passed++; else c.failed++; };
   const hooksFor = (p, t) => ({
     onFrame: (buf, info) => { if (frame) frame(buf, { slot: 0, url: (() => { try { const u = new URL(info.url); return u.pathname + u.search; } catch { return ''; } })(), vp: 'Desktop', lang: 'EN', role: p.name, action: p.name + ' · ' + t.name + (info.last ? ' · step ' + info.last.n + ': ' + browse.stepText(info.last) : '') }); },
-    onStep: st => send(p.name + ': ' + t.name, { role: p.name, roleId: p.id, task: t.name, n: st.n, text: browse.stepText(st), at: Date.now() }),
+    onStep: st => send(p.name + ': ' + t.name, { role: p.name, roleId: p.id, task: t.name, n: st.n, text: browse.stepText(st), at: Date.now(), skills: SK.forTask(p, t).map(k => k.name) }),
   });
   for (const p of personas) {
     const acct = A[p.role] || A[p.id] || (p.loginAs && A[p.loginAs]) || A.default;
@@ -200,10 +201,11 @@ async function runDoers(ctx) {
         if (t.ownAccount && !ownAccount) { const nr = { id: t.id, name: t.name, standard: t.standard || '', status: 'not run', note: 'Needs a test account for the ' + p.name + ' role itself (it was signed in with another role\'s account).', steps: [] }; pr.tasks.push(nr); tally(p, nr); continue; }
         { const c = card(p); if (c) c.now = t.name; } send(p.name + ': ' + t.name);
         await page.goto(home, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
-        const tt = t;
+        // The role's skills that this task uses go with the goal, so the AI works like an expert in the role.
+        const sks = SK.forTask(p, t), tt = Object.assign({}, t, { role: p.name, skills: SK.brief(sks, 1400) });
         const run = await browse.perform(page, ai, tt, Object.assign({ origin, stop, maxSteps: t.maxSteps || 30 }, hooksFor(p, t)));
-        const tr = { id: t.id, name: t.name, standard: t.standard || '', status: run.status, note: run.note, steps: run.steps.map(s => ({ n: s.n, action: s.action, label: s.label, value: s.value, error: s.error || '', why: s.why })), result: run.result };
-        const ev = { persona: p.id, task: t.id, steps: tr.steps, result: run.result, note: run.note, standard: t.standard || '' };
+        const tr = { id: t.id, name: t.name, standard: t.standard || '', skills: sks.map(k => k.name), status: run.status, note: run.note, steps: run.steps.map(s => ({ n: s.n, action: s.action, label: s.label, value: s.value, error: s.error || '', why: s.why })), result: run.result };
+        const ev = { persona: p.id, task: t.id, steps: tr.steps, result: run.result, note: run.note, standard: t.standard || '', skills: tr.skills };
         if (run.status === 'done') {
           const o = oracle(t, run.result, memo);
           // ZATCA QR code: read from the page by code (not by the AI) and checked tag by tag against the invoice.

@@ -64,7 +64,7 @@ http.createServer((req, res) => {
     const goal = (/GOAL:\n([\s\S]*?)\n\nSTEPS SO FAR:/.exec(user) || [])[1] || '', hist = (/STEPS SO FAR:\n([\s\S]*?)\n\nCURRENT SCREEN:/.exec(user) || [])[1] || '';
     const scr = parseScreen(user.slice(user.indexOf('CURRENT SCREEN:')));
     let a; try { a = decide(goal, hist, scr); } catch (e) { a = { action: 'fail', reason: 'scripted AI error: ' + e.message }; }
-    calls.push({ url: scr.url, controls: scr.controls.length, action: a });
+    calls.push({ url: scr.url, controls: scr.controls.length, action: a, skills: ((/Your skills for this task[^\n]*\n([\s\S]*)$/.exec(goal) || [])[1] || '').split('\n').map(l => (/^- ([^:]+):/.exec(l) || [])[1]).filter(Boolean), task: (/^(.{0,60})/.exec(goal) || [])[1] });
     // MESSY=1 answers the way real models sometimes do: several actions at once, wrapped, with prose, or not usable at all (once, then plainly when asked again).
     let content = JSON.stringify(a);
     if (process.env.MESSY) { const k = calls.length % 6, retry = /COULD NOT BE USED/.test(user);

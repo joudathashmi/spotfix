@@ -156,7 +156,7 @@ module.exports = function setupSuperbot(d) {
     // Persona packs: built-in (read-only, can be copied) and custom.
     if (ap === '/agents/personas' && m === 'GET') {
       const custom = (await q('SELECT id, slug, pack, updated_at FROM agent_personas ORDER BY id')).rows.map(r => Object.assign({}, r.pack, { id: r.slug, dbId: r.id, custom: true, updated_at: r.updated_at }));
-      return json(res, 200, { builtIn: personasLib.BUILT_IN, custom, oracles: personasLib.ORACLES, lenses: personasLib.LENSES });
+      return json(res, 200, { builtIn: personasLib.BUILT_IN, custom, oracles: personasLib.ORACLES, lenses: personasLib.LENSES, skills: require('./agents/skills').SKILLS.map(k => ({ id: k.id, name: k.name, area: k.area, summary: k.summary, checks: k.checks, tasks: k.tasks })) });
     }
     if (ap === '/agents/personas' && m === 'POST') {
       const b = await readJson(req, 200000), v = personasLib.validatePack(Object.assign({}, b.pack, { custom: true }));

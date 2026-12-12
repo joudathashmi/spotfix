@@ -68,6 +68,7 @@ async function toPdf(run, pre, props) {
     for (const r of pre.personas) {
       need(60); p(r.name + ': ' + r.verdict, { bold: true, size: 11, color: r.verdict === 'Ready' ? GREEN : r.verdict === 'Not run' ? GREY : SEVC.high });
       p((r.question ? r.question + ' ' : '') + r.why + (r.score != null ? ' Page review score: ' + r.score + ' out of 10.' : ''), { size: 9.5 });
+      if ((r.skills || []).length) p('Skills: ' + r.skills.map(k => k.name).join(', ') + '.', { size: 9.5, color: GREY });
       if (r.aiVerdict) p('Reviewer comment: ' + r.aiVerdict, { size: 9.5, color: GREY });
       for (const t of r.tasks || []) p((t.pass === true ? 'Passed' : t.pass === false ? 'FAILED' : t.status === 'failed' ? 'Could not finish' : t.status) + ': ' + t.name + (t.pass === false ? '. ' + t.checks.filter(x => !x.pass).map(x => x.name + ': expected ' + x.expected + ', shown ' + x.actual).join('; ') : t.status === 'failed' && t.note ? '. ' + t.note : ''), { size: 9, indent: 12 });
       doc.moveDown(0.3);
