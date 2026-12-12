@@ -290,6 +290,9 @@ html body section#live.live>div{border:0!important;border-radius:0!important;box
 .lx-skills span{padding:2px 9px;border-radius:999px;background:rgba(130,153,255,.08);border:1px solid rgba(130,153,255,.2);color:#B9C4F2;font-size:12px;font-weight:600;line-height:1.5;transition:background .3s,color .3s,border-color .3s}
 .lx-skills span.on{background:rgba(24,214,192,.16);border-color:rgba(24,214,192,.55);color:#9FF5E6}
 .lx-skills span.more{background:none;border-color:transparent;color:var(--lx-muted)}
+/* the month being prepared */
+.lx-books .lx-av{background:linear-gradient(135deg,#18D6C0,#3355FF);font-size:15px}
+.lx-books .lx-counts span{font-size:12.5px}
 /* a role that only reviews pages: one line, no task bar */
 .lx-role.rev .lx-now{margin-top:0}
 
@@ -382,6 +385,9 @@ html body section#live.live>div{border:0!important;border-radius:0!important;box
 .sb textarea,.mdl textarea{width:100%;min-height:64px}
 .pchips{display:flex;flex-wrap:wrap;gap:6px}.pchips .opt small{color:var(--muted);font-weight:500}
 .skl{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.skl .sk{padding:2px 9px;border-radius:999px;background:#EEF2FF;color:#3346C7;font-size:12px;font-weight:600;line-height:1.55;white-space:nowrap}.skl .sk.own{background:#ECFDF3;color:#05603A}.skl .sk.more{background:#F2F4F7;color:#475467}.skl .sk b{display:inline-block;min-width:18px;margin-inline-start:4px;padding:0 5px;border-radius:999px;background:#3346C7;color:#fff;font-size:11px;text-align:center}
+.books{margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(200,212,255,.22);border-radius:10px}.books .opt.bk{display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;gap:10px;padding:9px 11px!important}.books .opt.bk input{margin-top:3px;flex:none}.books .opt.bk>span{flex:1;min-width:0}.books .opt.bk small{display:block;margin-top:3px;font-weight:500;line-height:1.45;opacity:.92}.books .row{margin-top:10px}
+html body .sb .books select{min-width:320px;background:rgba(255,255,255,.06)!important;color:#E6EAF7!important;border:1px solid rgba(200,212,255,.28)!important}html body .sb .books select option{color:#111;background:#fff}
+.bkcap{margin:8px 0 0;padding:7px 10px;border-radius:8px;background:#FFFAEB;color:#8A5306;font-size:12.5px;line-height:1.45}.books .bkcap{background:rgba(245,165,36,.12);color:#F5C97A}
 .skarea{margin:6px 0 8px}.skarea .opt{display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;gap:8px!important;line-height:1.35}.skarea .opt input{flex:none;margin:2px 0 0}.skarea>b{display:block;margin-bottom:4px;font-size:12.5px;color:var(--muted)}.skhint{margin:0 0 6px;color:var(--muted);font-size:12.5px}
 .tenv{border:1px dashed #e0b45a;background:#fffaf0;border-radius:9px;padding:10px 12px;margin-top:8px}
 .tenv .warn{font-size:12.5px;color:#7a4d00;margin:0 0 8px}
@@ -645,6 +651,9 @@ SFI18N.pat([
             <div class="tenv" id="sbEnv" hidden><p class="warn"><b>Test environment for the doer roles.</b> These roles create real test data (invoices, journals, payments). Use only a test or staging system, never production. Passwords are stored encrypted, typed by code and never shown to the AI.</p>
               <div class="row"><label class="l" for="sbEnvBase">Test System Address</label><input id="sbEnvBase" type="url" dir="ltr" style="flex:1" placeholder="https://erp-test.example.com"><label class="l" for="sbEnvLogin">Sign-In Page</label><input id="sbEnvLogin" type="url" dir="ltr" style="flex:1" placeholder="https://erp-test.example.com/login"></div>
               <div id="sbAccts"></div>
+              <div class="books"><label class="opt bk"><input type="checkbox" id="sbBooks" checked><span><b>Prepare the books first</b><small>Super Bot fills the test system with a synthetic company's month (sales at 15%, zero rated and exempt, customer payments, credit notes, purchase bills, vendor payments, expenses, other income, and journals where the system has them), then checks that every report moved by exactly what it posted.</small></span></label>
+                <div class="row" id="sbBooksRow"><label class="l" for="sbBooksVol">How Much Data</label><select id="sbBooksVol"><option value="light">Light: about 13 documents, 15 to 25 minutes</option><option value="full" selected>Full: about 24 documents, 30 to 45 minutes</option><option value="heavy">Heavy: about 48 documents, 1 to 1.5 hours</option></select></div>
+                <p class="bkcap" id="sbBooksCap" hidden></p></div>
               <label class="opt" style="margin-top:6px"><input type="checkbox" id="sbEnvOk">This is a test environment, and I am allowed to create test data in it.</label></div>
           </div></div>
       <div class="grp"><h3 class="gh">After The Run</h3><div class="grid">
@@ -734,13 +743,17 @@ function sbPaintPersonas(){var el=$("sbPersonas");if(!el)return;var on={};Array.
     return '<label class="punit'+(chk?' armed':'')+'" title="'+esc(T(p.summary||"")+(sk.length?"\n"+T("Skills")+": "+sk.map(function(k){return T(k.name)}).join(SEP()):""))+'"><input type="checkbox" value="'+esc(p.id)+'" data-kind="'+p.kind+'"'+(chk?" checked":"")+'><span class="mono" translate="no">'+esc(mono)+'</span><span class="pn">'+esc(p.name)+'</span><span class="pk">'+T(kind)+((p.tasks||[]).length?' · '+(AR()?NN((p.tasks||[]).length,["مهمة واحدة","مهمتان","{n} مهام","{n} مهمة"]):(p.tasks||[]).length+' tasks'):'')+(sk.length?' · '+skCount(sk.length):'')+(p.custom?' · '+T("custom"):'')+'</span><i class="led"></i></label>'}).join("");
   Array.prototype.forEach.call(el.querySelectorAll("input"),function(i){i.onchange=function(){i.parentNode.classList.toggle("armed",i.checked);sbEnvShow()}});sbEnvShow()}
 function sbChosen(){return Array.prototype.filter.call($("sbPersonas").querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})}
+// Prepare The Books: the AI it usually needs, against the run's spending limit.
+function sbBooksCap(){var c=$("sbBooksCap");if(!c)return;var on=$("sbBooks").checked,v=$("sbBooksVol").value,need={light:5,full:10,heavy:20}[v]||10,cap=+$("sbCapUsd").value||0;$("sbBooksRow").hidden=!on;
+  c.hidden=!on||cap>=need;c.textContent=T("The AI spending limit is US${c}. A {v} month usually needs about US${n} with the roles' tasks; raise the limit, or the month stops where the limit is reached.",{c:cap,v:T(v==="light"?"light":v==="heavy"?"heavy":"full"),n:need})}
+["sbBooks","sbBooksVol","sbCapUsd"].forEach(function(id){var e=$(id);if(e)e.addEventListener("change",sbBooksCap)});setTimeout(sbBooksCap,0);
 function sbEnvShow(){var all=sbAllPersonas(),doers=sbChosen().map(function(id){return all.filter(function(p){return p.id===id})[0]}).filter(function(p){return p&&p.kind==="doer"});$("sbEnv").hidden=!doers.length;
   var keep={};Array.prototype.forEach.call($("sbAccts").querySelectorAll("input"),function(i){keep[i.id]=i.value});
   $("sbAccts").innerHTML=doers.map(function(p){var r=p.role||p.id;return '<div class="acct"><b>'+esc(p.name)+(p.loginAs?'<br><small style="font-weight:400">'+T("empty: uses the {a} account",{a:esc(p.loginAs)})+'</small>':'')+'</b><input id="acU_'+esc(r)+'" type="text" placeholder="Test user name or email" autocomplete="off"><input id="acP_'+esc(r)+'" type="password" placeholder="Test password" autocomplete="new-password"></div>'}).join("");
   Object.keys(keep).forEach(function(k){if($(k))$(k).value=keep[k]})}
 function sbBody(){if(!$("sbOn").checked)return null;if(!$("sbKey").value)return {error:"Choose an AI key for Super Bot, or add one with Manage AI Keys."};
   var b={enabled:true,key_id:+$("sbKey").value,personas:sbChosen(),validate:$("sbValidate").checked,enrich:$("sbEnrich").checked,suggest:$("sbSuggest").checked,judge:$("sbJudge").checked,verify:$("sbVerify").checked,spend_cap:+$("sbCapUsd").value,pages:+$("sbPages").value,max_claims:+$("sbClaims").value,official_domains:$("sbDomains").value,framework:$("sbFramework").value};
-  if(!$("sbEnv").hidden&&$("sbEnvBase").value.trim()){if(!$("sbEnvOk").checked)return {error:"Confirm that the address is a test environment where you may create test data."};var acc={};Array.prototype.forEach.call($("sbAccts").querySelectorAll("input[id^=acU_]"),function(i){var r=i.id.slice(4);if(i.value.trim())acc[r]={username:i.value.trim(),password:$("acP_"+r).value}});b.test_env={base_url:$("sbEnvBase").value.trim(),login_url:$("sbEnvLogin").value.trim(),confirmed:true,accounts:acc}}
+  if(!$("sbEnv").hidden&&$("sbEnvBase").value.trim()){if(!$("sbEnvOk").checked)return {error:"Confirm that the address is a test environment where you may create test data."};var acc={};Array.prototype.forEach.call($("sbAccts").querySelectorAll("input[id^=acU_]"),function(i){var r=i.id.slice(4);if(i.value.trim())acc[r]={username:i.value.trim(),password:$("acP_"+r).value}});b.test_env={base_url:$("sbEnvBase").value.trim(),login_url:$("sbEnvLogin").value.trim(),confirmed:true,accounts:acc};b.books={on:$("sbBooks").checked,volume:$("sbBooksVol").value}}
   return b}
 $("sbOn").onchange=function(){$("sbOpts").hidden=!this.checked;$("sbBox").classList.toggle("on",this.checked);if(this.checked&&!state.personas)sbLoadPersonas()};
 if(/superbot/.test(location.hash)){$("sbOn").checked=true;$("sbOn").onchange();setTimeout(function(){$("sbBox").scrollIntoView({behavior:"smooth",block:"start"})},300)}
@@ -799,10 +812,26 @@ function personaEditor(p,dbId){var j=state.personas,ln=function(a){return esc((a
       skills:Array.prototype.filter.call(document.querySelectorAll(".peS"),function(i){return i.checked}).map(function(i){return i.value}).concat(String($("peOwn").value||"").split("\n").map(function(l){l=l.trim();if(!l)return null;var i=l.indexOf(":"),nm=(i>0?l.slice(0,i):l).trim();return {name:nm,checks:(i>0?l.slice(i+1):"").split(";").map(function(c){return c.trim()}).filter(Boolean)}}).filter(function(x){return x&&x.name}))};
     api("/personas",{method:"POST",body:{pack:pack,db_id:dbId}}).then(function(){state.personas=null;sbLoadPersonas().then(personasModal)}).catch(function(e){$("peMsg").textContent=e.message})}}
 // ----- the Super Bot panel on a run -----
+// Prepare The Books: what was created, and whether each report moved by exactly what was posted.
+var BKTYPE={sale:"Sales invoice",receipt:"Customer payment",credit:"Credit note",bill:"Purchase bill",payout:"Vendor payment",debit:"Debit note",expense:"Expense",income:"Other income",journal:"Journal entry"};
+function sbBooksHtml(B){var S=B.summary||{},T2=(B.tie||{}).checks||[],shown=T2.filter(function(c){return c.pass!==null}),money=function(n){return (+n||0).toLocaleString(AR()?"ar-SA-u-nu-latn":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+  var amtOf=function(d){if(d.type==="journal"){var dr=0;(d.lines||[]).forEach(function(l){dr+=+l.debit||0});return money(dr)}if(d.lines){var t=0;d.lines.forEach(function(l){t+=(+l.qty||1)*(+l.price||0)});return money(t)+" "+T("before VAT")}return d.amount!=null?money(d.amount):""};
+  var h='<p class="phase">'+esc(T("Super Bot prepared a {v} month in the test system: {c} of {n} documents created. {p} of {k} report figures moved by exactly what was posted; {f} did not.",{v:T(B.volume||"full"),c:S.created||0,n:S.planned||0,p:S.tiesPassed||0,k:shown.length,f:S.tiesFailed||0}))
+    +(B.shared?' '+esc(T("This is a shared demo: other people's work during the run can also move company totals, so a difference there is a lead to check, not proof on its own. Each document's own figures are exact.")):'')+'</p>';
+  if((B.gaps||[]).length||(B.notes||[]).length)h+='<div class="bkcap" style="margin:8px 0">'+(B.gaps||[]).concat(B.notes||[]).map(function(g){return '<div dir="auto">'+esc(g)+'</div>'}).join("")+'</div>';
+  h+='<h4 style="margin:12px 0 4px">'+esc(T("Did Each Report Move By What Was Posted?"))+'</h4><table class="vt"><thead><tr><th>'+esc(T("Figure"))+'</th><th>'+esc(T("Before"))+'</th><th>'+esc(T("After"))+'</th><th>'+esc(T("Moved"))+'</th><th>'+esc(T("Should have moved"))+'</th><th>'+esc(T("Result"))+'</th></tr></thead><tbody>'
+    +T2.map(function(c){return '<tr><td dir="auto">'+esc(T(c.name))+(c.ref?'<br><small>'+esc(c.ref)+'</small>':'')+'</td><td>'+esc(c.before)+'</td><td>'+esc(c.after)+'</td><td>'+esc(c.moved)+'</td><td>'+esc(c.expected)+'</td><td><span class="vs '+(c.pass===true?"verified":c.pass===false?"conflict":"unverified")+'">'+esc(T(c.pass===true?"Ties out":c.pass===false?"Differs":"Not shown"))+'</span></td></tr>'}).join("")+'</tbody></table>';
+  h+='<h4 style="margin:14px 0 4px">'+esc(T("Documents Created"))+'</h4><table class="vt"><thead><tr><th>'+esc(T("Document"))+'</th><th>'+esc(T("With"))+'</th><th>'+esc(T("Number"))+'</th><th>'+esc(T("Amount"))+'</th><th>'+esc(T("Result"))+'</th></tr></thead><tbody>'
+    +(B.docs||[]).map(function(d){var bad=(d.checks||[]).filter(function(c){return !c.pass});
+      return '<tr><td>'+esc(T(BKTYPE[d.type]||d.type))+' '+esc(d.label.replace(/^.* (\d+)$/,"$1"))+'</td><td dir="auto">'+esc(d.customer||d.vendor||d.description||"")+'</td><td dir="ltr">'+esc(d.number||"")+'</td><td>'+esc(amtOf(d))+'</td><td>'
+        +(d.status==="created"?(bad.length?'<span class="vs conflict">'+esc(T("Wrong figures"))+'</span><br><small dir="auto">'+esc(bad.map(function(c){return T("{n}: expected {e}, shown {a}",{n:c.name,e:c.expected,a:c.actual})}).join("; "))+'</small>':'<span class="vs verified">'+esc(T("Created, figures right"))+'</span>')
+          :'<span class="vs unverified">'+esc(T(d.status==="failed"?"Not created":"Skipped"))+'</span><br><small dir="auto">'+esc(d.note||"")+'</small>'+((d.trail||[]).length?'<details><summary>'+esc(T("Last steps"))+'</summary><small dir="auto">'+d.trail.map(esc).join("<br>")+'</small></details>':''))+'</td></tr>'}).join("")+'</tbody></table>';
+  return h}
 function sbPanel(r){var sb=r.summary.superbot,t=state.sbTab;var vc=(sb.validation||[]).length;
-  var tabs=[["roles","Roles ("+state.personasList.length+")"],["figures","Figures Checked ("+vc+")"],["content","Proposed Content ("+(r.proposals||0)+")"],["security","Security"],["ai","AI Use"]];
+  var BK=sb.books&&sb.books.docs?sb.books:null,tabs=(BK&&!state.sbTabPicked?(t=state.sbTab="books",[]):[]).concat(BK?[["books",T("Books ({c} of {n})",{c:(BK.summary||{}).created||0,n:(BK.summary||{}).planned||0})]]:[]).concat([["roles","Roles ("+state.personasList.length+")"],["figures","Figures Checked ("+vc+")"],["content","Proposed Content ("+(r.proposals||0)+")"],["security","Security"],["ai","AI Use"]]);if(t==="books"&&!BK)t=state.sbTab="roles";
   var h='<div class="sbpanel"><div class="sbtabs" role="tablist">'+tabs.map(function(x){return '<button role="tab" data-sbt="'+x[0]+'" aria-selected="'+(t===x[0])+'">'+esc(x[1])+'</button>'}).join("")+'</div><div class="sbbody" id="sbBody">';
-  if(t==="roles"){h+=state.personasList.length?'<div class="roles">'+state.personasList.map(function(p){var cls=p.verdict==="Ready"?"Ready":p.verdict==="Ready after fixes"?"Ready after":p.verdict==="Not run"?"notrun":"notready";
+  if(t==="books"&&BK){h+=sbBooksHtml(BK)}
+  else if(t==="roles"){h+=state.personasList.length?'<div class="roles">'+state.personasList.map(function(p){var cls=p.verdict==="Ready"?"Ready":p.verdict==="Ready after fixes"?"Ready after":p.verdict==="Not run"?"notrun":"notready";
       var MONO2={accountant:"AC",cfo:"CFO",ceo:"CEO",cto:"CTO",cdo:"CDO",security:"SEC",designer:"DES",developer:"DEV",tax:"TAX",auditor:"IA"};
       return '<div class="role"><h4><span class="rmono" translate="no">'+esc(MONO2[p.id]||p.name.split(/\s+/).map(function(w){return w[0]}).join("").slice(0,3).toUpperCase())+'</span><span class="rname">'+esc(p.name)+'</span><span class="rv '+cls+'">'+esc(p.verdict)+'</span></h4><p dir="auto">'+esc(p.question||"")+'</p>'+skChips(p.skills||[],8)+'<p><b dir="auto">'+esc(p.why)+'</b>'+(p.score!=null?' Page review score: '+p.score+'/10.':'')+'</p>'+(p.aiVerdict?'<p dir="auto">'+esc(p.aiVerdict)+'</p>':'')+(p.note?'<p dir="auto"><i>'+esc(p.note)+'</i></p>':'')
         +((p.tasks||[]).length?'<ul class="tasks">'+p.tasks.map(function(tk){return '<li><span class="'+(tk.pass===true||tk.status==="setup done"?"ok":/^(not applicable|not run)$/.test(tk.status||"")?"":"bad")+'">'+(tk.pass===true?"Passed":tk.pass===false?"Failed":tk.status==="failed"?"Not finished":tk.status==="setup done"?"Setup done":tk.status==="setup failed"?"Setup failed":tk.status==="not applicable"?"Not applicable":esc(tk.status))+'</span> <bdi>'+esc(tk.name)+'</bdi>'+(tk.standard?' <small style="color:var(--muted)"><bdi>('+esc(tk.standard)+')</bdi></small>':'')+((tk.skills||[]).length?' <small style="color:var(--muted)">· '+esc(T("Skills used"))+': '+tk.skills.map(function(n){return esc(T(n))}).join(SEP())+'</small>':'')+(tk.pass===false?'<br><small>'+esc(tk.checks.filter(function(k){return !k.pass}).map(function(k){return T("{n}: expected {e}, shown {a}",{n:k.name,e:k.expected,a:k.actual})}).join("; "))+'</small>':tk.status==="failed"&&tk.note?'<br><small>'+esc(tk.note)+'</small>':'')+'</li>'}).join("")+'</ul>':'')
@@ -820,7 +849,7 @@ function reviewBar(F){var n={pending:0,approved:0,rejected:0};F.forEach(function
   return '<div class="rvbar"><b>Human review</b><span class="vbadge appr">'+n.approved+' approved</span><span class="vbadge rej">'+n.rejected+' rejected</span><span class="vbadge nr">'+n.pending+' waiting</span><span class="phase">Approved findings are the ones that go to developers. The "Approved only" export holds just those.</span>'
     +(n.pending?'<button class="btn s p" id="rvAll" title="Approves every waiting finding that the re-check confirmed">Approve All Confirmed</button>':'')+(n.approved?'<a class="btn s" href="'+A+'/runs/'+state.cur.id+'/export/docx?review=approved" download>⬇ Approved Only (Word)</a><a class="btn s" href="'+A+'/runs/'+state.cur.id+'/export/xlsx?review=approved" download>⬇ Approved Only (Excel)</a>':'')+'</div>'}
 function sbWire(r){
-  Array.prototype.forEach.call(document.querySelectorAll("[data-sbt]"),function(b){b.onclick=function(){state.sbTab=b.getAttribute("data-sbt");paintDetail()}});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sbt]"),function(b){b.onclick=function(){state.sbTab=b.getAttribute("data-sbt");state.sbTabPicked=true;paintDetail()}});
   Array.prototype.forEach.call(document.querySelectorAll("[data-rolef]"),function(b){b.onclick=function(){state.filter.role=b.getAttribute("data-rolef");state.filter.state="open";paintDetail();var l=$("flist");if(l)l.scrollIntoView({behavior:"smooth"})}});
   if($("rvAll"))$("rvAll").onclick=function(){var b=this;b.disabled=true;api("/runs/"+r.id+"/review",{method:"POST",body:{decision:"approved"}}).then(openRun)};
   if($("sbPause"))$("sbPause").onclick=function(){this.disabled=true;api("/runs/"+r.id+"/pause",{method:"POST"}).then(openRun)};
@@ -1070,11 +1099,14 @@ SFI18N.add({
  "Checking security, speed and privacy on the key pages.": "فحص الأمان والسرعة والخصوصية في الصفحات الرئيسية.", "Checking the figures on the key pages against trusted sources.": "مقارنة الأرقام في الصفحات الرئيسية بمصادر موثوقة.",
  "Writing proposed improvements for the key pages.": "كتابة تحسينات مقترحة للصفحات الرئيسية.", "The AI is judging each key page.": "الذكاء الاصطناعي يقيّم كل صفحة رئيسية.",
  "Each role reads the key pages and scores them from its own point of view.": "كل دور يقرأ الصفحات الرئيسية ويقيّمها من منظوره.", "Re-checking each finding to set aside false alarms.": "إعادة فحص كل نتيجة لاستبعاد الإنذارات الكاذبة.",
+ "Preparing the books": "تجهيز الدفاتر", "{d} of {t} documents": "{d} من {t} مستندات", "{n} not created": "{n} لم يُنشأ",
+ "Sales invoices": "فواتير المبيعات", "Customer payments": "دفعات العملاء", "Credit notes": "إشعارات الدائن", "Purchase bills": "فواتير المشتريات", "Vendor payments": "دفعات الموردين",
+ "Debit notes": "إشعارات المدين", "Expenses": "المصروفات", "Other income": "إيرادات أخرى", "Journal entries": "قيود اليومية",
  "Opened the page": "فتح الصفحة", "Reading text, images and links": "قراءة النصوص والصور والروابط", "Running accessibility checks": "تشغيل فحوص سهولة الوصول",
  "Scrolling and checking the layout": "التمرير وفحص التخطيط", "Testing section links, tabs, forms and search": "اختبار روابط الأقسام والتبويبات والنماذج والبحث"
 });
 SFI18N.pat([[/^Setup: (.+)$/, "الإعداد: {1}"]]);
-var LXSTAGE={audit:"Website check",capabilities:"Checking the AI key",pages:"Reading the key pages",security:"Security, speed and privacy",validate:"Checking figures",content:"Proposing content",judge:"AI judgement",personas:"Role reviews",doers:"Roles at work",verify:"Re-checking findings"};
+var LXSTAGE={books:"Preparing the books",audit:"Website check",capabilities:"Checking the AI key",pages:"Reading the key pages",security:"Security, speed and privacy",validate:"Checking figures",content:"Proposing content",judge:"AI judgement",personas:"Role reviews",doers:"Roles at work",verify:"Re-checking findings"};
 var LXNOTE={capabilities:"Checking that the AI key works and what the model can do.",pages:"Reading the key pages and preparing them for the AI.",security:"Checking security, speed and privacy on the key pages.",validate:"Checking the figures on the key pages against trusted sources.",content:"Writing proposed improvements for the key pages.",judge:"The AI is judging each key page.",personas:"Each role reads the key pages and scores them from its own point of view.",verify:"Re-checking each finding to set aside false alarms."};
 var LXBADGE={accountant:"AC",cfo:"CFO",ceo:"CEO",cto:"CTO",cdo:"CDO",security:"SEC",designer:"DES",developer:"DEV",tax:"TAX",auditor:"IA"};
 var LXNAME={accountant:"Accountant",cfo:"CFO",ceo:"CEO",tax:"Tax And ZATCA Specialist",auditor:"Internal Auditor",cto:"CTO",cdo:"Chief Data Officer",security:"Cybersecurity",designer:"Designer",developer:"Developer"};
@@ -1142,6 +1174,7 @@ function lxSteps(plan,stage,p,queued){
   var idx=queued?-1:plan.indexOf(stage);if(!queued&&idx<0)idx=stage&&stage!=="audit"?Math.min(plan.length-1,1):0;
   var pct=-1,sub="";
   if(stage==="audit"&&p.total){pct=Math.round(100*(p.done||0)/p.total);sub=T("{d} of {t} pages",{d:p.done||0,t:p.total})}
+  if(stage==="books"&&p.books&&p.books.total){pct=Math.round(100*(p.books.done+p.books.failed)/p.books.total);sub=T("{d} of {t} documents",{d:p.books.done,t:p.books.total})}
   if(stage==="doers"&&p.roles&&p.roles.length){var d=0,t=0;p.roles.forEach(function(r){d+=r.done||0;t+=r.total||0});if(t){pct=Math.round(100*d/t);sub=T("{d} of {t} tasks",{d:d,t:t})}}
   var sig=plan.join(",")+"|"+idx+"|"+pct+"|"+sub+"|"+AR(),box=lxE("lxSteps");if(!box||sig===live.stepsSig)return;live.stepsSig=sig;
   box.innerHTML=plan.map(function(s,i){var c=i<idx?"done":i===idx?"now":"";
@@ -1151,6 +1184,7 @@ function lxSteps(plan,stage,p,queued){
   if(idx!==live.stepIdx){live.stepIdx=idx;var cur=box.querySelector("li.now");if(cur&&box.scrollWidth>box.clientWidth+2){var r=cur.getBoundingClientRect(),b=box.getBoundingClientRect();box.scrollBy({left:r.left-b.left-(b.width-r.width)/2})}}}
 function lxNow(j,p,stage){
   if(j.status==="queued")return T(j.worker&&j.worker.online?"An agent will pick this up in a few seconds.":"Waiting for an agent to come online.");
+  if(stage==="books"&&p.books&&p.books.phase)return T(p.books.phase);
   if(stage==="doers"&&p.step&&p.step.role)return T("{r} is working on: {t}",{r:T(p.step.role),t:p.step.task||""});
   if(stage==="doers"&&p.current)return String(p.current);
   if(stage==="audit")return p.total?T("Exploring the website: {d} of {t} pages checked",{d:p.done||0,t:p.total}):T(p.phase||"Getting ready");
@@ -1169,6 +1203,12 @@ function lxTeam(p){var sb=lxSb(),chosen=(sb&&sb.personas)||[];if(p.team&&p.team.
   return chosen.map(function(id){var pk=all.filter(function(x){return x.id===id})[0];
     return pk?{id:id,name:pk.name,review:!!((pk.rubric||[]).length&&pk.pages!=="none"&&pk.pages!=="tasks"||pk.kind==="reviewer"),tasks:(pk.tasks||[]).length,skills:(typeof skOf==="function"?skOf(pk):[]).map(function(k){return k.name})}
       :{id:id,name:LXNAME[id]||lxCap(id),review:lxIsRev(id),tasks:LXDO[id]?1:0,skills:[]}})}
+// The month being prepared: documents done of the total, and each kind of document.
+var LXBTYPE={sale:"Sales invoices",receipt:"Customer payments",credit:"Credit notes",bill:"Purchase bills",payout:"Vendor payments",debit:"Debit notes",expense:"Expenses",income:"Other income",journal:"Journal entries"};
+function lxBooksHtml(b){var pct=b.total?Math.round(100*(b.done+b.failed)/b.total):0;
+  return '<div class="lx-role working lx-books"><div class="top"><span class="lx-av" aria-hidden="true" translate="no">'+'&#9638;'+'</span><div class="nm"><b>'+esc(T("Preparing the books"))+'</b><small>'+esc(T("{d} of {t} documents",{d:b.done,t:b.total}))+(b.failed?' · '+esc(T("{n} not created",{n:b.failed})):'')+'</small></div></div>'
+    +'<div class="lx-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><b style="width:'+pct+'%"></b></div>'
+    +'<div class="lx-counts">'+Object.keys(b.byType||{}).map(function(k){var x=b.byType[k];return '<span class="'+(x.failed?"bad":x.done===x.total?"ok":"na")+'">'+esc(T(LXBTYPE[k]||k))+' '+x.done+'/'+x.total+'</span>'}).join("")+'</div></div>'}
 function lxSide(p,stage,j){
   var sb=lxSb(),box=lxE("lxSide");if(!box)return;
   var team=lxTeam(p),got=p.roles||[],act=p.step&&p.step.skills&&p.step.roleId?p.step:null;
@@ -1181,8 +1221,8 @@ function lxSide(p,stage,j){
         o={id:tm.id,name:tm.name,total:0,done:0,review:rev,status:st,sub:sub,skills:tm.skills}}
       o.active=act&&act.roleId===o.id&&o.status==="working"?act.skills:[];roles.push(o)});
     got.forEach(function(r){if(!team.some(function(tm){return tm.id===r.id}))roles.push(r)});
-    var sig="r"+JSON.stringify(roles)+AR();if(sig===live.sideSig)return;live.sideSig=sig;var d=0,t=0;roles.forEach(function(r){d+=r.done||0;t+=r.total||0});
-    lxE("lxSideH").textContent=T("Roles at work");lxE("lxSideS").textContent=t?T("{d} of {t} tasks",{d:d,t:t}):"";box.innerHTML='<div class="lx-roles">'+roles.map(lxRoleHtml).join("")+'</div>';
+    var sig="r"+JSON.stringify(roles)+JSON.stringify(p.books||null)+AR();if(sig===live.sideSig)return;live.sideSig=sig;var d=0,t=0;roles.forEach(function(r){d+=r.done||0;t+=r.total||0});
+    lxE("lxSideH").textContent=T("Roles at work");lxE("lxSideS").textContent=t?T("{d} of {t} tasks",{d:d,t:t}):"";box.innerHTML='<div class="lx-roles">'+(p.books&&stage==="books"?lxBooksHtml(p.books):"")+roles.map(lxRoleHtml).join("")+'</div>';
     // Keep the role at work in view when it changes.
     var wk=roles.filter(function(r){return r.status==="working"})[0],wid=wk?wk.id:"";if(wid&&wid!==live.workId){var el=box.querySelector(".lx-role.working");if(el&&box.scrollHeight>box.clientHeight+2)box.scrollTop+=el.getBoundingClientRect().top-box.getBoundingClientRect().top-10}live.workId=wid;return}
   var mins=live.started?Math.max(.1,(Date.now()-new Date(live.started))/60000):1,k=[["Pages found",p.pages||0],["Page views",p.renders||0],["Page views a minute",((p.renders||0)/mins).toFixed(1)]];

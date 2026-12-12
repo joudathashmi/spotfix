@@ -28,6 +28,32 @@ const ERPGO = {
     { id: 'setup-item-exempt', name: 'Create the exempt test item', maxSteps: 45,
       goal: 'Open Product & Service > Items ({base}/product-service/items). If an item named "Spotfix Exempt Service" already exists, finish with done. Otherwise create it with the plus icon: Item Type "Service", Name "Spotfix Exempt Service", SKU "SPOTFIX-EXEMPT", any Category, Tax "Spotfix Exempt"; sale price 500 (purchase price 0 if asked), any unit if required; skip Media Gallery and Warehouse Stock; save. Finish with done and result {"created": true or false}.' },
   ],
+  // Prepare The Books: where each kind of document and report is in ERPGo. Customers and vendors are linked to user accounts in
+  // ERPGo, so the books use the demo's existing customer and a vendor from the list rather than creating new ones.
+  books: {
+    customers: ['ABC Corporation'], vendors: ['Spotfix Test Supplier'],
+    items: { S: 'Spotfix Standard Service', Z: 'Spotfix Zero Rated Service', E: 'Spotfix Exempt Service' }, purchaseItem: 'Spotfix Standard Service',
+    journals: false, journalsNote: 'ERPGo has no screen for manual journal entries (it posts journals only from documents), so month-end accruals, prepaid costs and depreciation cannot be booked.',
+    shared: /demo\.workdo\.io/,
+    docs: {
+      // The items carry the tax (15%, zero rated, exempt). Another item would carry another tax and make the VAT check meaningless.
+      sale: { maxSteps: 60, hint: invoiceSteps + ' Use exactly the items named in the lines (Spotfix Standard Service for S, Spotfix Zero Rated Service for Z, Spotfix Exempt Service for E). If one is not in the Product list, do not use another item: fail with the reason that the item is missing.' },
+      receipt: { maxSteps: 55, hint: 'Accounting > Customer Payments ({base}/account/customer-payments), plus icon. Choose the customer, today\'s date and any bank account, and allocate the amount to the invoice. Save. If the payment is saved as Pending and there is an action to clear or approve it, do that. Then open the invoice (Sales Invoice list, eye icon in its row) and read the amount paid (if the invoice does not show it, the amount allocated on the payment) and the balance due.' },
+      credit: { maxSteps: 55, hint: 'Credit notes are under Accounting > Credit Notes ({base}/account/credit-notes); returns of a sales invoice are under Sales Invoice > Sales Invoice Returns ({base}/sales-returns). Use whichever lets you credit the invoice.' },
+      bill: { maxSteps: 60, hint: 'Purchase bills are under the Purchase menu: create a new one with the plus icon. If vendor "Spotfix Test Supplier" is not in the vendor list, use the first vendor in the list and say which one in note. Choose the item "Spotfix Standard Service" for each line and type the price given; if that item is not in the list, do not use another item: fail with the reason that the item is missing. Save it; like sales invoices, a draft counts in the books only after it is posted, so post or approve it on its page.' },
+      payout: { maxSteps: 55, hint: 'Accounting > Vendor Payments, plus icon. Choose the vendor of the bill, today\'s date and any bank account, and allocate the amount to the bill. Save, and clear or approve it if it is pending. Then open the bill and read the amount paid and the balance due.' },
+      debit: { maxSteps: 55, hint: 'Debit notes are under Accounting > Debit Notes; purchase returns are under the Purchase menu. Use whichever lets you debit the bill.' },
+      expense: { maxSteps: 45, hint: 'Accounting > Expense, plus icon: amount, today\'s date, any bank account and an expense category. Save.' },
+      income: { maxSteps: 45, hint: 'Accounting > Revenue, plus icon: amount, today\'s date, any bank account and a category such as other income. Save.' },
+    },
+    reports: {
+      pl: 'Double Entry > Profit & Loss ({base}/double-entry/profit-loss): Total Revenue (the income), Total Expenses and Net Profit are at the top.',
+      tb: 'Double Entry > Trial Balance ({base}/double-entry/trial-balance); press Generate if the figures are not shown. Accounts Receivable, Accounts Payable, the tax accounts and the bank and cash accounts are rows of the table; use "more" to read all of it.',
+      vat: 'Accounting > Reports ({base}/account/reports), tab Tax Summary.',
+      aging: 'Accounting > Reports ({base}/account/reports): tab Invoice Aging (Total row, Total column) for receivables, tab Bill Aging for payables.',
+      cash: 'Double Entry > Reports ({base}/double-entry/reports), tab Cash Flow; press Generate if needed.',
+    },
+  },
   // Per task: a hint (where and how), data that suits ERPGo, or skip (the feature does not exist in ERPGo).
   tasks: {
     'tax-invoice': { maxSteps: 60,

@@ -33,6 +33,9 @@ const F = {
 const n = (v, f) => N(v, F[f] || f);
 
 const TEMPLATES = {
+  // ----- Prepare The Books (agentsReport.js) -----
+  'Super Bot created a {v} month in the test system: {c} of {n} documents. Then it read the reports again: {p} figures moved by exactly what was posted and {f} did not.': 'أنشأ سوبر بوت شهراً ({v}) في نظام الاختبار: {c} من {n} مستندات. ثم قرأ التقارير مرة أخرى: تغيّر {p} من الأرقام بقدر ما رُحّل تماماً، ولم يتغيّر {f} كذلك.',
+  '{n}: expected {e}, shown {a}': '{n}: المتوقع {e}، والمعروض {a}',
   // ----- shared wording of the three run exports (agentsReport.js) -----
   'Website Test Report': 'تقرير اختبار الموقع',
   'Main menu ({l})': 'القائمة الرئيسية ({l})',
@@ -388,6 +391,7 @@ const ENUM = {
 
 // Worksheet names (at most 31 characters).
 const SHEETS = {
+  'Books Tie-Out': 'مطابقة الدفاتر', 'Books Documents': 'مستندات الدفاتر',
   'Read Me': 'اقرأني', 'Problems': 'المشكلات', 'All Findings': 'كل النتائج', 'Pages Down': 'صفحات متوقفة', 'Not Counted': 'غير محتسبة', 'Launch Checklist': 'قائمة الإطلاق',
   'Menu': 'القوائم', 'Pages Tested': 'الصفحات المختبرة', 'Roles': 'الأدوار', 'CEO Briefing': 'موجز الرئيس التنفيذي', 'Role Tasks': 'مهام الأدوار', 'Figures Checked': 'الأرقام المفحوصة',
   'Proposed Content': 'المحتوى المقترح', 'Security Checks': 'فحوص الأمان', 'AI Spending': 'إنفاق الذكاء الاصطناعي',

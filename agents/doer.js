@@ -10,6 +10,7 @@ const SK = require('./skills');
 const zatca = require('./zatca');
 const llm = require('./llm');
 const profiles = require('./profiles');
+const books = require('./books');
 
 const num = v => { if (typeof v === 'number') return v; if (v == null) return NaN;
   let s = String(v).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[^\d.,()-]/g, '');
@@ -147,7 +148,7 @@ function fitTask(t, prof, base, memo) {
 
 // Run every task of the doer personas. env: { baseUrl, loginUrl, accounts: { role: {username, password} }, confirmed, profile }.
 async function runDoers(ctx) {
-  const { browser, personas, env, ai, F, stop, log, progress, frame } = ctx, results = [];
+  const { browser, personas, env, ai, F, stop, log, progress, frame } = ctx, results = [], B = ctx.books && ctx.books.on ? ctx.books : null;
   if (!env || !env.confirmed || !env.baseUrl) {
     for (const p of personas) results.push({ persona: p.id, status: 'not run', why: 'No test environment was given, or it was not confirmed as a test environment.' });
     return results;
@@ -158,12 +159,17 @@ async function runDoers(ctx) {
   const live = personas.map(p => ({ id: p.id, name: p.name, total: (p.tasks || []).length, done: 0, passed: 0, failed: 0, na: 0, status: 'waiting', now: '', skills: SK.forRole(p).map(k => k.name) }));
   const card = p => live.find(x => x.id === p.id);
   const recent = []; // the last steps, so the live view misses none between two looks
-  const send = (current, step) => { if (step) { recent.push(step); if (recent.length > 12) recent.shift(); } if (progress) progress(current, { roles: live, step: step || null, steps: recent }); };
+  let bookState = null; // the books being prepared, for the live view
+  const send = (current, step, extra) => { if (step) { recent.push(step); if (recent.length > 12) recent.shift(); } if (progress) progress(current, Object.assign({ roles: live, step: step || null, steps: recent }, bookState ? { books: bookState } : {}, extra || {})); };
   const tally = (p, tr) => { const c = card(p); if (!c || tr.setup) return; c.done++; if (tr.status === 'not applicable' || tr.status === 'not run') c.na++; else if (tr.check ? tr.check.pass : tr.status === 'done') c.passed++; else c.failed++; };
   const hooksFor = (p, t) => ({
     onFrame: (buf, info) => { if (frame) frame(buf, { slot: 0, url: (() => { try { const u = new URL(info.url); return u.pathname + u.search; } catch { return ''; } })(), vp: 'Desktop', lang: 'EN', role: p.name, action: p.name + ' · ' + t.name + (info.last ? ' · step ' + info.last.n + ': ' + browse.stepText(info.last) : '') }); },
     onStep: st => send(p.name + ': ' + t.name, { role: p.name, roleId: p.id, task: t.name, n: st.n, text: browse.stepText(st), at: Date.now(), skills: SK.forTask(p, t).map(k => k.name) }),
   });
+  // Prepare The Books runs once, with the first role that can post (not a view-only role).
+  let booksDone = !B, booksOut = null;
+  const canPost = p => ['accountant', 'tax', 'cfo'].includes(p.role || p.id) || (p.kind === 'doer' && !['ceo'].includes(p.role || p.id) && !p.loginAs);
+  if (B && !personas.some(canPost)) { booksDone = true; booksOut = { skipped: 'Preparing the books needs a role that can post, such as the Accountant.' }; }
   for (const p of personas) {
     const acct = A[p.role] || A[p.id] || (p.loginAs && A[p.loginAs]) || A.default;
     if (!acct) { results.push({ persona: p.id, status: 'not run', why: 'No test account was given for the ' + p.name + ' role.' }); continue; }
@@ -193,6 +199,20 @@ async function runDoers(ctx) {
           pr.tasks.push({ id: s.id, name: 'Setup: ' + s.name, setup: true, standard: 'Test data for the tasks below', status: sr.status === 'done' ? 'setup done' : 'setup failed', note: sr.note, steps: sr.steps.map(x => ({ n: x.n, action: x.action, label: x.label, value: x.value, error: x.error || '', why: x.why })), result: sr.result });
           if (sr.aiError) break;
         }
+      }
+      // Prepare The Books: fill the system with a synthetic month, read the reports before and after, and tie out.
+      if (!booksDone && canPost(p) && !stop()) {
+        booksDone = true;
+        const c0 = card(p); if (c0) c0.now = 'Preparing the books';
+        try {
+          booksOut = await books.run({ page, ai, origin, base, home, prof, volume: B.volume, seed: B.seed || 7, stop, log, F, persona: p,
+            hooksFor: (name, skills) => ({
+              onFrame: (buf, info) => { if (frame) frame(buf, { slot: 0, url: (() => { try { const u = new URL(info.url); return u.pathname + u.search; } catch { return ''; } })(), vp: 'Desktop', lang: 'EN', role: p.name, action: p.name + ' · ' + name + (info.last ? ' · step ' + info.last.n + ': ' + browse.stepText(info.last) : '') }); },
+              onStep: st => send(p.name + ': ' + name, { role: p.name, roleId: p.id, task: name, n: st.n, text: browse.stepText(st), at: Date.now(), skills: skills || [] }, { stage: 'books', phase: 'Super Bot: Preparing the books' }),
+            }),
+            progress: (now, state) => { bookState = state; const c = card(p); if (c) c.now = now; send(p.name + ': ' + now, null, { stage: 'books', phase: 'Super Bot: Preparing the books' }); } });
+        } catch (e) { booksOut = { error: e.message }; if (log) log('books: ' + e.message); }
+        bookState = null; { const c = card(p); if (c) c.now = ''; }
       }
       for (const t0 of p.tasks || []) {
         if (stop()) break;
@@ -240,6 +260,7 @@ async function runDoers(ctx) {
     { const c = card(p); if (c) { if (c.status === 'working') c.status = pr.status === 'failed' ? 'failed' : 'done'; c.now = ''; } send(p.name + ': finished'); }
     results.push(pr);
   }
+  results.books = booksOut; // read by superbot.js; not saved with the role results
   return results;
 }
 

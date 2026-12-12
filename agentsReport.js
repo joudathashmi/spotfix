@@ -158,6 +158,17 @@ async function toDocx(run, findings, filter, extra, lang) {
   const SBS = s.superbot;
   if (SBS) {
     const roles = extra.personas || require('./agents/personas').personaSummary(run, R.all || findings);
+    // Prepare The Books: the month Super Bot created, and whether each report moved by exactly what was posted.
+    const BK = SBS.books && SBS.books.docs ? SBS.books : null;
+    if (BK) { const S0 = BK.summary || {}, TC = (BK.tie || {}).checks || [], docName = d => L.tx(String(d.label || '').replace(/ \d+$/, '')) + ' ' + ((/(\d+)$/.exec(d.label || '') || [])[1] || '');
+      c.push(brk(), S(t('Books Prepared And Tied Out')), P(t('Super Bot created a {v} month in the test system: {c} of {n} documents. Then it read the reports again: {p} figures moved by exactly what was posted and {f} did not.', { v: t(BK.volume || 'full'), c: S0.created || 0, n: S0.planned || 0, p: S0.tiesPassed || 0, f: S0.tiesFailed || 0 })
+        + (BK.shared ? ' ' + t("This is a shared demo: other people's work during the run can also move company totals, so a difference there is a lead to check, not proof on its own. Each document's own figures are exact.") : '')));
+      for (const g of (BK.gaps || []).concat(BK.notes || [])) c.push(P(L.tx(g), { run: { italics: true } }));
+      if (TC.length) c.push(T([3700, 1250, 1250, 1300, 1826], [t('Figure'), t('Before'), t('After'), t('Moved (expected)'), t('Result')], TC.map(k => [L.tx(k.name), k.before, k.after, (k.moved || '') + (k.expected ? ' (' + k.expected + ')' : ''), [t(k.pass === true ? 'Ties out' : k.pass === false ? 'Differs' : 'Not shown'), k.pass === true ? '1E7B34' : k.pass === false ? 'B42318' : '666666']])));
+      const bad = (BK.docs || []).filter(d => d.status !== 'created' || d.pass === false);
+      if (bad.length) c.push(H3(t('Documents Not Created Or With Wrong Figures')), T([2600, 1500, 5226], [t('Document'), t('Number'), t('What happened')], bad.slice(0, 40).map(d => [docName(d) + (d.customer || d.vendor ? ', ' + (d.customer || d.vendor) : ''), d.number || '',
+        d.status === 'created' ? (d.checks || []).filter(k => !k.pass).map(k => t('{n}: expected {e}, shown {a}', { n: L.tx(k.name), e: k.expected, a: k.actual })).join('; ') : t(d.status === 'failed' ? 'Not created' : 'Skipped') + '. ' + L.tx(d.note || '')])));
+    }
     if (roles.length) { c.push(brk(), S(t('Verdict By Role')), P(t('Each role tested the product its own way. A role is Ready when it has no critical or high problems and all its tasks passed.')));
       c.push(T([1900, 1700, 5700], [t('Role'), t('Verdict'), t('Why')], roles.map(r => [L.persona(r.name), [L.tx(r.verdict), H.verdictColor(r.verdict)], L.tx(r.why) + (r.score != null ? t(' Page review score {s}/10.', { s: r.score }) : '') + (r.aiVerdict ? ' ' + L.tx(r.aiVerdict) : '')])));
       if (roles.some(r => (r.skills || []).length)) c.push(P(t('Skills each role tested with: what an expert in that role checks. Each task used the skills that apply to it.'), { run: { italics: true, size: 18 } }), T([2300, 7000], [t('Role'), t('Skills')], roles.filter(r => (r.skills || []).length).map(r => [L.persona(r.name), r.skills.map(k => L.tx(k.name)).join(L.sep)])));
@@ -463,6 +474,15 @@ async function toXlsx(run, findings, filter, extra, lang) {
   const SBS = s.superbot;
   if (SBS) {
     const roles = extra.personas || PL.personaSummary(run, R.all || findings);
+    const BK = SBS.books && SBS.books.docs ? SBS.books : null;
+    if (BK) {
+      const bt = sheet('Books Tie-Out'); bt.columns = cols([['Figure', 60], ['Report', 12], ['Before', 16], ['After', 16], ['Moved', 16], ['Should Have Moved', 18], ['Result', 12], ['Standard', 34]]);
+      for (const k of (BK.tie || {}).checks || []) bt.addRow([L.tx(k.name), k.report, k.before, k.after, k.moved, k.expected, t(k.pass === true ? 'Ties out' : k.pass === false ? 'Differs' : 'Not shown'), L.tx(k.ref || '')]); head(bt, 8); wrap(bt);
+      const bd = sheet('Books Documents'); bd.columns = cols([['Document', 22], ['With', 28], ['Number', 16], ['Lines Or Amount', 50], ['Status', 12], ['Figures', 60]]);
+      for (const d of BK.docs || []) bd.addRow([L.tx(String(d.label || '').replace(/ \d+$/, '')) + ' ' + ((/(\d+)$/.exec(d.label || '') || [])[1] || ''), d.customer || d.vendor || d.description || '', d.number || '', d.lines ? d.lines.map(l => (l.item || l.account) + ' ' + (l.price != null ? l.price + ' (' + (l.category || 'S') + ')' : (l.debit || l.credit))).join('; ') : d.amount, t(d.status === 'created' ? 'Created' : d.status === 'failed' ? 'Not created' : 'Skipped'),
+        d.status === 'created' ? ((d.checks || []).every(k => k.pass) ? t('Right') : (d.checks || []).filter(k => !k.pass).map(k => t('{n}: expected {e}, shown {a}', { n: L.tx(k.name), e: k.expected, a: k.actual })).join('; ')) : L.tx(d.note || '')]);
+      head(bd, 6); wrap(bd);
+    }
     if (roles.length) { const rs = sheet('Roles'); rs.columns = cols([['Role', 22], ['Kind', 10], ['Verdict', 18], ['Why', 60], ['Critical', 9], ['High', 9], ['Medium', 9], ['Low', 9], ['Page Review Score', 12], ['Reviewer Comment', 60], ['Standards', 40], ['Skills', 50]]);
       roles.forEach(r => rs.addRow([L.persona(r.name), L.en('kind', r.kind), L.tx(r.verdict), L.tx(r.why), r.counts.critical, r.counts.high, r.counts.medium, r.counts.low, r.score, L.tx(r.aiVerdict), (r.standards || []).join(', '), (r.skills || []).map(k => L.tx(k.name)).join(L.sep)])); head(rs, 12); wrap(rs);
       const br = roles.filter(r => r.brief && r.brief.headline || (r.metrics || []).length);

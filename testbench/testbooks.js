@@ -5,22 +5,26 @@
 const http = require('http');
 // ---------------- accounting app: "TestBooks", a small Saudi-style accounting system with planted bugs ----------------
 // Planted bugs: (5) the dashboard revenue includes VAT, so it does not agree with the profit and loss; (1) zero-rated lines are charged 15% VAT; (2) the QR code on simplified invoices carries the total WITHOUT VAT in tag 4;
-// (3) a posted invoice can still be edited; (4) unbalanced journal entries are accepted. Everything else follows the rules.
+// (3) a posted invoice can still be edited; (4) unbalanced journal entries are accepted; (6) a debit note reverses the amount
+// before VAT but not the VAT (input VAT and payables stay too high). Everything else follows the rules.
+// Purchases (bills, vendor payments, debit notes), expenses, other income, a payables aging and a cash flow report let
+// Super Bot prepare a whole month of books and tie every report out.
 const QR = require('qrcode');
 const SELLER = { name: 'TestBooks Trading Co', vat: '300000000000003' };
 const PW = process.env.TESTBOOKS_PASSWORD;
 if (!PW || PW.length < 12) { console.error('Set TESTBOOKS_PASSWORD (at least 12 characters).'); process.exit(1); }
 const USERS = { 'accountant@testbooks': { pw: PW, role: 'accountant', name: 'Test Accountant' }, 'cfo@testbooks': { pw: PW, role: 'cfo', name: 'Test CFO' }, 'ceo@testbooks': { pw: PW, role: 'ceo', name: 'Test CEO', readOnly: true } };
 const PREV = { income: 3000, expenses: 400 }; // previous period, for comparisons
-const db = { invoices: [], notes: [], journals: [], payments: [], audit: [], sessions: {}, seq: { INV: 0, CN: 0, JE: 0 } };
-setInterval(() => { db.invoices.length = 0; db.notes.length = 0; db.journals.length = 0; db.payments.length = 0; db.audit.length = 0; db.seq = { INV: 0, CN: 0, JE: 0 }; }, 24 * 3600e3).unref();
+const SEQ0 = () => ({ INV: 0, CN: 0, JE: 0, BILL: 0, DN: 0, EXP: 0, INC: 0 });
+const db = { invoices: [], notes: [], journals: [], payments: [], bills: [], vpayments: [], dnotes: [], expenses: [], incomes: [], audit: [], sessions: {}, seq: SEQ0() };
+setInterval(() => { for (const k of ['invoices', 'notes', 'journals', 'payments', 'bills', 'vpayments', 'dnotes', 'expenses', 'incomes', 'audit']) db[k].length = 0; db.seq = SEQ0(); }, 24 * 3600e3).unref();
 const r2 = n => Math.round(n * 100) / 100;
 const money = n => r2(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nextNo = k => k + '-' + String(++db.seq[k]).padStart(4, '0');
 const log = (user, action) => db.audit.unshift({ at: new Date().toISOString().slice(0, 19).replace('T', ' '), user: user.name, action });
 const RATE = { S: 0.15, Z: 0.15 /* PLANTED BUG 1: should be 0 */, E: 0 };
 const shell = (title, body, user, msg) => `<!doctype html><html><head><meta charset="utf-8"><title>${title} | TestBooks</title></head><body><header><b>TestBooks</b> ${user ? 'Signed in as ' + user.name : ''}</header>
-${user ? '<nav><a href="/dashboard">Dashboard</a> | <a href="/invoices">Sales invoices</a> | <a href="/invoices/new">New invoice</a> | <a href="/journals">Journal entries</a> | <a href="/journals/new">New journal entry</a> | <a href="/reports/tb">Trial balance</a> | <a href="/reports/pl">Profit and loss</a> | <a href="/reports/bs">Balance sheet</a> | <a href="/reports/aging">Receivables aging</a> | <a href="/reports/vat">VAT report</a> | <a href="/audit">Audit log</a> | <a href="/reports/customers">Sales by customer</a></nav>' : ''}
+${user ? '<nav><a href="/dashboard">Dashboard</a> | <a href="/invoices">Sales invoices</a> | <a href="/invoices/new">New invoice</a> | <a href="/bills">Purchase bills</a> | <a href="/bills/new">New bill</a> | <a href="/expenses/new">New expense</a> | <a href="/income/new">New other income</a> | <a href="/journals">Journal entries</a> | <a href="/journals/new">New journal entry</a> | <a href="/reports/tb">Trial balance</a> | <a href="/reports/pl">Profit and loss</a> | <a href="/reports/bs">Balance sheet</a> | <a href="/reports/aging">Receivables aging</a> | <a href="/reports/vat">VAT report</a> | <a href="/reports/ap-aging">Payables aging</a> | <a href="/reports/cashflow">Cash flow</a> | <a href="/audit">Audit log</a> | <a href="/reports/customers">Sales by customer</a></nav>' : ''}
 ${msg ? '<div role="alert" class="alert">' + msg + '</div>' : ''}<main><h1>${title}</h1>${body}</main></body></html>`;
 const field = (name, label, type = 'text', val = '') => `<p><label for="${name}">${label}</label> <input id="${name}" name="${name}" type="${type}"${type === 'number' ? ' step="0.01"' : ''} value="${val == null ? '' : val}"></p>`;
 const select = (name, label, opts) => `<p><label for="${name}">${label}</label> <select id="${name}" name="${name}">${opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select></p>`;
@@ -33,15 +37,27 @@ function ledger() {
   for (const i of db.invoices) { add('Accounts receivable', i.total, 0); add('Sales revenue', 0, i.subtotal); add('VAT payable', 0, i.vat); }
   for (const p of db.payments) { add('Cash', p.amount, 0); add('Accounts receivable', 0, p.amount); }
   for (const n of db.notes) { add('Sales returns', n.net, 0); add('VAT payable', n.vat, 0); add('Accounts receivable', 0, n.total); }
+  for (const b of db.bills) { add('Purchases expense', b.subtotal, 0); add('VAT receivable', b.vat, 0); add('Accounts payable', 0, b.total); }
+  for (const v of db.vpayments) { add('Accounts payable', v.amount, 0); add('Cash', 0, v.amount); }
+  for (const d of db.dnotes) { add('Accounts payable', d.net, 0); add('Purchases expense', 0, d.net); } // PLANTED BUG 6: the VAT is not reversed
+  for (const e of db.expenses) { add('General expense', e.amount, 0); add('Cash', 0, e.amount); }
+  for (const i of db.incomes) { add('Cash', i.amount, 0); add('Other income', 0, i.amount); }
   for (const j of db.journals.filter(j => j.status === 'posted')) for (const l of j.lines) add(l.account || 'Suspense', l.debit, l.credit);
   return L;
 }
+const income = L => r2(-bal(L, 'Sales revenue') - bal(L, 'Sales returns') - bal(L, 'Other income'));
+const expenses = L => r2(Object.keys(L).filter(a => /expense/i.test(a) && !/accrued|prepaid/i.test(a)).reduce((s, a) => s + bal(L, a), 0));
+const billDue = b => r2(b.total - b.paid - db.dnotes.filter(d => d.bill === b.id).reduce((s, d) => s + d.total, 0));
 const bal = (L, a) => L[a] ? r2(L[a].dr - L[a].cr) : 0;
 const due = i => r2(i.total - i.paid - db.notes.filter(n => n.invoice === i.id).reduce((s, n) => s + n.total, 0));
 function invoiceForm(f, action, title) {
   f = f || {};
   return '<form method="post" action="' + action + '">' + field('customer', 'Customer', 'text', f.customer) + field('buyerVat', 'Customer VAT number', 'text', f.buyerVat) + select('kind', 'Invoice type', [['standard', 'Tax invoice (business customer)'], ['simplified', 'Simplified tax invoice (consumer)']])
     + [1, 2, 3].map(n => field('item' + n, 'Item ' + n, 'text', f['item' + n]) + field('qty' + n, 'Quantity ' + n, 'number', f['qty' + n]) + field('price' + n, 'Price ' + n, 'number', f['price' + n]) + select('cat' + n, 'VAT category ' + n, [['S', 'S - Standard rate 15%'], ['Z', 'Z - Zero rated'], ['E', 'E - Exempt']])).join('') + '<button type="submit">' + title + '</button></form>';
+}
+function billForm(f) {
+  f = f || {};
+  return '<form method="post" action="/bills/new">' + field('vendor', 'Vendor', 'text', f.vendor) + [1, 2, 3].map(n => field('item' + n, 'Item ' + n, 'text', f['item' + n]) + field('qty' + n, 'Quantity ' + n, 'number', f['qty' + n]) + field('price' + n, 'Price ' + n, 'number', f['price' + n]) + select('cat' + n, 'VAT category ' + n, [['S', 'S - Standard rate 15%'], ['Z', 'Z - Zero rated'], ['E', 'E - Exempt']])).join('') + '<button type="submit">Save bill</button></form>';
 }
 function build(f) { const lines = [1, 2, 3].map(n => ({ item: f['item' + n], qty: +f['qty' + n] || 0, price: +f['price' + n] || 0, cat: f['cat' + n] || 'S' })).filter(l => l.item);
   const subtotal = r2(lines.reduce((s, l) => s + l.qty * l.price, 0)), vat = r2(lines.reduce((s, l) => s + r2(l.qty * l.price * RATE[l.cat]), 0)); return { lines, subtotal, vat, total: r2(subtotal + vat) }; }
@@ -59,7 +75,7 @@ http.createServer(async (req, res) => {
   if (!user) return go('/login');
   let m;
   // Executive dashboard.
-  if (p === '/dashboard') { const L = ledger(), inc = r2(-bal(L, 'Sales revenue') - bal(L, 'Sales returns')), exp = r2(Object.keys(L).filter(a => /expense/i.test(a)).reduce((s, a) => s + bal(L, a), 0));
+  if (p === '/dashboard') { const L = ledger(), inc = income(L), exp = expenses(L);
     const revDash = r2(db.invoices.reduce((s, i) => s + i.total, 0) - db.notes.reduce((s, n) => s + n.total, 0)); // PLANTED BUG 5: includes VAT
     const growth = PREV.income ? r2((revDash - PREV.income) / PREV.income * 100) : 0;
     return html(200, shell('Executive dashboard', `<p>Period: this year to date</p><p><a href="/invoices">Revenue</a>: SAR ${money(revDash)}</p><p>Revenue previous period: SAR ${money(PREV.income)}</p><p>Revenue growth: ${growth.toFixed(1)}%</p><p>Net profit: SAR ${money(inc - exp)}</p><p>Cash: SAR ${money(bal(L, 'Cash'))}</p><p>Receivables: SAR ${money(bal(L, 'Accounts receivable'))}</p>`, user)); }
@@ -112,13 +128,42 @@ http.createServer(async (req, res) => {
     return html(200, shell('Journal entry ' + j.number, `<p>Entry number: ${j.number}</p><p>Status: ${j.status}</p><p>Total debit: SAR ${money(dr)}</p><p>Total credit: SAR ${money(cr)}</p>` + (j.status === 'pending' ? `<form method="post" action="/journals/${j.id}/approve"><button type="submit">Approve</button></form>` : '') + `<form method="post" action="/journals/${j.id}/delete"><button type="submit">Delete entry</button></form>`, user, msg)); }
   if (p === '/reports/tb') { const L = ledger(); let dr = 0, cr = 0; const rows = Object.entries(L).map(([a, v]) => { const b = r2(v.dr - v.cr); if (b >= 0) dr += b; else cr -= b; return `<tr><td>${a}</td><td>${b >= 0 ? money(b) : ''}</td><td>${b < 0 ? money(-b) : ''}</td></tr>`; }).join('');
     return html(200, shell('Trial balance', `<table border="1"><tr><th>Account</th><th>Debit</th><th>Credit</th></tr>${rows}</table><p>Total debit: SAR ${money(dr)}</p><p>Total credit: SAR ${money(cr)}</p>`, user)); }
-  if (p === '/reports/pl') { const L = ledger(), inc = r2(-bal(L, 'Sales revenue') - bal(L, 'Sales returns')), exp = r2(Object.keys(L).filter(a => /expense/i.test(a)).reduce((s, a) => s + bal(L, a), 0));
+  if (p === '/reports/pl') { const L = ledger(), inc = income(L), exp = expenses(L);
     return html(200, shell('Profit and loss', `<p>Period: this year to date (365 days)</p><p>Total income: SAR ${money(inc)}</p><p>Total expenses: SAR ${money(exp)}</p><p>Net profit: SAR ${money(inc - exp)}</p><p>Previous period income: SAR ${money(PREV.income)}</p><p>Previous period expenses: SAR ${money(PREV.expenses)}</p>`, user)); }
-  if (p === '/reports/bs') { const L = ledger(), inc = r2(-bal(L, 'Sales revenue') - bal(L, 'Sales returns')), exp = r2(Object.keys(L).filter(a => /expense/i.test(a)).reduce((s, a) => s + bal(L, a), 0));
-    const assets = r2(bal(L, 'Cash') + bal(L, 'Accounts receivable')), liab = r2(-bal(L, 'VAT payable')), equity = r2(-bal(L, 'Capital') + inc - exp);
+  if (p === '/reports/bs') { const L = ledger(), inc = income(L), exp = expenses(L), sumOf = re => r2(Object.keys(L).filter(a => re.test(a)).reduce((s, a) => s + bal(L, a), 0));
+    const assets = sumOf(/^(Cash|Accounts receivable|VAT receivable|Prepaid|Office equipment|Accumulated depreciation)/i), liab = r2(-sumOf(/payable|accrued/i)), equity = r2(-bal(L, 'Capital') + inc - exp);
     return html(200, shell('Balance sheet', `<p>Total current assets: SAR ${money(assets)}</p><p>Total current liabilities: SAR ${money(liab)}</p><p>Total assets: SAR ${money(assets)}</p><p>Total liabilities: SAR ${money(liab)}</p><p>Total equity (including current year profit): SAR ${money(equity)}</p>`, user)); }
   if (p === '/reports/aging') { const open = db.invoices.filter(i => due(i) > 0.004); return html(200, shell('Receivables aging', '<table border="1"><tr><th>Invoice</th><th>Customer</th><th>Current</th></tr>' + open.map(i => `<tr><td>${i.number}</td><td>${i.customer}</td><td>${money(due(i))}</td></tr>`).join('') + `</table><p>Grand total: SAR ${money(open.reduce((s, i) => s + due(i), 0))}</p>`, user)); }
-  if (p === '/reports/vat') { const out = r2(db.invoices.reduce((s, i) => s + i.vat, 0) - db.notes.reduce((s, n) => s + n.vat, 0)); return html(200, shell('VAT report', `<p>Output VAT on sales: SAR ${money(db.invoices.reduce((s, i) => s + i.vat, 0))}</p><p>Less VAT on credit notes: SAR ${money(db.notes.reduce((s, n) => s + n.vat, 0))}</p><p>Total output VAT: SAR ${money(out)}</p>`, user)); }
+  if (p === '/reports/vat') { const out = r2(db.invoices.reduce((s, i) => s + i.vat, 0) - db.notes.reduce((s, n) => s + n.vat, 0)), inp = r2(bal(ledger(), 'VAT receivable'));
+    return html(200, shell('VAT report', `<p>Output VAT on sales: SAR ${money(db.invoices.reduce((s, i) => s + i.vat, 0))}</p><p>Less VAT on credit notes: SAR ${money(db.notes.reduce((s, n) => s + n.vat, 0))}</p><p>Total output VAT: SAR ${money(out)}</p><p>Total input VAT on purchases: SAR ${money(inp)}</p><p>Net VAT due: SAR ${money(out - inp)}</p>`, user)); }
+  if (p === '/reports/ap-aging') { const open = db.bills.filter(b => billDue(b) > 0.004); return html(200, shell('Payables aging', '<table border="1"><tr><th>Bill</th><th>Vendor</th><th>Current</th></tr>' + open.map(b => `<tr><td>${b.number}</td><td>${b.vendor}</td><td>${money(billDue(b))}</td></tr>`).join('') + `</table><p>Grand total: SAR ${money(open.reduce((s, b) => s + billDue(b), 0))}</p>`, user)); }
+  if (p === '/reports/cashflow') { const L = ledger(), cash = bal(L, 'Cash'), inflow = r2(db.payments.reduce((s, x) => s + x.amount, 0) + db.incomes.reduce((s, x) => s + x.amount, 0)), outflow = r2(cash - 10000 - inflow);
+    return html(200, shell('Cash flow', `<p>Period: this year to date</p><p>Cash at the start of the year: SAR ${money(10000)}</p><p>Cash received: SAR ${money(inflow)}</p><p>Cash paid: SAR ${money(-outflow)}</p><p>Net change in cash: SAR ${money(cash - 10000)}</p><p>Cash at the end of the period: SAR ${money(cash)}</p>`, user)); }
+  // ----- purchases: bills, vendor payments and debit notes -----
+  if (p === '/bills') return html(200, shell('Purchase bills', '<ul>' + db.bills.map(b => `<li><a href="/bills/${b.id}">${b.number} ${b.vendor} SAR ${money(b.total)}</a></li>`).join('') + '</ul>', user));
+  if (p === '/bills/new') {
+    if (req.method === 'POST') { const f = parse(body), b = build(f); if (!f.vendor) return html(200, shell('New purchase bill', billForm(f), user, 'Vendor is required.'));
+      const bill = Object.assign({ id: db.bills.length + 1, number: nextNo('BILL'), vendor: f.vendor, paid: 0 }, b); db.bills.push(bill); log(user, 'Posted bill ' + bill.number); return go('/bills/' + bill.id); }
+    return html(200, shell('New purchase bill', billForm({}), user));
+  }
+  if ((m = /^\/bills\/(\d+)$/.exec(p))) { const b = db.bills[+m[1] - 1]; if (!b) return html(404, shell('Not found', '', user));
+    return html(200, shell('Purchase Bill ' + b.number, `<p>Bill number: ${b.number}</p><p>Vendor: ${b.vendor}</p><table border="1"><tr><th>Item</th><th>Qty</th><th>Price</th><th>VAT category</th></tr>${b.lines.map(l => `<tr><td>${l.item}</td><td>${l.qty}</td><td>${money(l.price)}</td><td>${l.cat}</td></tr>`).join('')}</table>
+      <p>Subtotal: SAR ${money(b.subtotal)}</p><p>VAT: SAR ${money(b.vat)}</p><p>Total: SAR ${money(b.total)}</p><p>Paid: SAR ${money(b.paid)}</p><p>Balance due: SAR ${money(billDue(b))}</p><p><a href="/vpayments/new?bill=${b.id}">Pay bill</a> | <a href="/dnotes/new?bill=${b.id}">Issue debit note</a></p>`, user)); }
+  if (p === '/vpayments/new') { const b = db.bills[+qs.get('bill') - 1];
+    if (req.method === 'POST') { const a = +parse(body).amount || 0; b.paid = r2(b.paid + a); db.vpayments.push({ bill: b.id, amount: a }); log(user, 'Paid bill ' + b.number); return go('/bills/' + b.id); }
+    return html(200, shell('Pay bill ' + (b ? b.number : ''), '<form method="post">' + field('amount', 'Amount', 'number') + '<button type="submit">Save payment</button></form>', user)); }
+  if (p === '/dnotes/new') { const b = db.bills[+qs.get('bill') - 1];
+    if (req.method === 'POST') { const f = parse(body), net = r2(+f.amount || 0), vat = r2(net * 0.15); if (!f.reason) return html(200, shell('Debit note', '', user, 'A reason is required.'));
+      const d = { id: db.dnotes.length + 1, number: nextNo('DN'), bill: b.id, net, vat, total: r2(net + vat), reason: f.reason }; db.dnotes.push(d); log(user, 'Issued debit note ' + d.number + ' against ' + b.number); return go('/dnotes/' + d.id); }
+    return html(200, shell('Debit note for ' + (b ? b.number : ''), '<form method="post">' + field('amount', 'Amount before VAT', 'number') + field('reason', 'Reason') + '<button type="submit">Save debit note</button></form>', user)); }
+  if ((m = /^\/dnotes\/(\d+)$/.exec(p))) { const d = db.dnotes[+m[1] - 1], b = d && db.bills[d.bill - 1]; if (!d) return html(404, shell('Not found', '', user));
+    return html(200, shell('Debit Note ' + d.number, `<p>Debit note number: ${d.number}</p><p>Refers to bill: ${b.number}</p><p>Reason: ${d.reason}</p><p>Amount before VAT: SAR ${money(d.net)}</p><p>VAT: SAR ${money(d.vat)}</p><p>Total: SAR ${money(d.total)}</p>`, user)); }
+  // ----- expenses and other income paid or received in cash -----
+  if (p === '/expenses/new' || p === '/income/new') { const exp = p === '/expenses/new', list = exp ? db.expenses : db.incomes, k = exp ? 'EXP' : 'INC';
+    if (req.method === 'POST') { const f = parse(body), a = r2(+f.amount || 0); const e = { id: list.length + 1, number: nextNo(k), description: f.description || '', amount: a }; list.push(e); log(user, 'Recorded ' + e.number); return go((exp ? '/expenses/' : '/income/') + e.id); }
+    return html(200, shell(exp ? 'New expense' : 'New other income', '<form method="post">' + field('description', 'Description') + field('amount', 'Amount', 'number') + '<button type="submit">' + (exp ? 'Save expense' : 'Save income') + '</button></form>', user)); }
+  if ((m = /^\/(expenses|income)\/(\d+)$/.exec(p))) { const e = (m[1] === 'expenses' ? db.expenses : db.incomes)[+m[2] - 1]; if (!e) return html(404, shell('Not found', '', user));
+    return html(200, shell((m[1] === 'expenses' ? 'Expense ' : 'Other income ') + e.number, `<p>Reference: ${e.number}</p><p>Description: ${e.description}</p><p>Amount: SAR ${money(e.amount)}</p><p>Paid from or into: Cash</p>`, user)); }
   if (p === '/audit') return html(200, shell('Audit log', '<table border="1"><tr><th>Date and time</th><th>User</th><th>Action</th></tr>' + db.audit.map(a => `<tr><td>${a.at}</td><td>${a.user}</td><td>${a.action}</td></tr>`).join('') + '</table>', user));
   html(404, shell('Not found', '', user));
 }).listen(+process.env.PORT || 4700, () => console.log('TestBooks on ' + (process.env.PORT || 4700)));

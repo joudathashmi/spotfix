@@ -326,3 +326,69 @@ SFI18N.pat([
  [/^(\d+) days left$/, function (m, a) { return SFI18N.n(+a, ["يوم واحد متبقٍ", "يومان متبقيان", "{n} أيام متبقية", "{n} يوماً متبقياً"]); }],
  [/^(\d+) without$/, "{1} بلا فحص سلامة"]
 ]);
+// Prepare The Books: the launch option, the live view and the Books tab of a run.
+SFI18N.add({
+"Prepare the books first": "جهّز الدفاتر أولاً",
+"Super Bot fills the test system with a synthetic company's month (sales at 15%, zero rated and exempt, customer payments, credit notes, purchase bills, vendor payments, expenses, other income, and journals where the system has them), then checks that every report moved by exactly what it posted.": "يملأ سوبر بوت نظام الاختبار بشهر كامل لشركة افتراضية (مبيعات بنسبة 15% وصفرية ومعفاة، ودفعات عملاء، وإشعارات دائن، وفواتير مشتريات، ودفعات موردين، ومصروفات، وإيرادات أخرى، وقيود يومية حيث يتيحها النظام)، ثم يتحقق من أن كل تقرير تغيّر بقدر ما رحّله تماماً.",
+"How Much Data": "حجم البيانات", "Light: about 13 documents, 15 to 25 minutes": "خفيف: نحو 13 مستنداً، من 15 إلى 25 دقيقة", "Full: about 24 documents, 30 to 45 minutes": "كامل: نحو 24 مستنداً، من 30 إلى 45 دقيقة", "Heavy: about 48 documents, 1 to 1.5 hours": "كثيف: نحو 48 مستنداً، من ساعة إلى ساعة ونصف",
+"light": "خفيف", "full": "كامل", "heavy": "كثيف",
+"The AI spending limit is US${c}. A {v} month usually needs about US${n} with the roles' tasks; raise the limit, or the month stops where the limit is reached.": "حد إنفاق الذكاء الاصطناعي {c} دولار. يحتاج الشهر ({v}) عادةً نحو {n} دولار مع مهام الأدوار؛ ارفع الحد، وإلا توقف الشهر عند بلوغه.",
+"Books ({c} of {n})": "الدفاتر ({c} من {n})", "before VAT": "قبل الضريبة",
+"Super Bot prepared a {v} month in the test system: {c} of {n} documents created. {p} of {k} report figures moved by exactly what was posted; {f} did not.": "جهّز سوبر بوت شهراً ({v}) في نظام الاختبار: أُنشئ {c} من {n} مستندات. تغيّر {p} من {k} أرقام التقارير بقدر ما رُحّل تماماً، ولم يتغيّر {f} كذلك.",
+"This is a shared demo: other people's work during the run can also move company totals, so a difference there is a lead to check, not proof on its own. Each document's own figures are exact.": "هذا عرض تجريبي مشترك: قد يحرّك عمل الآخرين أثناء الجولة إجماليات الشركة أيضاً، لذا فالفرق هناك مؤشر يستحق الفحص وليس دليلاً وحده. أرقام كل مستند بحد ذاته دقيقة.",
+"Did Each Report Move By What Was Posted?": "هل تغيّر كل تقرير بقدر ما رُحّل؟", "Figure": "الرقم", "Before": "قبل", "After": "بعد", "Moved": "التغيّر", "Should have moved": "التغيّر المتوقع", "Result": "النتيجة",
+"Ties out": "مطابق", "Differs": "مختلف", "Not shown": "غير معروض", "Documents Created": "المستندات المُنشأة", "Document": "المستند", "With": "مع", "Number": "الرقم", "Amount": "المبلغ",
+"Wrong figures": "أرقام خاطئة", "Created, figures right": "أُنشئ وأرقامه صحيحة", "Not created": "لم يُنشأ", "Skipped": "تُخطّي", "Last steps": "آخر الخطوات",
+"Sales invoice": "فاتورة مبيعات", "Customer payment": "دفعة عميل", "Credit note": "إشعار دائن", "Purchase bill": "فاتورة مشتريات", "Vendor payment": "دفعة مورد", "Debit note": "إشعار مدين", "Expense": "مصروف", "Journal entry": "قيد يومية",
+"Profit and loss": "الأرباح والخسائر", "Trial balance": "ميزان المراجعة", "VAT report": "تقرير ضريبة القيمة المضافة", "Aging reports": "تقارير أعمار الديون", "Cash flow": "التدفق النقدي",
+"Revenue in the profit and loss moves by the sales, credit notes and other income posted": "الإيرادات في قائمة الأرباح والخسائر تتغيّر بقدر المبيعات وإشعارات الدائن والإيرادات الأخرى المرحّلة",
+"Expenses in the profit and loss moves by the bills, debit notes, expenses and journals posted": "المصروفات في قائمة الأرباح والخسائر تتغيّر بقدر فواتير المشتريات وإشعارات المدين والمصروفات والقيود المرحّلة",
+"Net profit moves by revenue less expenses posted": "صافي الربح يتغيّر بقدر الإيرادات ناقص المصروفات المرحّلة",
+"Accounts receivable moves by sales less customer payments and credit notes": "الذمم المدينة تتغيّر بقدر المبيعات ناقص دفعات العملاء وإشعارات الدائن",
+"Accounts payable moves by bills less vendor payments and debit notes": "الذمم الدائنة تتغيّر بقدر فواتير المشتريات ناقص دفعات الموردين وإشعارات المدين",
+"Output VAT in the trial balance moves by the VAT on sales less credit notes": "ضريبة المخرجات في ميزان المراجعة تتغيّر بقدر ضريبة المبيعات ناقص إشعارات الدائن",
+"Input VAT in the trial balance moves by the VAT on bills less debit notes": "ضريبة المدخلات في ميزان المراجعة تتغيّر بقدر ضريبة المشتريات ناقص إشعارات المدين",
+"Bank and cash moves by money received less money paid": "البنك والنقد يتغيّران بقدر المقبوضات ناقص المدفوعات",
+"Output VAT in the VAT report moves by the VAT on sales less credit notes": "ضريبة المخرجات في تقرير الضريبة تتغيّر بقدر ضريبة المبيعات ناقص إشعارات الدائن",
+"Input VAT in the VAT report moves by the VAT on bills less debit notes": "ضريبة المدخلات في تقرير الضريبة تتغيّر بقدر ضريبة المشتريات ناقص إشعارات المدين",
+"Receivables aging moves by sales less customer payments and credit notes": "أعمار الذمم المدينة تتغيّر بقدر المبيعات ناقص دفعات العملاء وإشعارات الدائن",
+"Payables aging moves by bills less vendor payments and debit notes": "أعمار الذمم الدائنة تتغيّر بقدر فواتير المشتريات ناقص دفعات الموردين وإشعارات المدين",
+"Net change in cash in the cash flow moves by money received less money paid": "صافي التغيّر في النقد في قائمة التدفق النقدي يتغيّر بقدر المقبوضات ناقص المدفوعات",
+"The trial balance still balances after the month": "ميزان المراجعة ما زال متوازناً بعد الشهر", "The receivables aging equals accounts receivable": "أعمار الذمم المدينة تساوي حساب الذمم المدينة"
+});
+SFI18N.pat([
+  [/^Preparing the books: (.+) (\d+) of (\d+)$/, "تجهيز الدفاتر: {1} {2} من {3}"],
+  [/^Reading the reports before: (.+)$/, "قراءة التقارير قبل: {1}"],
+  [/^Reading the reports after: (.+)$/, "قراءة التقارير بعد: {1}"],
+  [/^Books prepared: (\d+) of (\d+) documents$/, "جُهّزت الدفاتر: {1} من {2} مستندات"]
+]);
+// Prepare The Books in the exported reports.
+SFI18N.add({
+"Books Prepared And Tied Out": "تجهيز الدفاتر ومطابقتها", "Moved (expected)": "التغيّر (المتوقع)", "Documents Not Created Or With Wrong Figures": "مستندات لم تُنشأ أو أرقامها خاطئة", "What happened": "ما حدث",
+"Books Tie-Out": "مطابقة الدفاتر", "Books Documents": "مستندات الدفاتر", "Should Have Moved": "التغيّر المتوقع", "Standard": "المعيار", "Lines Or Amount": "البنود أو المبلغ", "Figures": "الأرقام", "Created": "أُنشئ", "Right": "صحيحة",
+"Super Bot created a {v} month in the test system: {c} of {n} documents. Then it read the reports again: {p} figures moved by exactly what was posted and {f} did not.": "أنشأ سوبر بوت شهراً ({v}) في نظام الاختبار: {c} من {n} مستندات. ثم قرأ التقارير مرة أخرى: تغيّر {p} من الأرقام بقدر ما رُحّل تماماً، ولم يتغيّر {f} كذلك."
+});
+// Prepare The Books: document checks, standards and the notes a run can leave.
+SFI18N.add({
+"Other income": "إيرادات أخرى", "Sales invoices": "فواتير المبيعات", "Customer payments": "دفعات العملاء", "Credit notes": "إشعارات الدائن", "Purchase bills": "فواتير المشتريات", "Vendor payments": "دفعات الموردين", "Debit notes": "إشعارات المدين", "Expenses": "المصروفات", "Journal entries": "قيود اليومية",
+"Subtotal before VAT": "المجموع قبل الضريبة", "VAT": "ضريبة القيمة المضافة", "Total with VAT": "الإجمالي شامل الضريبة", "Amount before VAT": "المبلغ قبل الضريبة", "VAT reversed": "الضريبة المعكوسة", "Note total": "إجمالي الإشعار",
+"Amount paid": "المبلغ المدفوع", "Balance still due": "الرصيد المتبقي", "Total debit": "إجمالي المدين", "Total credit": "إجمالي الدائن",
+"Sum of the line amounts": "مجموع مبالغ البنود", "Saudi VAT: 15% standard rate": "ضريبة القيمة المضافة السعودية: النسبة الأساسية 15%", "Saudi VAT: zero-rated and exempt lines carry no VAT": "ضريبة القيمة المضافة السعودية: البنود الصفرية والمعفاة لا تحمل ضريبة",
+"Total = subtotal + VAT": "الإجمالي = المجموع + الضريبة", "VAT Implementing Regulations Article 40": "اللائحة التنفيذية لنظام ضريبة القيمة المضافة، المادة 40", "Total = amount + VAT": "الإجمالي = المبلغ + الضريبة",
+"Accounts receivable": "الذمم المدينة", "Accounts payable": "الذمم الدائنة", "As recorded": "كما سُجّل", "Double-entry bookkeeping": "القيد المزدوج",
+"The spending limit for this run was reached while preparing the books, so the rest of the month was not created.": "بلغت هذه الجولة حد الإنفاق أثناء تجهيز الدفاتر، فلم يُنشأ باقي الشهر.",
+"ERPGo has no screen for manual journal entries (it posts journals only from documents), so month-end accruals, prepaid costs and depreciation cannot be booked.": "لا توجد في ERPGo شاشة لقيود اليومية اليدوية (يرحّل القيود من المستندات فقط)، لذا لا يمكن تسجيل المستحقات والمصروفات المدفوعة مقدماً والإهلاك في نهاية الشهر.",
+"this system has no screen for them, so month-end accruals, prepaid costs and depreciation cannot be booked.": "لا توجد في هذا النظام شاشة لها، لذا لا يمكن تسجيل المستحقات والمصروفات المدفوعة مقدماً والإهلاك في نهاية الشهر.",
+"this system has no screen for them.": "لا توجد في هذا النظام شاشة لها.", "no reason given": "دون ذكر السبب"
+});
+SFI18N.pat([
+  [/^No manual journal entries: (.+)$/, "لا توجد قيود يومية يدوية: {1}"],
+  [/^(.+): none could be created \((.+)\)$/, (m, a, b) => (SFI18N.t(a)) + ': تعذّر إنشاء أي منها (' + SFI18N.t(b) + ')'],
+  [/^The task was not finished within (\d+) steps\.$/, "لم تكتمل المهمة خلال {1} خطوة."],
+  [/^The AI stopped answering: (.+)$/, "توقف الذكاء الاصطناعي عن الإجابة: {1}"]
+]);
+SFI18N.add({
+"IAS 1 profit or loss": "معيار المحاسبة الدولي 1: الربح أو الخسارة", "IAS 7 statement of cash flows": "معيار المحاسبة الدولي 7: قائمة التدفقات النقدية", "IFRS 15; IAS 1 profit or loss": "المعيار الدولي للتقرير المالي 15؛ معيار المحاسبة الدولي 1: الربح أو الخسارة",
+"Saudi VAT return": "إقرار ضريبة القيمة المضافة السعودي", "Saudi VAT": "ضريبة القيمة المضافة السعودية", "Saudi VAT: input tax": "ضريبة القيمة المضافة السعودية: ضريبة المدخلات", "Saudi VAT: output tax": "ضريبة القيمة المضافة السعودية: ضريبة المخرجات",
+"Month-end close": "إقفال نهاية الشهر", "Sub-ledger to general ledger": "مطابقة الدفتر المساعد مع دفتر الأستاذ العام"
+});

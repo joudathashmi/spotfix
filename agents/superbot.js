@@ -51,6 +51,8 @@ async function run(job, audit, hooks = {}) {
   const want = { security: packs.some(p => ['security', 'cto', 'cdo'].includes(p.id)) || sb.security, validate: !!sb.validate, content: !!(sb.enrich || sb.suggest), judge: sb.judge !== false, personas: reviewers.length > 0, doers: doers.length > 0 };
   team = packs.map(p => ({ id: p.id, name: p.name, review: reviewers.includes(p), tasks: (p.tasks || []).length, skills: SK.forRole(p).map(k => k.name) }));
   plan = STAGES.filter(s => s === 'capabilities' || (s === 'pages' && (want.validate || want.content || want.judge || want.personas)) || want[s] || (s === 'verify' && sb.verify !== false));
+  // Preparing the books runs at the start of the roles' work; the live view shows it as its own stage.
+  if (sb.books && sb.books.on && want.doers && plan.includes('doers')) plan.splice(plan.indexOf('doers'), 0, 'books');
   const out = Object.assign({ stages: {}, personas: {}, validation: [], capabilities: null, verify: {} }, cp.data.out || {});
   const proposals = [];
   const summary = audit ? audit.summary : (cp.data.auditSummary || {});
@@ -196,9 +198,10 @@ async function run(job, audit, hooks = {}) {
     if (want.doers && doStage('doers') && !stopFlag()) {
       progress('doers'); const F = liveF();
       const env = sb.testEnv || null;
-      const res = aiOk ? await runDoers({ browser: await getBrowser(), personas: doers, env, ai, F, stop: stopFlag, log, progress: (c, extra) => progress('doers', c, extra),
+      const res = aiOk ? await runDoers({ browser: await getBrowser(), personas: doers, env, ai, F, stop: stopFlag, log, progress: (c, extra) => progress('doers', c, extra), books: sb.books && sb.books.on ? sb.books : null,
         frame: (buf, meta) => { if (hooks.onFrame && (!hooks.wantFrames || hooks.wantFrames())) hooks.onFrame(buf, meta); } }).catch(e => { notes.push('Persona tasks: ' + e.message); return []; })
         : doers.map(p => ({ persona: p.id, status: 'not run', why: 'The AI key did not work.' }));
+      if (res.books) out.books = res.books;
       for (const r of res) { const p = doers.find(x => x.id === r.persona); out.personas[r.persona] = Object.assign({ id: r.persona, name: p ? p.name : r.persona }, out.personas[r.persona] || {}, r, { kind: 'doer', passed: (r.tasks || []).filter(t => t.check && t.check.pass).length, total: (p && p.tasks || []).length }); }
       await finishStage('doers', F);
     }

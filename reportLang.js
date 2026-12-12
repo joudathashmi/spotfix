@@ -19,7 +19,7 @@ let UI = null;
 function ui() {
   if (UI) return UI;
   const D = Object.create(null), PATS = [];
-  const I = { add: d => { for (const k in d) D[k] = d[k]; }, pat: l => { PATS.push(...l); }, n: (n, f) => XA.N(n, f), t: s => s, on() {}, set() {}, walk() {}, lang: () => 'ar', ar: () => true };
+  const I = { add: d => { for (const k in d) D[k] = d[k]; }, pat: l => { PATS.push(...l); }, n: (n, f) => XA.N(n, f), t: s => { const a = UI ? arOf(s) : null; return a == null ? s : a; }, on() {}, set() {}, walk() {}, lang: () => 'ar', ar: () => true };
   try {
     const ctx = vm.createContext({ window: { SFI18N: I }, SFI18N: I });
     const pub = path.join(__dirname, 'public');

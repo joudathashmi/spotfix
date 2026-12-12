@@ -66,6 +66,8 @@ module.exports = function setupSuperbot(d) {
       let login = ''; if (te.login_url) { try { login = new URL(te.login_url, base).href; } catch {} }
       const accounts = {}; for (const [role, a] of Object.entries(te.accounts || {})) if (a && a.username) accounts[str(role, 40)] = { username: str(a.username, 200), password: str(a.password, 200) };
       c.testEnv = { baseUrl: base.origin + base.pathname, loginUrl: login, confirmed: true, roles: Object.keys(accounts) };
+      // Prepare The Books: fill the test system with a synthetic month first, then tie the reports out (light, full or heavy).
+      if (s.books && s.books.on) c.books = { on: true, volume: ['light', 'full', 'heavy'].includes(s.books.volume) ? s.books.volume : 'full', seed: 1 + Math.floor(Math.random() * 1e6) };
       secrets = enc(JSON.stringify({ accounts }));
     }
     return { config: c, secrets };
