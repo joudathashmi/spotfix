@@ -99,8 +99,8 @@ html body .mn-tbl tr:last-child td{border-bottom:0!important}
 .mn-cards a:hover{border-color:var(--accent);box-shadow:var(--sh-2)}
 .mn-cards a b{display:block;color:var(--ink);font-size:15.5px;margin-bottom:4px}
 .mn-cards a span{display:block;font-size:14px;line-height:1.5;color:var(--muted)}
-.mn-video{margin:18px 0 28px}
-.mn-video video{width:100%;border-radius:12px;border:1px solid var(--line);background:#0B1020;display:block;box-shadow:var(--sh-2)}
+.mn-video{margin:4px 0 28px}.mn-video figcaption{margin-top:10px;font-size:14px;line-height:1.55;color:var(--muted)}
+.mn-video video{width:100%;height:auto;aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line);background:#0B1020;display:block;box-shadow:var(--sh-2)}
 .mn-next{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}
 .mn-next h2{margin-top:0}
 .mn-pager{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
@@ -187,7 +187,7 @@ var ARTS = [
 { slug: "overview", keys: "introduction start roles", group: "Get Started", title: "What Is Spotfix", who: ["Everyone"], min: 4,
   short: "One place to test websites and files, report problems with a screenshot, and follow each one until it is fixed.",
   sum: "Spotfix is one place to test websites and files, report what is wrong with a screenshot, and follow every issue until it is fixed and checked.",
-  body: `<!--VIDEO-->
+  body: `<figure class="mn-video"><video controls preload="none" playsinline poster="/__review/media/spotfix-walkthrough.jpg" width="1920" height="1080" aria-label="Spotfix walkthrough video, 74 seconds, captions built in"><source src="/__review/media/spotfix-walkthrough.mp4" type="video/mp4"></video><figcaption>A 74-second walkthrough: report an issue, review it, fix it and check the fix, then the AI agents, Super Bot and file review. The captions are part of the picture, and there is no sound.</figcaption></figure>
 <p>Spotfix opens the website you are testing with a small toolbar on top. You point at anything that is wrong, and it becomes an issue with a screenshot, the page address and the technical details a developer needs. Testers, developers and administrators all work from the same list, from the first report to the final check.</p>
 <h2>Start Here</h2>
 <div class="mn-cards">
