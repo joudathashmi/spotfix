@@ -27,6 +27,12 @@ select.sel{padding:7px 9px;border:1px solid var(--line);border-radius:7px;backgr
 .kpi[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--soft)}
 .kpi.crit b{color:var(--crit)}.kpi.high b{color:var(--high)}
 .areas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+/* downloads: the same bar as on the run page */
+.xbar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#F7F9FD}
+.xbar .xl{font-weight:700;font-size:13.5px}
+.xbar .xps{flex:1;min-width:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.xbar select{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;font-weight:600;font-size:13px;max-width:100%}
+@media (max-width:760px){.xbar{flex-direction:column;align-items:stretch}.xbar .xps{display:grid;grid-template-columns:1fr 1fr}.xbar .xps select{grid-column:1/-1}.xbar .btn{justify-content:center}}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
 .chip b{font-variant-numeric:tabular-nums;margin-inline-start:4px;color:var(--muted)}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.chip[aria-pressed=true] b{color:#cfd6e4}
@@ -124,13 +130,13 @@ SFI18N.add({
   <h1>Spotfix Report</h1>
   <span class="site" id="site">Loading…</span>
   <select class="sel" id="runSel" aria-label="Run" hidden></select>
-  <span id="xps" style="display:flex;gap:6px;flex-wrap:wrap"></span>
   <a class="btn" id="agentsLink" href="/__review/agents">AI Agents</a>
   <button class="btn" id="lang" type="button" data-sfi18n>عربي</button>
 </header>
 <div class="wrap">
   <div id="verdict"></div>
   <div class="kpis" id="kpis"></div>
+  <div class="xbar" id="xbar" hidden><span class="xl">Download</span><div class="xps" id="xps"></div></div>
   <div class="areas" id="areas" aria-label="Areas"></div>
   <div class="grid">
     <nav class="pane tree" aria-label="Website structure">
@@ -150,7 +156,7 @@ var AREA={nav:"Menu And Navigation",visual:"Visual And Responsive",content:"Arab
 var S={run:null,F:[],health:null,lang:"en",page:"",area:"",sev:"",open:{},hosts:false,q:"",origin:""};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function linkify(t){return esc(t||"").replace(/(https?:\/\/[^\s,;)"'<&]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'})}
+function linkify(t){return esc(t||"").replace(/(https?:\/\/[^\s,;)"'<&\u060C\u061B]+)/g,function(u){var e="";while(/[.!?:]$/.test(u)){e=u.slice(-1)+e;u=u.slice(0,-1)}return '<a dir="ltr" href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'+e})}
 function norm(p){p=String(p||"/").split("#")[0].split("?")[0];if(p.length>1)p=p.replace(/\/+$/,"");return p||"/"}
 function pathOf(u){try{return norm(new URL(u).pathname)}catch(e){return norm(u)}}
 function langOf(p){var m=/^\/(en|ar)(\/|$)/i.exec(p);return m?m[1].toLowerCase():"en"}
@@ -173,7 +179,7 @@ function load(){
     $("runSel").innerHTML=mine.map(function(r){return '<option value="'+r.id+'"'+(r.id===id?" selected":"")+'>'+T('Run #{id}',{id:r.id})+' · '+esc(new Date(r.finished_at||r.created_at).toLocaleString(LOC()))+'</option>'}).join("");
     $("runSel").onchange=function(){location.href="/__review/report/"+encodeURIComponent(HOST)+"/run/"+this.value};$("runSel").hidden=!mine.length;
     $("agentsLink").href="/__review/agents#run="+id;
-    return api(A+"/runs/"+id).then(function(j){S.run=j.run;S.F=j.findings.filter(function(f){return f.state!=="ignored"});S.health=j.health;try{S.origin=new URL(j.run.start_url).origin}catch(e){}
+    return api(A+"/runs/"+id+(AR()?"?ui=ar":"")).then(function(j){S.run=j.run;S.F=j.findings.filter(function(f){return f.state!=="ignored"});S.health=j.health;try{S.origin=new URL(j.run.start_url).origin}catch(e){}
       document.title=HOST+" · "+T("Run #{id}",{id:id})+" | "+T("Spotfix Report");$("site").textContent=(j.run.site_name&&j.run.site_name!==HOST?j.run.site_name+" · ":"")+HOST+" · "+T("Run #{id}",{id:id});
       buildIndex();paintAll()})
   }).catch(function(e){$("main").innerHTML='<div class="empty">'+esc(T(e.message))+'</div>'})
@@ -292,8 +298,13 @@ function bindMain(){
 function openInSpotfix(path){var sid=S.run.site_id;if(!sid){window.open(S.origin+path,"_blank");return}
   if(S.hosts){window.open("/__review/go?site="+sid+"&to="+encodeURIComponent(path),"_blank");return}
   api("/__review/api/sites/"+sid+"/select",{method:"POST",body:{}}).then(function(){window.open(path,"_blank")}).catch(function(e){alert(T(e.message))})}
+// The language of the downloaded reports: the page's language unless one was chosen next to the downloads.
+function XL(){var v="";try{v=localStorage.getItem("__report_lang")||""}catch(e){}return v==="ar"||v==="en"?v:(AR()?"ar":"en")}
+function XLSEL(){var l=XL();return '<select id="xlang" translate="no" aria-label="'+(AR()?"لغة التقرير":"Report language")+'"><option value="en"'+(l==="en"?" selected":"")+'>Report in English</option><option value="ar"'+(l==="ar"?" selected":"")+'>التقرير بالعربية</option></select>'}
+function XLON(){var x=$("xlang");if(x)x.onchange=function(){try{localStorage.setItem("__report_lang",this.value)}catch(e){}}}
+document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href*="/export/"]');if(!a)return;var u=a.getAttribute("href").replace(/([?&])ui=ar(&|$)/,function(m,p,q){return q?p:""}).replace(/[?&]$/,"");a.setAttribute("href",XL()==="ar"?u+(u.indexOf("?")<0?"?":"&")+"ui=ar":u)},true);
 function paintExports(){var p=[];if(S.area)p.push("lens="+S.area);if(S.sev)p.push("sev="+S.sev);var qs=p.length?"?"+p.join("&"):"",u=A+"/runs/"+S.run.id+"/export/";
-  $("xps").innerHTML='<a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a><a class="btn" href="'+u+'audit" download>⬇ QA Audit Workbook</a>'+(S.run&&S.run.summary&&S.run.summary.superbot?'<a class="btn" href="'+u+'pdf" download>⬇ PDF Summary</a><a class="btn" href="'+u+'zip" download>⬇ Complete Package</a>':'')}
+  $("xbar").hidden=false;$("xps").innerHTML=XLSEL()+'<a class="btn" href="'+u+'docx'+qs+'" download>⬇ Word</a><a class="btn" href="'+u+'pptx'+qs+'" download>⬇ PowerPoint</a><a class="btn" href="'+u+'xlsx'+qs+'" download>⬇ Excel</a><a class="btn" href="'+u+'audit" download>⬇ QA Audit Workbook</a>'+(S.run&&S.run.summary&&S.run.summary.superbot?'<a class="btn" href="'+u+'pdf" download>⬇ PDF Summary</a><a class="btn" href="'+u+'zip" download>⬇ Complete Package</a>':'');XLON()}
 $("q").oninput=function(){S.q=this.value.toLowerCase().trim();paintTree()};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){var lb=document.querySelector(".lb");if(lb)lb.remove()}});
 window.addEventListener("hashchange",function(){readHash();if(S.run)paintAll()});

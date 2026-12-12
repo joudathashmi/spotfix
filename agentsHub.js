@@ -309,9 +309,11 @@ module.exports = function setupAgents(d) {
     if ((mt = /^\/agents\/runs\/(\d+)$/.exec(ap)) && m === 'GET') {
       const run = (await q(`SELECT ${RUN_COLS} FROM agent_runs r WHERE r.id = $1`, [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
       const findings = (await q(`SELECT ${F_COLS} FROM agent_findings f WHERE f.run_id = $1 ORDER BY array_position(ARRAY['critical','high','medium','low'], f.severity), jsonb_array_length(f.pages) DESC, f.id`, [run.id])).rows;
+      // ?ui=ar reads the run in Arabic: the agents' findings in Arabic words (explain-ar.js), with English kept where no Arabic is known.
+      const ui = u.searchParams.get('ui') === 'ar' ? 'ar' : '';
       // Plain words for every finding (full addresses, how to reach the page, what it means), noise set apart, and the verdict.
-      let health = null; try { const X = require('./explain').prepare(run, findings, { state: 'all' }); health = X.health; } catch (e) { console.error('explain', e.message); }
-      let checklist = null; try { checklist = require('./agents/checklist').evaluate(findings.filter(f => !f.noise), ((run.summary || {}).lenses) || (run.config || {}).lenses); } catch {}
+      let health = null; try { const X = require('./explain').prepare(run, findings, { state: 'all' }, ui); health = X.health; } catch (e) { console.error('explain', e.message); }
+      let checklist = null; try { const AR = ui ? require('./explain-ar') : null; checklist = require('./agents/checklist').evaluate((AR ? findings.map(f => Object.assign({}, f, { title: AR.title(f) || f.title })) : findings).filter(f => !f.noise), ((run.summary || {}).lenses) || (run.config || {}).lenses); } catch {}
       let personas = []; try { personas = SB.personaSummary(run, findings); } catch (e) { console.error('personas', e.message); }
       if (run.config && run.config.superbot) run.config = Object.assign({}, run.config, { superbot: Object.assign({}, run.config.superbot, { customPersonas: undefined }) });
       return json(res, 200, { run, checklist, health, personas, findings: findings.map(f => Object.assign(f, { issue_code: f.issue_id ? code(f.issue_id) : null })) });
@@ -321,7 +323,7 @@ module.exports = function setupAgents(d) {
       const L = liveOf(d.orgNow ? d.orgNow() : 1, id); L.viewedAt = Date.now();
       return json(res, 200, { status: run.status, progress: run.progress, started_at: run.started_at, worker: { online: Date.now() - lastPoll < 90e3, name: lastWorker }, found: L.n, sev: L.sev,
         slots: Object.entries(L.slots).map(([k, v]) => ({ slot: +k, at: v.at, meta: v.meta })).sort((a, b) => a.slot - b.slot),
-        events: L.events.slice(0, 60).map(e => ({ n: e.n, at: e.at, title: e.title, severity: e.severity, lens: e.lens, rule: e.rule, viewport: e.viewport, lang: e.lang, path: e.path, source: e.source, has_shot: !!e.shot })) });
+        events: L.events.slice(0, 60).map(e => ({ n: e.n, at: e.at, title: (u.searchParams.get('ui') === 'ar' && require('./explain-ar').title(e)) || e.title, severity: e.severity, lens: e.lens, rule: e.rule, viewport: e.viewport, lang: e.lang, path: e.path, source: e.source, has_shot: !!e.shot })) });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/live\/(frame|shot)\/(\d+)$/.exec(ap)) && m === 'GET') {
       const L = liveOf(d.orgNow ? d.orgNow() : 1, +mt[1]), k = +mt[3];
@@ -336,12 +338,13 @@ module.exports = function setupAgents(d) {
       if (run.status !== 'done') return json(res, 400, { error: 'The audit is ready when the run has finished.' });
       const fs_ = (await q(`SELECT f.*, CASE WHEN f.issue_id IS NOT NULL THEN 'ISS-' || lpad(f.issue_id::text, 4, '0') END AS issue_code FROM agent_findings f WHERE f.run_id = $1 ORDER BY f.id`, [run.id])).rows;
       const A = require('./auditReport'); let prev = null;
+      const ui = u.searchParams.get('ui') === 'ar' ? 'ar' : ''; // the language the report is written in (?lang= is a site-language filter)
       const pr = (await q(`SELECT * FROM agent_runs WHERE status = 'done' AND id < $1 AND start_url = $2 ORDER BY id DESC LIMIT 1`, [run.id, run.start_url])).rows[0];
-      if (pr) { const pf = (await q('SELECT id, run_id, fp, rule, lens, severity, title, detail, pages, viewports, langs, selector, evidence, state, occurrences FROM agent_findings WHERE run_id = $1', [pr.id])).rows; const groups = A.defectIndex(pr, pf); prev = { run: pr, groups, groupIds: groups.map(g => g.id), findings: pf }; }
-      const buf = await A.toAuditXlsx(run, fs_, prev);
+      if (pr) { const pf = (await q('SELECT id, run_id, fp, rule, lens, severity, title, detail, pages, viewports, langs, selector, evidence, state, occurrences FROM agent_findings WHERE run_id = $1', [pr.id])).rows; const groups = A.defectIndex(pr, pf, ui); prev = { run: pr, groups, groupIds: groups.map(g => g.id), findings: pf }; }
+      const buf = await A.toAuditXlsx(run, fs_, prev, ui);
       let h = 'site'; try { h = new URL(run.start_url).host.replace(/[^a-z0-9.-]/gi, ''); } catch {}
-      audit(req, me, 'agents_export', 'Run #' + run.id, 'audit workbook, ' + fs_.length + ' findings');
-      return send(res, 200, Buffer.from(buf), { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': 'attachment; filename="Independent QA Audit ' + h + ' Run ' + run.id + '.xlsx"', 'cache-control': 'no-store' });
+      audit(req, me, 'agents_export', 'Run #' + run.id, 'audit workbook, ' + fs_.length + ' findings' + (ui ? ', Arabic' : ''));
+      return send(res, 200, Buffer.from(buf), { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': 'attachment; filename="Independent QA Audit ' + h + ' Run ' + run.id + (ui ? ' Arabic' : '') + '.xlsx"', 'cache-control': 'no-store' });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/export\/(docx|pptx|xlsx)$/.exec(ap)) && m === 'GET') {
       const run = (await q('SELECT * FROM agent_runs WHERE id = $1', [+mt[1]])).rows[0]; if (!run) return json(res, 404, { error: 'Run not found.' });
@@ -359,12 +362,13 @@ module.exports = function setupAgents(d) {
       if (verified) { fs_ = fs_.filter(f => !f.verify || f.verify.status === 'confirmed'); filter.verified = true; }
       const R = require('./agentsReport'), kind = mt[2];
       const extra = { proposals: (await q('SELECT p.*, (SELECT display_name FROM users WHERE id = p.decided_by) AS decided_name FROM agent_proposals p WHERE run_id = $1 ORDER BY page, id', [run.id])).rows };
-      const buf = kind === 'docx' ? await R.toDocx(run, fs_, filter, extra) : kind === 'pptx' ? await R.toPptx(run, fs_, filter, extra) : await R.toXlsx(run, fs_, filter, extra);
+      const ui = sp.get('ui') === 'ar' ? 'ar' : ''; // the language the report is written in (?lang= is a site-language filter)
+      const buf = kind === 'docx' ? await R.toDocx(run, fs_, filter, extra, ui) : kind === 'pptx' ? await R.toPptx(run, fs_, filter, extra, ui) : await R.toXlsx(run, fs_, filter, extra, ui);
       let h = 'site'; try { h = new URL(run.start_url).host.replace(/[^a-z0-9.-]/gi, ''); } catch {}
       const sec = require('./explain').describeFilter(filter).replace(/[^A-Za-z0-9 ,.-]+/g, ' ').replace(/,/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
-      const name = 'Spotfix Test Report ' + h + ' Run ' + run.id + (sec ? ' ' + sec : '') + '.' + kind;
+      const name = 'Spotfix Test Report ' + h + ' Run ' + run.id + (sec ? ' ' + sec : '') + (ui ? ' Arabic' : '') + '.' + kind;
       const types = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
-      audit(req, me, 'agents_export', 'Run #' + run.id, kind + ', ' + fs_.length + ' findings' + (sec ? ', section: ' + sec : ''));
+      audit(req, me, 'agents_export', 'Run #' + run.id, kind + ', ' + fs_.length + ' findings' + (sec ? ', section: ' + sec : '') + (ui ? ', Arabic' : ''));
       return send(res, 200, Buffer.from(buf), { 'content-type': types[kind], 'content-disposition': 'attachment; filename="' + name + '"', 'cache-control': 'no-store' });
     }
     if ((mt = /^\/agents\/runs\/(\d+)\/cancel$/.exec(ap)) && m === 'POST') {

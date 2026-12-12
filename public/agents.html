@@ -731,7 +731,7 @@ function skCount(n){return AR()?NN(n,["مهارة واحدة","مهارتان","
 function sbPaintPersonas(){var el=$("sbPersonas");if(!el)return;var on={};Array.prototype.forEach.call(el.querySelectorAll("input:checked"),function(i){on[i.value]=1});var first=!el.children.length;
   var MONO={accountant:"AC",cfo:"CFO",ceo:"CEO",cto:"CTO",cdo:"CDO",security:"SEC",designer:"DES",developer:"DEV",tax:"TAX",auditor:"IA"};
   el.innerHTML=sbAllPersonas().map(function(p){var chk=first?["ceo","cto","cdo","security","designer","developer"].indexOf(p.id)>=0:on[p.id],both=(p.tasks||[]).length&&(p.rubric||[]).length&&p.pages!=="tasks"&&p.pages!=="none",kind=both?"Reviews and does tasks":(p.tasks||[]).length?"Does tasks":"Reviews",mono=MONO[p.id]||p.name.split(/\s+/).map(function(w){return w[0]}).join("").slice(0,3).toUpperCase(),sk=skOf(p);
-    return '<label class="punit'+(chk?' armed':'')+'" title="'+esc((p.summary||"")+(sk.length?"\n"+T("Skills")+": "+sk.map(function(k){return T(k.name)}).join(SEP()):""))+'"><input type="checkbox" value="'+esc(p.id)+'" data-kind="'+p.kind+'"'+(chk?" checked":"")+'><span class="mono" translate="no">'+esc(mono)+'</span><span class="pn">'+esc(p.name)+'</span><span class="pk">'+T(kind)+((p.tasks||[]).length?' · '+(AR()?NN((p.tasks||[]).length,["مهمة واحدة","مهمتان","{n} مهام","{n} مهمة"]):(p.tasks||[]).length+' tasks'):'')+(sk.length?' · '+skCount(sk.length):'')+(p.custom?' · '+T("custom"):'')+'</span><i class="led"></i></label>'}).join("");
+    return '<label class="punit'+(chk?' armed':'')+'" title="'+esc(T(p.summary||"")+(sk.length?"\n"+T("Skills")+": "+sk.map(function(k){return T(k.name)}).join(SEP()):""))+'"><input type="checkbox" value="'+esc(p.id)+'" data-kind="'+p.kind+'"'+(chk?" checked":"")+'><span class="mono" translate="no">'+esc(mono)+'</span><span class="pn">'+esc(p.name)+'</span><span class="pk">'+T(kind)+((p.tasks||[]).length?' · '+(AR()?NN((p.tasks||[]).length,["مهمة واحدة","مهمتان","{n} مهام","{n} مهمة"]):(p.tasks||[]).length+' tasks'):'')+(sk.length?' · '+skCount(sk.length):'')+(p.custom?' · '+T("custom"):'')+'</span><i class="led"></i></label>'}).join("");
   Array.prototype.forEach.call(el.querySelectorAll("input"),function(i){i.onchange=function(){i.parentNode.classList.toggle("armed",i.checked);sbEnvShow()}});sbEnvShow()}
 function sbChosen(){return Array.prototype.filter.call($("sbPersonas").querySelectorAll("input"),function(i){return i.checked}).map(function(i){return i.value})}
 function sbEnvShow(){var all=sbAllPersonas(),doers=sbChosen().map(function(id){return all.filter(function(p){return p.id===id})[0]}).filter(function(p){return p&&p.kind==="doer"});$("sbEnv").hidden=!doers.length;
@@ -905,7 +905,7 @@ function paintSched(list){
 function curId(){var m=/run=(\d+)/.exec(location.hash);return m?+m[1]:null}
 function openRun(){
   var id=curId();clearTimeout(detailTimer);if(!id){$("detail").hidden=true;liveStop();return}
-  api("/runs/"+id).then(function(j){
+  api("/runs/"+id+(AR()?"?ui=ar":"")).then(function(j){
     var changed=!state.cur||state.cur.id!==j.run.id;state.cur=j.run;state.findings=j.findings;state.checklist=j.checklist;state.health=j.health;
     if(changed){state.filter={lens:"",sev:"",state:"open",trend:"",vp:"",lang:"",q:"",role:"",review:""};state.proposals=null}
     state.personasList=j.personas||[];
@@ -990,16 +990,22 @@ function paintDetail(scroll){
   if($("fileHi"))$("fileHi").onclick=function(){var b=this;b.disabled=true;api("/runs/"+r.id+"/file",{method:"POST",body:{min_severity:"high"}}).then(function(j){b.textContent="Filed "+j.filed;openRun()}).catch(function(e){alert(T(e.message));b.disabled=false})};
   if(scroll)d.scrollIntoView({behavior:"smooth",block:"start"});
 }
-function linkify(t){return esc(t||"").replace(/(https?:\/\/[^\s,;)"'<&]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'})}
+// The language of the downloaded reports: the page's language unless one was chosen next to the downloads.
+// Every export link carries it as ?ui=ar when it is Arabic (?lang= on an export is a site-language filter).
+function XL(){var v="";try{v=localStorage.getItem("__report_lang")||""}catch(e){}return v==="ar"||v==="en"?v:(AR()?"ar":"en")}
+function XLSEL(){var l=XL();return '<select id="xlang" translate="no" aria-label="'+(AR()?"لغة التقرير":"Report language")+'"><option value="en"'+(l==="en"?" selected":"")+'>Report in English</option><option value="ar"'+(l==="ar"?" selected":"")+'>التقرير بالعربية</option></select>'}
+function XLON(){var x=$("xlang");if(x)x.onchange=function(){try{localStorage.setItem("__report_lang",this.value)}catch(e){}}}
+document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href*="/export/"]');if(!a)return;var u=a.getAttribute("href").replace(/([?&])ui=ar(&|$)/,function(m,p,q){return q?p:""}).replace(/[?&]$/,"");a.setAttribute("href",XL()==="ar"?u+(u.indexOf("?")<0?"?":"&")+"ui=ar":u)},true);
+function linkify(t){return esc(t||"").replace(/(https?:\/\/[^\s,;)"'<&\u060C\u061B]+)/g,function(u){var e="";while(/[.!?:]$/.test(u)){e=u.slice(-1)+e;u=u.slice(0,-1)}return '<a dir="ltr" href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'+e})}
 // Export buttons follow the current view: with a category, severity, screen, language or search chosen, the files hold only that section.
 function paintExports(){var el=$("xps");if(!el||!state.cur)return;var f=state.filter,p=[];
   ["lens","sev","trend","vp","lang","q"].forEach(function(k){if(f[k])p.push(k+"="+encodeURIComponent(f[k]))});if(f.role)p.push("persona="+encodeURIComponent(f.role));if(f.review==="approved")p.push("review=approved");if(f.state&&f.state!=="open"&&f.state!=="noise")p.push("state="+f.state);
   var qs=p.length?"?"+p.join("&"):"",lab=p.length?[f.lens?T(LENS[f.lens]):"",f.sev?T(f.sev[0].toUpperCase()+f.sev.slice(1)):"",f.vp,f.lang?f.lang.toUpperCase():"",f.trend==="new"?T("New"):f.trend==="recurring"?T("Still there"):"",f.q?'"'+f.q+'"':""].filter(Boolean).join(", "):"";
   var u=A+"/runs/"+state.cur.id+"/export/";
-  var sec='<select id="xsec" aria-label="Section to export"><option value="">Whole report</option>'+Object.keys(LENS).map(function(k){return '<option value="'+k+'"'+(f.lens===k?" selected":"")+'>'+esc(T("Section: {s}",{s:T(LENS[k])}))+'</option>'}).join("")+'</select>';
+  var sec='<select id="xsec" aria-label="Section to export"><option value="">Whole report</option>'+Object.keys(LENS).map(function(k){return '<option value="'+k+'"'+(f.lens===k?" selected":"")+'>'+esc(T("Section: {s}",{s:T(LENS[k])}))+'</option>'}).join("")+'</select>'+XLSEL();
   el.innerHTML=sec+(lab?'<small>'+esc(T("Only {l}",{l:lab}))+'</small>':'')+'<a class="btn" href="'+u+'pptx'+qs+'" download>PowerPoint</a><a class="btn" href="'+u+'docx'+qs+'" download>Word</a><a class="btn" href="'+u+'xlsx'+qs+'" download>Excel</a><a class="btn" href="'+u+'audit" download title="Independent QA audit workbook: dashboard, defect register, tests, links, images, data claims, journeys, coverage and release gates">QA Audit Workbook</a>';
   if(state.cur.summary&&state.cur.summary.superbot){var pq=f.role?"?persona="+encodeURIComponent(f.role):"";el.insertAdjacentHTML("beforeend",'<a class="btn" href="'+u+'pdf'+pq+'" download>PDF Summary</a><a class="btn" href="'+u+'csv'+pq+'" download>CSV</a><a class="btn" href="'+u+'json" download>JSON</a><a class="btn zip" href="'+u+'zip" download title="Every report, the audit workbook, role reports, proposals, figures checked and screenshots in one file">Complete Package (ZIP)</a>')}
-  $("xsec").onchange=function(){state.filter.lens=this.value;paintDetail()}}
+  $("xsec").onchange=function(){state.filter.lens=this.value;paintDetail()};XLON()}
 function paintList(){
   var f=state.filter,q=f.q,list=state.findings.filter(function(x){
     if(f.lens&&x.lens!==f.lens)return false;if(f.sev&&x.severity!==f.sev)return false;if(f.state==="noise"){if(!x.noise)return false}else{if(f.state!=="all"&&x.state!==f.state)return false;if(f.state!=="all"&&x.noise)return false}if(f.trend&&x.trend!==f.trend)return false;
@@ -1267,7 +1273,7 @@ function lxFindings(j){
   var hf=lxE("lxFound");if(hf&&hf.textContent!==String(all))hf.textContent=all}
 function liveTick(){
   var id=live.id;if(!id||document.hidden)return;
-  api("/runs/"+id+"/live").then(function(j){
+  api("/runs/"+id+"/live"+(AR()?"?ui=ar":"")).then(function(j){
     if(live.id!==id)return;
     if(j.status!=="running"&&j.status!=="queued"){liveStop();openRun();load();return}
     live.started=j.started_at;var p=j.progress||{},queued=j.status==="queued",stage=queued?"":(p.stage||"audit");

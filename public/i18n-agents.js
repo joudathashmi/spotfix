@@ -282,3 +282,47 @@ SFI18N.add({
 "Looks at the system the way an internal auditor would: every number traceable to its documents, controls that hold, and evidence for each.": "ينظر إلى النظام كما يفعل المدقق الداخلي: كل رقم يمكن تتبعه إلى مستنداته، وضوابط تصمد، ودليل على كل منها.",
 "Can we rely on these numbers and the controls behind them?": "هل يمكننا الاعتماد على هذه الأرقام والضوابط التي تقف خلفها؟", "Internal audit and the audit committee": "التدقيق الداخلي ولجنة المراجعة"
 });
+// How a finding was re-checked, why a role got its verdict, and the passive security checks: written by the agents,
+// shown on the run page and in the exported reports (reportLang.js reads this file too).
+SFI18N.add({
+"Download": "التنزيل",
+"no answer": "لا استجابة",
+"not visible as described": "ليست ظاهرة كما وُصفت",
+"The run was stopped before this finding was re-checked.": "توقفت الجولة قبل إعادة فحص هذه النتيجة.",
+"Requested again: the address still answers (200) to anyone.": "طُلب العنوان مرة أخرى: ما زال يستجيب (200) لأي أحد.",
+"The expected answer was worked out by fixed accounting rules and compared with what the system showed; every step is recorded.": "حُسبت الإجابة المتوقعة بقواعد محاسبية ثابتة وقورنت بما عرضه النظام، وكل خطوة مسجلة.",
+"Checked against the linked sources during web validation; official sources only.": "فُحصت مقابل المصادر المرتبطة أثناء التحقق عبر الويب، والمصادر الرسمية فقط.",
+"No AI budget left for a second opinion.": "لم يبقَ رصيد للذكاء الاصطناعي لرأي ثانٍ.",
+"The page could not be opened again for a second opinion.": "تعذّر فتح الصفحة مرة أخرى لرأي ثانٍ.",
+"The element address could not be looked up again.": "تعذّر العثور على عنوان العنصر مرة أخرى.",
+"Found by a fixed rule during the test; this kind of finding has no separate re-check.": "اكتُشفت بقاعدة ثابتة أثناء الاختبار، وهذا النوع من النتائج لا يُعاد فحصه منفصلاً.",
+"Beyond the re-check limit for this run.": "تجاوزت حد إعادة الفحص في هذه الجولة.",
+"No critical or high problems for this role.": "لا مشكلات حرجة أو عالية لهذا الدور.",
+"This role needs a test environment and a test account.": "يحتاج هذا الدور بيئة اختبار وحساب اختبار.",
+"Judged by the findings that matter to this role (no page review questions).": "حُكم عليه بالنتائج التي تهم هذا الدور (لا أسئلة لمراجعة الصفحات).",
+"Not reviewed.": "لم يُراجَع.",
+"Server version hidden": "إصدار الخادم مخفي",
+"Valid certificate": "الشهادة صالحة",
+"No open cross-site access": "لا وصول مفتوح من مواقع أخرى",
+"No exposed files or folder listings": "لا ملفات مكشوفة ولا قوائم مجلدات",
+"security.txt published": "ملف security.txt منشور",
+"CDN scripts have integrity checks": "سكربتات CDN عليها فحص سلامة"
+});
+SFI18N.pat([
+ [/^Requested again: the address no longer answers \((.+)\)\.$/, "طُلب العنوان مرة أخرى: لم يعد يستجيب ({1})."],
+ [/^Requested again twice, 3 seconds apart: answered (.+) and (.+)\.$/, "طُلب مرتين بفارق 3 ثوانٍ: كانت الاستجابة {1} ثم {2}."],
+ [/^Requested again and it opened normally \((.+)\)\. It may have been a passing server problem\.$/, "طُلب مرة أخرى فانفتح طبيعياً ({1}). ربما كانت مشكلة عابرة في الخادم."],
+ [/^The page was requested again twice and still did not open \((.+), (.+)\)\.$/, "طُلبت الصفحة مرتين أخريين وما زالت لا تُفتح ({1}، {2})."],
+ [/^The page opened normally when requested again \((.+)\)\.$/, "انفتحت الصفحة طبيعياً حين طُلبت مرة أخرى ({1})."],
+ [/^A second, independent AI check agreed \((\d+)% sure\): ([\s\S]+)$/, "وافق فحص ثانٍ مستقل بالذكاء الاصطناعي (بثقة {1}%): {2}"],
+ [/^A second, independent AI check did not agree: ([\s\S]+)\.$/, "لم يوافق فحص ثانٍ مستقل بالذكاء الاصطناعي: {1}."],
+ [/^Worked out from data collected across (\d+) page\(s\), not from a single moment on screen\.$/, function (m, a) { return "حُسبت من بيانات جُمعت من " + SFI18N.n(+a, ["صفحة واحدة", "صفحتين", "{n} صفحات", "{n} صفحة"]) + "، لا من لحظة واحدة على الشاشة."; }],
+ [/^The page was opened again on a fresh (.+) screen and the same element is still there\.$/, "فُتحت الصفحة مرة أخرى على شاشة {1} جديدة وما زال العنصر نفسه موجوداً."],
+ [/^The page was opened again and the element was (not found|not visible)\.$/, function (m, a) { return "فُتحت الصفحة مرة أخرى و" + (a === "not found" ? "لم يُعثر على العنصر" : "لم يكن العنصر ظاهراً") + "."; }],
+ [/^The re-check failed: ([\s\S]+)$/, "فشلت إعادة الفحص: {1}"],
+ [/^(\d+) critical problems?(?:, (\d+) tasks? failed or could not be finished)?\.$/, function (m, a, b) { return SFI18N.n(+a, ["مشكلة حرجة واحدة", "مشكلتان حرجتان", "{n} مشكلات حرجة", "{n} مشكلة حرجة"]) + (b ? "، و" + SFI18N.n(+b, ["مهمة واحدة فشلت أو لم تكتمل", "مهمتان فشلتا أو لم تكتملا", "{n} مهام فشلت أو لم تكتمل", "{n} مهمة فشلت أو لم تكتمل"]) : "") + "."; }],
+ [/^(\d+) tasks? failed or could not be finished\.$/, function (m, a) { return SFI18N.n(+a, ["مهمة واحدة فشلت أو لم تكتمل", "مهمتان فشلتا أو لم تكتملا", "{n} مهام فشلت أو لم تكتمل", "{n} مهمة فشلت أو لم تكتمل"]) + "."; }],
+ [/^(\d+) high problems? to fix\.$/, function (m, a) { return SFI18N.n(+a, ["مشكلة عالية واحدة يجب إصلاحها", "مشكلتان عاليتان يجب إصلاحهما", "{n} مشكلات عالية يجب إصلاحها", "{n} مشكلة عالية يجب إصلاحها"]) + "."; }],
+ [/^(\d+) days left$/, function (m, a) { return SFI18N.n(+a, ["يوم واحد متبقٍ", "يومان متبقيان", "{n} أيام متبقية", "{n} يوماً متبقياً"]); }],
+ [/^(\d+) without$/, "{1} بلا فحص سلامة"]
+]);

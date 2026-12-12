@@ -10,6 +10,8 @@ const SEV = ['critical', 'high', 'medium', 'low'];
 const AREA = { nav: 'Menu And Navigation', visual: 'Visual And Responsive', content: 'Arabic, RTL And Content', links: 'Links And Errors', seo: 'Search And AI Discoverability', a11y: 'Accessibility', perf: 'Speed', security: 'Security And Privacy', business: 'Business Workflows', accuracy: 'Content Accuracy' };
 const OWNER = { mgmt: 'CEO and finance leadership', server: 'Server and hosting team', dev: 'Website developer', content: 'Content team', seo: 'SEO and marketing team', design: 'Design team', security: 'Security team', finance: 'Finance system developer and finance team', data: 'Data owner and content team', privacy: 'Data protection officer and website developer' };
 const LANG_NAME = { en: 'English', ar: 'Arabic' };
+// Arabic wording for every part below, used when a run is read in Arabic (makeCtx(run, 'ar')).
+const AR = require('./explain-ar');
 
 // What an HTTP status means, for people who do not know the numbers.
 function statusText(s) {
@@ -27,27 +29,31 @@ const normPath = p => { let x = String(p || '/').split('#')[0].split('?')[0]; if
 const pathOf = u => { try { return normPath(new URL(u).pathname); } catch { return normPath(u); } };
 
 // ---------------------------------------------------------------- context of a run
-function makeCtx(run) {
-  const s = run.summary || {};
+function makeCtx(run, lang) {
+  const s = run.summary || {}, ar = lang === 'ar';
   let origin = ''; try { origin = new URL(run.start_url).origin; } catch {}
   const menuIndex = new Map(); // path -> { trail: 'Main menu (English) > Sectors > Automotive', label }
   for (const [lg, tree] of Object.entries(s.menu || {})) {
-    if (lg.startsWith('mobile:')) { const L = lg.split(':')[1]; for (const l of (tree.links || [])) if (l.href && /^https?:/.test(l.href)) { const p = pathOf(l.href); if (!menuIndex.has(p)) menuIndex.set(p, { trail: 'Phone menu' + (LANG_NAME[L] ? ' (' + LANG_NAME[L] + ')' : '') + ' > ' + l.label, label: l.label }); } continue; }
-    const where = 'Main menu' + (LANG_NAME[lg] ? ' (' + LANG_NAME[lg] + ')' : '');
+    if (lg.startsWith('mobile:')) { const L = lg.split(':')[1]; for (const l of (tree.links || [])) if (l.href && /^https?:/.test(l.href)) { const p = pathOf(l.href); if (!menuIndex.has(p)) menuIndex.set(p, { trail: (ar ? AR.trail(L, true) : 'Phone menu' + (LANG_NAME[L] ? ' (' + LANG_NAME[L] + ')' : '')) + ' > ' + l.label, label: l.label }); } continue; }
+    const where = ar ? AR.trail(lg) : 'Main menu' + (LANG_NAME[lg] ? ' (' + LANG_NAME[lg] + ')' : '');
     for (const n of tree || []) {
       if (n.href && /^https?:/.test(n.href) && !/#$/.test(n.href)) { const p = pathOf(n.href); menuIndex.set(p, { trail: where + ' > ' + n.label, label: n.label }); }
-      for (const c of n.children || []) if (c.href && /^https?:/.test(c.href) && !/#$/.test(c.href)) { const p = pathOf(c.href); if (!menuIndex.has(p) || /^Phone/.test(menuIndex.get(p).trail)) menuIndex.set(p, { trail: where + ' > ' + n.label + ' > ' + c.label, label: c.label }); }
+      for (const c of n.children || []) if (c.href && /^https?:/.test(c.href) && !/#$/.test(c.href)) { const p = pathOf(c.href); if (!menuIndex.has(p) || /^(Phone|قائمة الهاتف)/.test(menuIndex.get(p).trail)) menuIndex.set(p, { trail: where + ' > ' + n.label + ' > ' + c.label, label: c.label }); }
     }
   }
   let host = ''; try { host = new URL(run.start_url).host; } catch {}
   const devHost = /(^|[.-])(env|dev|develop|staging|stage|stg|test|testing|uat|qa|preview|sandbox|demo)([.-]|\d|$)/i.test(host.split('.').slice(0, -2).join('.') || '') || /^(localhost|127\.)/.test(host);
-  return { run, s, origin, host, devHost, menuIndex, pageInfo: s.pageInfo || {}, start: run.start_url ? pathOf(run.start_url) : '/' };
+  return { run, s, origin, host, devHost, menuIndex, pageInfo: s.pageInfo || {}, start: run.start_url ? pathOf(run.start_url) : '/', ar };
 }
 const full = (ctx, p) => /^\/\//.test(p || '') ? 'https:' + p : /^\/[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(p || '') ? 'https:/' + p : /^https?:/.test(p || '') ? p : (ctx.origin + (String(p || '/').startsWith('/') ? '' : '/') + (p || ''));
+
+// The helpers the Arabic layer uses (it builds its sentences, explain.js keeps the logic).
+const H = { full: (ctx, p) => full(ctx, p), normPath, langOfPath, pathOf, titleCase };
 
 // A page's human name: its menu label when it has one, otherwise its address turned into words.
 // Arabic pages are named after their English twin when there is one, so every reader can follow.
 function pageName(ctx, p) {
+  if (ctx.ar) return AR.pageName(ctx, p, H);
   const path = normPath(p), L = langOfPath(path);
   if (/^\/(en|ar)?$/i.test(path)) return (L === 'ar' ? 'Arabic' : L === 'en' ? 'English' : '') + ' home page';
   if (/\.(txt|xml)$/.test(path)) return path.slice(1);
@@ -64,6 +70,7 @@ function baseName(ctx, path, m) {
 
 // How a visitor gets to a page: from the menu, from a link on another page, or by switching language.
 function reachedFrom(ctx, p, f) {
+  if (ctx.ar) return AR.reachedFrom(ctx, p, f, H);
   const path = normPath(p), m = ctx.menuIndex.get(path);
   if (/^\/(en|ar)?$/i.test(path)) return 'Home page: the address visitors type or click to enter the site';
   if (m) return m.trail;
@@ -258,7 +265,8 @@ const NAME_DIFFERENT = new Set(['saudi|saudia', 'arabia|arabic', 'arabic|arabia'
 const WORDS_OK = new Set('capita per biometric biometrics inclusivity industrials matcher matchmaking geospatial upskilling reskilling onshoring nearshoring offtake offtaker greenfield brownfield localisation localised hydrogen electrolyser electrolysers desalination petrochemicals downstream upstream midstream logistics fintech proptech insurtech regtech agritech edtech medtech healthtech ecommerce omnichannel decarbonisation decarbonization circularity scalability interoperability cybersecurity datacenter datacentres hyperscale hyperscaler hyperscalers'.split(' '));
 // Findings that are not real problems for the people who will read the report. They are kept, but listed apart
 // with the reason, and left out of the counts. ctx.devHost: a test or staging address, where some things are normal.
-function noiseReason(f, ctx, health) {
+function noiseReason(f, ctx, health) { const r = noiseReasonEn(f, ctx, health); return ctx.ar ? AR.noise(r) : r; }
+function noiseReasonEn(f, ctx, health) {
   const ev = f.evidence || {}, dev = ctx.devHost;
   if (f.verify && f.verify.status === 'not-reproduced') return 'Did not happen again when Super Bot re-checked it: ' + (f.verify.how || 'not reproduced') ;
   if (f.review === 'rejected') return 'Rejected by a reviewer' + (f.review_note ? ': ' + f.review_note : '.');
@@ -283,6 +291,7 @@ function noiseReason(f, ctx, health) {
 }
 
 function explain(f, ctx) {
+  if (ctx.ar) return explainAr(f, ctx);
   const pages = (f.pages || []).map(normPath);
   const axeId = /^axe-/.test(f.rule) ? f.rule.slice(4) : null, ax = axeId && AXE[axeId];
   const r = (RULES[f.rule] || (() => ({})))(f, ctx);
@@ -301,6 +310,32 @@ function explain(f, ctx) {
   const rows = (pages.length ? pages : [first]).slice(0, 60).map(p => ({ path: p, url: full(ctx, p), name: pageName(ctx, p), from: reachedFrom(ctx, p, f) }));
   const steps = stepsFor(f, ctx, rows[0], target, screens, langs);
   return { head, meaning, what: named(ctx, what, true), why, fix, owner, area: AREA[f.lens] || f.lens, target, rows, pageCount: pages.length, screens, langs, steps, cause: r.cause || null, technical: fullify(ctx, f.title + (f.detail ? '. ' + f.detail : '')), element: f.selector || '' };
+}
+// The same finding in Arabic: Arabic wording from explain-ar.js, the owner and the cause from the English tables.
+// Anything the Arabic layer does not know keeps the agent's English words.
+function explainAr(f, ctx) {
+  const pages = (f.pages || []).map(normPath);
+  const axeId = /^axe-/.test(f.rule) ? f.rule.slice(4) : null, ax = axeId && AXE[axeId], axa = axeId && AR.AXE[axeId];
+  const r = (RULES[f.rule] || (() => ({})))(f, ctx), ra = (AR.RULES[f.rule] || (() => ({})))(f, ctx, H);
+  const first = pages[0] || pathOf(f.url || '/');
+  const firstName = pageName(ctx, first);
+  let head = ra.head ? ra.head(pages.length > 1 && ra.many ? AR.PAGES_N(pages.length) : firstName) : axa ? axa[0] + (pages.length > 1 ? ' (' + AR.PAGES_N(pages.length) + ')' : '') : AR.title(f) || (axeId && AR.AXE_HEAD[axeId]) || f.title;
+  head = named(ctx, head);
+  const meaning = (axeId && AR.AXE_MEANING[axeId]) || AR.MEANING[f.rule] || '';
+  const detailAr = f.detail && !/^page\.goto/.test(f.detail) ? (AR.detail(f) || f.detail) : '';
+  const what = (ra.what && ra.what(firstName)) || (axa ? axa[1] : detailAr || AR.why(f) || f.why || AR.title(f) || f.title);
+  const owner = AR.OWNER[r.owner || (ax && ax[3]) || OWNER_BIZ[f.rule] || OWNER_RULE[f.rule] || ownerOfLens[f.lens] || 'dev'];
+  const why = AR.why(f) || f.why || (axa ? axa[1] : '');
+  const fix = (axa && axa[2]) || (axeId ? (AR.ruleAr('axe') || [])[1] : '') || AR.fix(f) || f.fix || '';
+  const screens = (f.viewports || []).map(AR.vp).join('، '), langs = (f.langs || []).filter(Boolean).map(l => AR.LANG_NAME[l] || l.toUpperCase()).join('، ');
+  const target = AR.targetOf(f, ctx, H);
+  const rows = (pages.length ? pages : [first]).slice(0, 60).map(p => ({ path: p, url: full(ctx, p), name: pageName(ctx, p), from: reachedFrom(ctx, p, f) }));
+  const steps = AR.stepsFor(f, ctx, rows[0], target, screens, langs, H);
+  // The technical details repeat the agent's record in Arabic. Raw browser messages and anything
+  // the Arabic layer does not recognise stay in the agent's own English words.
+  const tTitle = AR.title(f) || f.title, tDetail = f.detail ? (/^page\.goto/.test(f.detail) ? f.detail : (AR.detail(f) || f.detail)) : '';
+  const technical = fullify(ctx, tTitle + (tDetail ? (/[.!?؟]$/.test(tTitle) ? ' ' : '. ') + tDetail : '')) + (axeId && !axa && f.fix ? '. ' + f.fix : '');
+  return { head, meaning, what: named(ctx, what, true), why, fix, owner, area: AR.AREA[f.lens] || f.lens, target, rows, pageCount: pages.length, screens, langs, steps, cause: r.cause || null, technical, element: f.selector || '' };
 }
 // The broken thing itself, when it is not the page (a file, a link target, an image).
 function targetOf(f, ctx) {
@@ -346,7 +381,7 @@ function groupFindings(findings, ctx) {
     const x = f.x || explain(f, ctx);
     const key = x.cause && CAUSE[x.cause.replace(/-\d+$/, '-404')] ? x.cause.replace(/^down-(4\d\d)$/, 'down-404').replace(/^files-\d+$/, 'files-' + (f.evidence && f.evidence.status)) : null;
     if (key && CAUSE[key]) {
-      if (!byKey.has(key)) { const c = CAUSE[key], g = { key, head: c[0], what: c[1], fix: c[2], owner: OWNER[c[3]], why: f.why || '', severity: f.severity, lens: f.lens, area: AREA[f.lens], members: [] }; byKey.set(key, g); groups.push(g); }
+      if (!byKey.has(key)) { const c = CAUSE[key], ca = ctx.ar ? AR.CAUSE[key] || c : c, g = { key, head: ca[0], what: ca[1], fix: ca[2], owner: (ctx.ar ? AR.OWNER : OWNER)[c[3]], why: ctx.ar ? x.why : f.why || '', severity: f.severity, lens: f.lens, area: ctx.ar ? AR.AREA[f.lens] || f.lens : AREA[f.lens], members: [] }; byKey.set(key, g); groups.push(g); }
       const g = byKey.get(key); g.members.push({ f, x }); if (SEV.indexOf(f.severity) < SEV.indexOf(g.severity)) g.severity = f.severity;
     } else groups.push({ key: 'one:' + (f.id || f.fp || groups.length), head: x.head, what: x.what, fix: x.fix, owner: x.owner, why: x.why, severity: f.severity, lens: f.lens, area: x.area, members: [{ f, x }] });
   }
@@ -369,6 +404,7 @@ function runHealth(findings, ctx) {
   else if (c.critical) { level = 'bad'; verdict = 'Not ready for launch. ' + plural(c.critical, 'problem') + ' stop visitors from using parts of the site and must be fixed first.'; }
   else if (c.high) { level = 'warn'; verdict = 'Close to ready. ' + plural(c.high, 'serious problem') + ' should be fixed before launch.'; }
   else { level = 'ok'; verdict = 'Ready. Only minor polish was found.'; }
+  if (ctx.ar) verdict = AR.verdict(verdict);
   return { unstable, level, verdict, down: [...down], notFound: [...notFound], sideEffects: side.length, total, langs, counts: c };
 }
 
@@ -388,7 +424,8 @@ function filterFindings(findings, q) {
     return true;
   });
 }
-function describeFilter(q) {
+function describeFilter(q, lang) {
+  if (lang === 'ar') return AR.describeFilter(q);
   q = q || {}; const p = [];
   if (q.lens) p.push(AREA[q.lens] || q.lens); if (q.sev) p.push(titleCase(q.sev) + ' severity'); if (q.state && q.state !== 'open' && q.state !== 'all') p.push(q.state === 'filed' ? 'Filed to the board' : titleCase(q.state));
   if (q.trend) p.push(q.trend === 'new' ? 'New since last run' : 'Still there since last run'); if (q.vp) p.push(q.vp + ' screen'); if (q.lang) p.push(LANG_NAME[q.lang] || q.lang.toUpperCase()); if (q.q) p.push('matching "' + q.q + '"'); if (q.persona) p.push(q.persona + ' view'); if (q.review === 'approved') p.push('Approved only'); if (q.verified) p.push('Confirmed by re-check');
@@ -397,15 +434,15 @@ function describeFilter(q) {
 
 // Everything a report or the run screen needs, in one step: plain words for every finding, noise set apart,
 // the run's verdict computed from the real findings only, and the requested section (filter) applied.
-function prepare(run, findings, filter) {
-  const ctx = makeCtx(run);
+function prepare(run, findings, filter, lang) {
+  const ctx = makeCtx(run, lang);
   for (const f of findings) f.x = explain(f, ctx);
   let health = runHealth(findings, ctx);
   for (const f of findings) f.noise = noiseReason(f, ctx, health);
   const real = findings.filter(f => !f.noise);
   health = runHealth(real, ctx);
   const list = filterFindings(real, filter), noise = filterFindings(findings.filter(f => f.noise), Object.assign({}, filter, { state: 'all' }));
-  return { ctx, health, all: findings, real, list, noise, groups: groupFindings(list, ctx), section: describeFilter(filter) };
+  return { ctx, health, all: findings, real, list, noise, groups: groupFindings(list, ctx), section: describeFilter(filter, lang) };
 }
 
 module.exports = { fullify, full, prepare, noiseReason, MEANING, makeCtx, explain, groupFindings, runHealth, filterFindings, describeFilter, statusText, pageName, reachedFrom, AREA, OWNER, SEV, order, plural };

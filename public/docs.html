@@ -479,11 +479,12 @@ ${N("important", "Only test websites you own or have permission to test.")}`,
   body: `<h2>The Run Page</h2>
 <p>Open <b>AI Agents</b> and select a run under <b>Runs</b>.</p>
 ${F("man-run", "A finished run.")}
-<ul><li><b>The verdict</b> says whether the website is ready to launch, and why.</li><li><b>Overall health</b> and a score for each area: menus, visual, Arabic and content, links, search and AI, accessibility, speed, security and privacy, business workflows and content accuracy.</li><li><b>New, still there and fixed</b>: each run is compared with the last run on the same address.</li><li><b>Downloads</b>: the whole report or a part of it, as PowerPoint, Word, Excel or a QA audit workbook.</li></ul>
+<ul><li><b>The verdict</b> says whether the website is ready to launch, and why.</li><li><b>Overall health</b> and a score for each area: menus, visual, Arabic and content, links, search and AI, accessibility, speed, security and privacy, business workflows and content accuracy.</li><li><b>New, still there and fixed</b>: each run is compared with the last run on the same address.</li><li><b>Downloads</b>: the whole report or a part of it, as PowerPoint, Word, Excel or a QA audit workbook, in English or in Arabic. Choose the report language next to the download buttons.</li></ul>
 <h2>Review The Findings</h2>
 <p>Each finding says what is wrong, where (page, screen size and language), why it matters, and shows a highlighted screenshot. Repeated problems across many pages count as one finding.</p>
 ${S(["Read each finding and approve or reject it. <b>Approve All Confirmed</b> approves every waiting finding that the re-check confirmed.", "File the approved findings to the issue board, or select <b>File</b> on a single finding. Filed findings become issues with their screenshot.", "Ignore findings that do not apply. You can reopen them later."])}
 ${N("tip", "<b>Approved Only</b>, in Word or Excel, holds just the findings you approved. Share that one with developers.")}
+${N("note", "Reports in Arabic are written right to left, findings included. What an AI reviewer wrote in its own words, text quoted from the website and technical details such as element locators stay as they were written.")}
 <h2>The HTML Report</h2>
 <p>Select <b>Open HTML Report</b> for a readable report of the whole website: its structure, the verdict, problems by area, the pages with the most serious problems, and problems that affect the whole website.</p>
 ${F("man-report", "The HTML report of a run.")}`,
@@ -944,10 +945,10 @@ ${N("important", "اختبر فقط المواقع التي تملكها أو ل
   body: `<h2>صفحة الجولة</h2>
 <p>افتح <b>الوكلاء الآليون</b> واختر جولة تحت <b>الجولات</b>.</p>
 ${F("man-run", "جولة مكتملة.")}
-<ul><li><b>الحكم</b> يقول هل الموقع جاهز للإطلاق، ولماذا.</li><li><b>السلامة العامة</b> ودرجة لكل مجال: القوائم، والمظهر، والعربية والمحتوى، والروابط، والبحث والذكاء الاصطناعي، وإمكانية الوصول، والسرعة، والأمان والخصوصية، وسير العمل، ودقة المحتوى.</li><li><b>الجديد، وما زال موجوداً، وما أُصلح</b>: تُقارن كل جولة بآخر جولة على العنوان نفسه.</li><li><b>التنزيلات</b>: التقرير كاملاً أو جزء منه، بصيغة PowerPoint أو Word أو Excel، أو كمصنف Excel لتدقيق الجودة.</li></ul>
+<ul><li><b>الحكم</b> يقول هل الموقع جاهز للإطلاق، ولماذا.</li><li><b>السلامة العامة</b> ودرجة لكل مجال: القوائم، والمظهر، والعربية والمحتوى، والروابط، والبحث والذكاء الاصطناعي، وإمكانية الوصول، والسرعة، والأمان والخصوصية، وسير العمل، ودقة المحتوى.</li><li><b>الجديد، وما زال موجوداً، وما أُصلح</b>: تُقارن كل جولة بآخر جولة على العنوان نفسه.</li><li><b>التنزيلات</b>: التقرير كاملاً أو جزء منه، بصيغة PowerPoint أو Word أو Excel، أو كمصنف Excel لتدقيق الجودة، بالعربية أو بالإنجليزية. اختر لغة التقرير بجانب أزرار التنزيل.</li></ul>
 <h2>مراجعة النتائج</h2>
 <p>تذكر كل نتيجة ما الخطأ، وأين (الصفحة وحجم الشاشة واللغة)، ولماذا يهم، مع لقطة شاشة مميّزة. والمشكلات المتكررة في صفحات كثيرة تُحسب نتيجة واحدة.</p>
-${N("note", "نصوص النتائج نفسها، أي الوصف والأسباب وطريقة الإصلاح وخطوات الفحص، تبقى بالإنجليزية كما في ملفات Word وExcel وPowerPoint. أما كل ما حولها في الصفحة فبالعربية.")}
+${N("note", "تظهر النتائج بالعربية: الوصف والأسباب وطريقة الإصلاح وخطوات الفحص، وكذلك ملفات التنزيل حين تختار العربية، وتُكتب من اليمين إلى اليسار. أما ما كتبه مراجع الذكاء الاصطناعي بكلماته، والنصوص المقتبسة من الموقع، والتفاصيل التقنية مثل محددات العناصر، فتبقى كما كُتبت.")}
 ${S(["اقرأ كل نتيجة واعتمدها أو ارفضها. ويعتمد زر <b>اعتماد كل المؤكدة</b> كل نتيجة منتظرة أكدتها إعادة الفحص.", "سجّل النتائج المعتمدة في لوحة الملاحظات، أو اضغط <b>تسجيل ملاحظة</b> على نتيجة واحدة. تصبح النتائج المسجلة ملاحظات مع لقطاتها.", "تجاهل النتائج التي لا تنطبق. يمكنك إعادة فتحها لاحقاً."])}
 ${N("tip", "تقرير <b>المعتمدة فقط</b> بصيغة Word أو Excel يحتوي فقط على النتائج التي اعتمدتها. شاركه مع المطورين.")}
 <h2>تقرير HTML</h2>

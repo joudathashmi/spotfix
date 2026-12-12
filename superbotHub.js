@@ -208,15 +208,16 @@ module.exports = function setupSuperbot(d) {
       const persona = str(u.searchParams.get('persona') || '', 40);
       let h = 'site'; try { h = new URL(run.start_url).host.replace(/[^a-z0-9.-]/gi, ''); } catch {}
       const pk_ = persona ? personasLib.byId(persona, ((run.config || {}).superbot || {}).customPersonas) : null;
-      const nameBase = 'Spotfix Super Bot ' + h + ' Run ' + run.id + (pk_ ? ' ' + pk_.name.replace(/[^A-Za-z0-9 ]+/g, '') + ' View' : '');
-      const pre = P.prepare(run, fs_, personaSummary, persona);
+      const ui = u.searchParams.get('ui') === 'ar' ? 'ar' : ''; // the language the report is written in
+      const nameBase = 'Spotfix Super Bot ' + h + ' Run ' + run.id + (pk_ ? ' ' + pk_.name.replace(/[^A-Za-z0-9 ]+/g, '') + ' View' : '') + (ui ? ' Arabic' : '');
+      const pre = P.prepare(run, fs_, personaSummary, persona, ui);
       let buf, type, ext = kind;
-      if (kind === 'pdf') { buf = await P.toPdf(run, pre, props); type = 'application/pdf'; }
-      else if (kind === 'csv') { buf = Buffer.from(P.toCsv(pre.findings)); type = 'text/csv; charset=utf-8'; }
-      else if (kind === 'proposals') { buf = Buffer.from(P.proposalsCsv(props)); type = 'text/csv; charset=utf-8'; ext = 'csv'; }
+      if (kind === 'pdf') { buf = await P.toPdf(run, pre, props, ui); type = 'application/pdf'; }
+      else if (kind === 'csv') { buf = Buffer.from(P.toCsv(pre.findings, ui, ((run.config || {}).superbot || {}).customPersonas)); type = 'text/csv; charset=utf-8'; }
+      else if (kind === 'proposals') { buf = Buffer.from(P.proposalsCsv(props, ui)); type = 'text/csv; charset=utf-8'; ext = 'csv'; }
       else if (kind === 'json') { buf = Buffer.from(JSON.stringify(P.toJson(run, pre, props), null, 2)); type = 'application/json'; }
-      else { buf = await P.toZip(run, fs_, pre, props, { prevRun: null, q }); type = 'application/zip'; }
-      audit(req, me, 'agents_export', 'Run #' + run.id, 'super bot ' + kind + (persona ? ' (' + persona + ')' : ''));
+      else { buf = await P.toZip(run, fs_, pre, props, { prevRun: null, q, lang: ui }); type = 'application/zip'; }
+      audit(req, me, 'agents_export', 'Run #' + run.id, 'super bot ' + kind + (persona ? ' (' + persona + ')' : '') + (ui ? ', Arabic' : ''));
       return send(res, 200, buf, { 'content-type': type, 'content-disposition': 'attachment; filename="' + nameBase + (kind === 'proposals' ? ' Proposed Content' : '') + '.' + ext + '"', 'cache-control': 'no-store' });
     }
     return false;
